@@ -37,7 +37,7 @@ function reasonText(code: string | null): string {
     app_not_running: t("官方 Claude 未运行。"),
     enhanced_copy_running: t("补丁副本正在运行，先不接管。"),
     multi_instance: t("有别的 Claude 实例在运行（多开或带参数启动的）；接管要先退出 Claude，会把它一起关掉，所以先不接管。"),
-    user_active: t("Claude 在打开开关或 Codex++ 启动前就已开着，可能正在使用，不自动退出；可以点「立即接管」。"),
+    user_active: t("Claude 在打开开关或 LinkBridge Connect 启动前就已开着，可能正在使用，不自动退出；可以点「立即接管」。"),
     probe_unknown: t("无法确认 Claude 的状态，已保守跳过。"),
     backoff: t("上次接管没有成功，稍后自动重试。"),
     restart_budget_exhausted: t("一小时内接管次数已达上限，已停止自动重试。"),
@@ -189,14 +189,14 @@ export function ClaudeAutoTakeoverRow({
     ? t("打开后，直接打开 Claude（开始菜单、任务栏）也会自动接管，汉化、听写、页面扩展照常生效。")
     : t("打开后，直接打开 Claude（Dock、启动台）也会自动接管，汉化、听写、页面扩展照常生效。");
   const detail = (notice && t(notice)) || (enabled && state
-    ? [detailText(state, summary), needsLogin ? t("Codex++ 没有设为登录时打开，退出 Codex++ 后不会接管。") : ""].filter(Boolean).join(" ")
+    ? [detailText(state, summary), needsLogin ? t("LinkBridge Connect 没有设为登录时打开，退出 LinkBridge Connect 后不会接管。") : ""].filter(Boolean).join(" ")
     : offDetail);
 
   const tooltip = t("只在完整功能模式下生效：官方 Claude 不是经本地服务启动的，会先退出再重开（可能中断正在进行的对话）。3p 模式和补丁副本不接管。");
 
   if (variant === "card-footer") {
     const note = (notice && t(notice)) || (enabled && state && (summary.tone !== "ok" || needsLogin)
-      ? [detailText(state, summary), needsLogin ? t("Codex++ 没有设为登录时打开，退出 Codex++ 后不会接管。") : ""].filter(Boolean).join(" ")
+      ? [detailText(state, summary), needsLogin ? t("LinkBridge Connect 没有设为登录时打开，退出 LinkBridge Connect 后不会接管。") : ""].filter(Boolean).join(" ")
       : "");
     return (
       <div className="home-takeover-foot">
@@ -230,7 +230,7 @@ export function ClaudeAutoTakeoverRow({
             {note ? <p className="home-takeover-note">{note}</p> : null}
             <div className="home-takeover-actions">
               {needsLogin ? (
-                <button className="cx-secondary" onClick={() => void enableLogin()} type="button">{t("登录时打开 Codex++")}</button>
+                <button className="cx-secondary" onClick={() => void enableLogin()} type="button">{t("登录时打开 LinkBridge Connect")}</button>
               ) : null}
               {enabled && summary.canTakeOver ? (
                 <button className="cx-secondary" disabled={busy} onClick={() => void run(CLAUDE_AUTO_TAKEOVER_COMMANDS.takeOverNow)} type="button">{t("立即接管")}</button>
@@ -251,7 +251,7 @@ export function ClaudeAutoTakeoverRow({
       tooltip={tooltip}
     >
       {needsLogin ? (
-        <button className="cx-secondary" onClick={() => void enableLogin()} type="button">{t("登录时打开 Codex++")}</button>
+        <button className="cx-secondary" onClick={() => void enableLogin()} type="button">{t("登录时打开 LinkBridge Connect")}</button>
       ) : null}
       {enabled && summary.canTakeOver ? (
         <button className="cx-secondary" disabled={busy} onClick={() => void run(CLAUDE_AUTO_TAKEOVER_COMMANDS.takeOverNow)} type="button">{t("立即接管")}</button>

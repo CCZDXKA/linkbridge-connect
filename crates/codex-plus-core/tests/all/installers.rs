@@ -15,25 +15,35 @@ fn windows_entrypoint_plan_has_one_gui_executable_and_shortcut() {
         remove_owned_data: false,
     };
     let plan = build_windows_entrypoint_plan(&options);
-    assert!(plan.silent_shortcut.ends_with("Codex++.lnk"));
+    assert!(plan.silent_shortcut.ends_with("LinkBridge Connect.lnk"));
     assert_eq!(plan.silent_shortcut, plan.manager_shortcut);
     assert_eq!(plan.launcher_path, "C:/Tools/codex-plus-plus.exe");
     assert_eq!(plan.launcher_path, plan.manager_path);
     assert_eq!(plan.silent_icon_path, plan.manager_icon_path);
-    assert_eq!(plan.uninstall_key, "CodexPlusPlus");
-    assert_eq!(plan.legacy_uninstall_key, "Codex++");
-    assert_eq!(
-        plan.uninstaller_path.replace('\\', "/"),
-        "C:/Tools/uninstall.exe"
-    );
-    assert_eq!(
-        plan.uninstall_command.replace('\\', "/"),
-        "\"C:/Tools/uninstall.exe\""
-    );
-    assert_eq!(
-        plan.quiet_uninstall_command.replace('\\', "/"),
-        "\"C:/Tools/uninstall.exe\" /S"
-    );
+    // 单文件应用没有卸载器，尤其不能借用同目录中的其他程序。
+    assert!(plan.uninstall_key.is_empty());
+    assert!(plan.legacy_uninstall_key.is_empty());
+    assert!(plan.uninstaller_path.is_empty());
+    assert!(plan.uninstall_command.is_empty());
+    assert!(plan.quiet_uninstall_command.is_empty());
+}
+
+#[cfg(windows)]
+#[test]
+fn linkbridge_portable_exe_is_its_own_manager_and_launcher_after_rename() {
+    for name in ["LinkBridge-Connect-2.0.0-win-x64.exe", "重命名 (2).exe", "codex-plus-plus.exe"] {
+        let exe = Path::new(r"C:\Tools").join(name);
+        assert_eq!(companion_binary_path_from_exe(&exe, APP_BINARY), exe);
+        assert_eq!(companion_binary_path_from_exe(&exe, MANAGER_BINARY), exe);
+        let plan = build_windows_entrypoint_plan(&InstallOptions {
+            manager_path: Some(exe.clone()),
+            install_root: Some(r"C:\Desktop".into()),
+            ..InstallOptions::default()
+        });
+        assert_eq!(plan.manager_path, exe.to_str().unwrap());
+        assert_eq!(plan.launcher_path, plan.manager_path);
+        assert_eq!(plan.icon_path, plan.manager_path);
+    }
 }
 
 #[test]
@@ -81,7 +91,7 @@ fn macos_bundle_metadata_has_one_native_gui_app_with_url_protocols() {
 
 #[test]
 fn installer_name_helpers_and_legacy_constants_keep_api_compatibility() {
-    assert_eq!(shortcut_names(), ("Codex++.lnk", "Codex++.lnk"));
+    assert_eq!(shortcut_names(), ("LinkBridge Connect.lnk", "LinkBridge Connect.lnk"));
     assert_eq!(app_bundle_names(), ("Codex++.app", "Codex++.app"));
     assert_eq!(SILENT_BINARY, APP_BINARY);
     assert_eq!(SILENT_BUNDLE_ID, APP_BUNDLE_ID);

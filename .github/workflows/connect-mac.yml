@@ -1,0 +1,82 @@
+name: Package Connect Universal
+on:
+  workflow_dispatch:
+    inputs:
+      native_run:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-aarch64
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.native_run }}
+          path: native/aarch64
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-x86_64
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.native_run }}
+          path: native/x86_64
+      - name: Check source compatibility and build universal DMG
+        run: |
+          cmp native/{aarch64,x86_64}/commit.txt
+          base=$(cat native/aarch64/commit.txt)
+          [[ "$base" =~ ^[a-f0-9]{40}$ ]]
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --exit-code "$base" HEAD -- . ':!apps/linkbridge-import/macos' ':!.github' ':!scripts/build-linkbridge-macos.sh' ':!scripts/package-linkbridge-source.py' ':!LINKBRIDGE.md' ':!CHANGELOG.md'
+          bash scripts/build-linkbridge-macos.sh "$PWD/native"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-universal
+          path: dist/macos/*.dmg*
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+  intel:
+    needs: package
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-universal
+      - name: Mount, launch and exercise native Intel import
+        run: |
+          [[ "$(uname -m)" = x86_64 ]]
+          shasum -a 256 -c ./*.dmg.sha256
+          box=$(mktemp -d)
+          mkdir "$box/home" "$box/mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$box/mount" ./*.dmg
+          trap 'hdiutil detach "$box/mount"' EXIT
+          app="$box/LinkBridge Connect.app"
+          ditto "$box/mount/LinkBridge Connect.app" "$app"
+          codesign --verify --deep --strict "$app"
+          bash apps/linkbridge-import/macos/test.sh "$app"
+          HOME="$box/home" CODEX_PLUS_TEST_SANDBOX="$box" "$app/Contents/MacOS/LinkBridgeConnect" > "$box/smoke.log" 2>&1 &
+          pid=$!
+          sleep 10
+          if ! kill -0 "$pid"; then tail -30 "$box/smoke.log"; exit 1; fi
+          kill -TERM "$pid"
+          wait "$pid" || test $? = 143
+          echo "Application started on $(uname -m)"

@@ -117,8 +117,8 @@ export function request<T>(action: string, payload?: unknown): Promise<T> {
 
 function engineWarning(engine: Entry["engine"]): string {
   return typeof engine === "number"
-    ? tf("需要拓展 API v{0}，请先更新 Codex++", [engine])
-    : tf("需要 Codex++ {0}，当前版本不兼容", [engine]);
+    ? tf("需要拓展 API v{0}，请先更新 LinkBridge Connect", [engine])
+    : tf("需要 Codex++ 内核 {0}，当前版本不兼容", [engine]);
 }
 
 /**
@@ -439,7 +439,7 @@ export function CommunityExtensionsPanel({
       {!embedded && !merged ? <CxBadge title={safety.summary} tone={safetyTone(safety.level)}>{t(safety.label)}</CxBadge> : null}
       {!embedded && !merged ? riskBadges(entry.permissions).map((badge) => <CxBadge key={badge} title={t("安装前会列出它要的全部权限")}>{badge}</CxBadge>) : null}
       {entry.warnings?.length ? <CxBadge title={entry.warnings.join("\n")} tone="danger">{t("可疑")}</CxBadge> : null}
-      {!entry.compatible ? <CxBadge title={facts} tone="warn">{t("需要更新 Codex++")}</CxBadge> : null}
+      {!entry.compatible ? <CxBadge title={facts} tone="warn">{t("需要更新 LinkBridge Connect")}</CxBadge> : null}
     </>;
     const coverBadge = <CxBadge title={safety.summary} tone={safetyTone(safety.level)}>{t(safety.label)}</CxBadge>;
     const menu = <>
@@ -628,7 +628,7 @@ export function CommunityExtensionsPanel({
           <CxBadge>{t("社区")}</CxBadge>
           <CxBadge tone={safetyTone(safety.level)} title={safety.summary}>{t(safety.label)}</CxBadge>
           {detailEntry.warnings?.length ? <CxBadge tone="danger" title={detailEntry.warnings.join("\n")}>{t("可疑")}</CxBadge> : null}
-          {!detailEntry.compatible ? <CxBadge tone="warn">{t("需要更新 Codex++")}</CxBadge> : null}
+          {!detailEntry.compatible ? <CxBadge tone="warn">{t("需要更新 LinkBridge Connect")}</CxBadge> : null}
         </>
       ),
       description: detailEntry.description,

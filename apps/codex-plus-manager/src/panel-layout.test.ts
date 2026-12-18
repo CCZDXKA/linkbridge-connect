@@ -422,15 +422,15 @@ it("cleans up the previous extension before opening another extension page", () 
   assert.equal(h.listeners.size, 0);
 });
 
-it("lights the Codex++ rail entry for its own page and the pages folded into it, the other entries for their own page", () => {
-  const buttons = Array.from({ length: 4 }, () => ({
+it("lights the single Codex++ button for its internal pages only, in either layout", () => {
+  const buttons = Array.from({ length: 1 }, () => ({
     dataset: {} as Record<string, string>,
     attributes: new Map<string, string>(),
     setAttribute(name: string, value: string) { this.attributes.set(name, value); },
     removeAttribute(name: string) { this.attributes.delete(name); },
   }));
-  const ids = ["home", "extensions", "sponsor", "provider", "remote", "weixin", "tasks"];
-  const entries = ["home", "tasks", "extensions", "sponsor"];
+  const ids = ["home", "extensions", "provider", "remote", "weixin", "tasks"];
+  const entries = ["home"];
   let wide = false;
   const document = {
     querySelectorAll: () => [],
@@ -450,16 +450,15 @@ it("lights the Codex++ rail entry for its own page and the pages folded into it,
     const codexPlusRailWeixinId = "weixin";
     const codexPlusRailTasksId = "tasks";
     function syncCodexPlusRailNativeSelection() {}
-    function codexPlusFoldedPages() { return ["provider", "remote", "weixin"].map((entry) => ({ entry })); }
+    function codexPlusFoldedPages() { return ["tasks", "extensions", "provider", "remote", "weixin"].map((entry) => ({ entry })); }
     ${functionSource("setCodexPlusSidebarNavActive")}
     return setCodexPlusSidebarNavActive;
   `)(document);
   for (wide of [false, true]) {
-    for (const entry of [...ids, "ext:third-party"]) {
+    for (const entry of [...ids, "sponsor", "ext:third-party"]) {
       active(true, entry);
-      const owner = ["home", "provider", "remote", "weixin"].includes(entry) ? "home" : entry;
       entries.forEach((id, index) => {
-        const lit = id === owner && ids.includes(entry);
+        const lit = ids.includes(entry);
         assert.equal(buttons[index].attributes.get("aria-current"), lit ? "page" : undefined, `${entry} → ${id}`);
         assert.equal(buttons[index].dataset.active, String(lit));
       });

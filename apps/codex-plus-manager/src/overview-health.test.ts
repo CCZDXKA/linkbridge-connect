@@ -77,7 +77,7 @@ test("维护页检查与修复操作独立，开关把当前状态取反后传�
     ["登录时自动打开", "setWatcherEnabled", true],
     ["登录时自动启动 Codex", "setWatcherStartCodex", false],
     ["启动时自动最小化", "setWatcherStartMinimized", true],
-    ["打开 Codex++ 时自动启动 Codex", "setWatcherStartCodexOnOpen", false],
+    ["打开 LinkBridge Connect 时自动启动 Codex", "setWatcherStartCodexOnOpen", false],
     ["开启自动接管", "setAutoTakeover", true],
   ] as const) {
     const toggle = find(tree, p => p.label === label).props;

@@ -113,9 +113,9 @@ pub(crate) const RESTART_STOP_WAIT_INTERVAL_MS: u64 = 100;
 const LAUNCHER_WAIT_BACKOFF_MAX_MS: u64 = 1_000;
 /// 强制结束后，再等多久确认残留实例已经消失。
 const LAUNCHER_FORCE_KILL_GRACE_MS: u64 = 2_000;
-pub const WATCHER_RUN_NAME: &str = "CodexPlusPlusWatcher";
+pub const WATCHER_RUN_NAME: &str = "LinkBridgeConnectWatcher";
 pub const WATCHER_RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub const WATCHER_STARTUP_SHORTCUT_NAME: &str = "CodexPlusPlusWatcher.lnk";
+pub const WATCHER_STARTUP_SHORTCUT_NAME: &str = "LinkBridgeConnectWatcher.lnk";
 /// macOS 开机启动用的 LaunchAgent 标签；plist 文件名即 `<标签>.plist`。
 pub const MACOS_WATCHER_LABEL: &str = "com.bigpizzav3.codexplusplus.watcher";
 
@@ -456,6 +456,14 @@ pub fn filter_killable_launcher_processes<'a>(
     current_process_id: u32,
 ) -> Vec<u32> {
     let processes = processes.into_iter().collect::<Vec<_>>();
+    // 文件名不是身份。完整映像路径缺失时，绝不能按旧版或下载文件名猜测。
+    let Some((_, _, own_image)) = processes.iter().find(|(pid, _, _)| *pid == current_process_id) else {
+        return Vec::new();
+    };
+    let own_image = *own_image;
+    if !Path::new(own_image).is_absolute() {
+        return Vec::new();
+    }
     let parents = processes
         .iter()
         .map(|(process_id, parent_process_id, _)| (*process_id, *parent_process_id))
@@ -467,8 +475,8 @@ pub fn filter_killable_launcher_processes<'a>(
     }
     processes
         .into_iter()
-        .filter(|(process_id, _, exe_file)| {
-            !protected.contains(process_id) && exe_file.eq_ignore_ascii_case("codex-plus-plus.exe")
+        .filter(|(process_id, _, image)| {
+            !protected.contains(process_id) && *image == own_image
         })
         .map(|(process_id, _, _)| process_id)
         .collect()
@@ -1529,19 +1537,10 @@ pub fn find_session_index_cleanup_blocking_processes() -> Vec<u32> {
 
 #[cfg(windows)]
 pub fn stop_launcher_processes() {
-    let processes = crate::windows_integration::enumerate_processes();
-    let killable = filter_killable_launcher_processes(
-        processes.iter().map(|process| {
-            (
-                process.process_id,
-                process.parent_process_id,
-                process.exe_file.as_str(),
-            )
-        }),
-        std::process::id(),
-    );
-    for process_id in killable {
-        let _ = crate::windows_integration::terminate_process(process_id);
+    if let Ok(snapshot) = LauncherExitSnapshot::capture() {
+        for process in snapshot.processes {
+            let _ = process.terminate();
+        }
     }
 }
 
@@ -1564,62 +1563,63 @@ pub fn stop_launcher_processes() {}
 
 #[cfg(windows)]
 pub fn stop_launcher_processes_and_wait() {
-    let processes = crate::windows_integration::enumerate_processes();
-    let killable = filter_killable_launcher_processes(
-        processes.iter().map(|process| {
-            (
-                process.process_id,
-                process.parent_process_id,
-                process.exe_file.as_str(),
-            )
-        }),
-        std::process::id(),
-    );
-    terminate_and_wait_for_exit(
-        killable,
-        RESTART_STOP_WAIT_TIMEOUT_MS,
-        RESTART_STOP_WAIT_INTERVAL_MS,
-    );
+    if let Ok(snapshot) = LauncherExitSnapshot::capture() {
+        let _ = snapshot.wait_for_exit_or_force(Duration::ZERO);
+    }
 }
 
 #[cfg(windows)]
 pub struct LauncherExitSnapshot {
-    processes: Vec<(u32, u64)>,
+    processes: Vec<crate::windows_integration::VerifiedStopProcess>,
 }
 
 #[cfg(windows)]
 impl LauncherExitSnapshot {
     pub fn capture() -> anyhow::Result<Self> {
+        use crate::windows_integration::VerifiedStopProcess;
+        let current = std::process::id();
+        let own = VerifiedStopProcess::capture(current, false)?
+            .ok_or_else(|| anyhow::anyhow!("无法验证当前 LinkBridge Connect 实例"))?;
+        let image = own.image()?;
+        let owner = own.stop_owner()?;
         let processes = crate::windows_integration::enumerate_processes();
         let ids = filter_killable_launcher_processes(
-            processes
-                .iter()
-                .map(|p| (p.process_id, p.parent_process_id, p.exe_file.as_str())),
-            std::process::id(),
+            processes.iter().map(|p| {
+                (
+                    p.process_id,
+                    p.parent_process_id,
+                    p.executable_path.as_deref().and_then(Path::to_str).unwrap_or(""),
+                )
+            }),
+            current,
         );
         let mut captured = Vec::new();
         for pid in ids {
-            if let Some(birth) = crate::windows_integration::process_birth_id(pid) {
-                captured.push((pid, birth));
-            } else {
-                anyhow::bail!("Cannot verify launcher process identity: {pid}");
+            // 从同一句柄核对路径、用户和登录会话，直到退出都持有句柄，避免 PID 复用。
+            let Some(process) = VerifiedStopProcess::capture(pid, true)? else { continue };
+            if process.image()? == image && process.stop_owner()? == owner {
+                captured.push(process);
             }
         }
-        Ok(Self {
-            processes: captured,
-        })
+        Ok(Self { processes: captured })
     }
 
     pub fn wait_for_exit_or_force(self, timeout: Duration) -> LauncherExitOutcome {
+        let identities = self.processes.iter()
+            .map(|p| (p.process_id, p.birth_id))
+            .collect::<Vec<_>>();
+        let held = |pid| self.processes.iter().find(|p| p.process_id == pid);
         let outcome = wait_for_launcher_exit_with(
-            &self.processes,
+            &identities,
             timeout,
-            |pid| crate::windows_integration::process_birth_id(pid),
+            |pid| held(pid).and_then(|p| p.is_alive().unwrap_or(true).then_some(p.birth_id)),
             std::time::Instant::now,
             |pid| {
-                let _ = crate::windows_integration::terminate_process(pid);
+                if let Some(process) = held(pid) {
+                    let _ = process.terminate();
+                }
             },
-            |duration| std::thread::sleep(duration),
+            std::thread::sleep,
         );
         if !outcome.forced_process_ids.is_empty() {
             let _ = crate::diagnostic_log::append_diagnostic_log(
@@ -2683,7 +2683,7 @@ fn create_startup_shortcut(launcher_path: &Path, arguments: &str) -> anyhow::Res
         target: launcher_path.to_path_buf(),
         arguments: arguments.to_string(),
         working_directory: launcher_path.parent().map(Path::to_path_buf),
-        description: "打开 Codex++ 界面".to_string(),
+        description: "打开 LinkBridge Connect".to_string(),
         icon: None,
         show_minimized: false,
     })

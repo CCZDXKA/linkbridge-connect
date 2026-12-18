@@ -212,7 +212,7 @@ export function SessionRepairPanel({ dirty, form, providerSyncProgress, sessionI
               <strong>{t("最近一次会话索引修复报告")}</strong>
               <details>
                 <summary>{t("自动检查与恢复说明")}</summary>
-                <p>{t("自动检查需要从此界面启动 Codex，并保持 Codex++ 运行，且自动修复开关已开启并保存；每次检查完成后间隔 30 分钟复查。此页面每 15 秒刷新报告，不会单独启动修复；再次检查不保证恢复。")}</p>
+                <p>{t("自动检查需要从此界面启动 Codex，并保持 LinkBridge Connect 运行，且自动修复开关已开启并保存；每次检查完成后间隔 30 分钟复查。此页面每 15 秒刷新报告，不会单独启动修复；再次检查不保证恢复。")}</p>
                 <p>{t("短暂等待最长 30 分钟；原文和记录文件都已超过 24 小时未更新的项目直接转入需核查。缺少对应轮次或结束状态，当前证据不足以安全补回；后续检查仍会核验。")}</p>
               </details>
               <p>{t("最后检查：")}{sessionIndexRepairReport.checkedAtMs ? formatTime(sessionIndexRepairReport.checkedAtMs) : t("旧版报告未记录时间")}</p>

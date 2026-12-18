@@ -4,10 +4,10 @@
 //!
 //! 所以这里采用「SSOT + 软链」模型：
 //!
-//! - 安装：下载仓库 zip，只解出目标 skill 子树到 `~/.codex-session-delete/skills/<id>/`
+//! - 安装：下载仓库 zip，只解出目标 skill 子树到 `~/.linkbridge-connect/skills/<id>/`
 //! - 启用：`$CODEX_HOME/skills/<id>` 软链到源目录（软链目录 codex 同样能发现）
 //! - 停用：只删软链，源目录保留
-//! - 卸载：源目录整体移到 `~/.codex-session-delete/skill-backups/<id>-<ts>/`
+//! - 卸载：源目录整体移到 `~/.linkbridge-connect/skill-backups/<id>-<ts>/`
 //! - 更新检测：GitHub trees API 返回每个文件的 blob sha，据此算子树哈希，不下载内容
 //!
 //! Windows 上建软链需要开发者模式或管理员权限，失败时自动回退成复制。

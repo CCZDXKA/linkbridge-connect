@@ -340,7 +340,7 @@ export function TrayPanel() {
     setPending(next);
     setFlash(null);
     window.setTimeout(() => {
-      if (pendingRef.current?.id === id) finishPending(next, false, t("主窗口没有回应，请打开 Codex++ 查看。"));
+      if (pendingRef.current?.id === id) finishPending(next, false, t("主窗口没有回应，请打开 LinkBridge Connect 查看。"));
     }, REQUEST_TIMEOUT_MS);
     try {
       await prepareMainWindow();
@@ -383,7 +383,7 @@ export function TrayPanel() {
       <header className="tp-head" data-tauri-drag-region>
         <img alt="" src={APP_LOGO_URL} />
         <div className="tp-head-title" data-tauri-drag-region>
-          <strong>Codex++</strong>
+          <strong>LinkBridge Connect</strong>
           <span data-tauri-drag-region>
             <i className="tp-dot" data-tone={codexTone(state)} />
             {codexStateText(state)}
@@ -392,7 +392,7 @@ export function TrayPanel() {
         <button aria-label={t("刷新")} className="gw-icon-button" onClick={() => void refreshNow()} title={t("刷新")} type="button">
           <RefreshCw aria-hidden="true" className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
         </button>
-        <button aria-label={t("打开 Codex++")} className="gw-icon-button" onClick={() => action("open")} title={t("打开 Codex++")} type="button">
+        <button aria-label={t("打开 LinkBridge Connect")} className="gw-icon-button" onClick={() => action("open")} title={t("打开 LinkBridge Connect")} type="button">
           <ExternalLink aria-hidden="true" className="h-4 w-4" />
         </button>
         <button aria-label={t("收起面板")} className="gw-icon-button" onClick={() => action("hide")} title={t("收起面板")} type="button">
@@ -561,7 +561,7 @@ function HomeTab({
     : !active
       ? t("还没有配置供应商")
       : active.kind === "gateway"
-        ? t("经 Codex++ 本地服务")
+        ? t("经 LinkBridge Connect 本地服务")
         : tf("直连 · {0}", [active.name || t("未命名供应商")]);
   return (
     <>
@@ -713,7 +713,7 @@ function UsageTab({
           </div>
         </Section>
       ) : null}
-      {glance && glance.calls === 0 ? <p className="tp-note">{t("只统计经过 Codex++ 的请求（本地服务或协议转换）。直连时请求不经过 Codex++，这里不会有记录。")}</p> : null}
+      {glance && glance.calls === 0 ? <p className="tp-note">{t("只统计经过 LinkBridge Connect 的请求（本地服务或协议转换）。直连时请求不经过 LinkBridge Connect，这里不会有记录。")}</p> : null}
 
       {quotas.length ? (
         <Section title={t("订阅额度")}>
@@ -912,7 +912,7 @@ function FlowTab({ today, payload, onOpenRoute }: { today: UsageSummary | null; 
             <div className="tp-flow-row">
               <span className="tp-flow-hub" data-live={runningCount > 0} data-node="hub">
                 <img alt="" src={APP_LOGO_URL} />
-                <span>Codex++</span>
+                <span>Connect</span>
               </span>
             </div>
             <div className="tp-flow-row">
@@ -932,7 +932,7 @@ function FlowTab({ today, payload, onOpenRoute }: { today: UsageSummary | null; 
         <div className="tp-card tp-list tp-flow-list">
           {visible.slice(0, FLOW_LIST_LIMIT).map((entry) => <FlowRequestRow entry={entry} payload={payload} key={entry.id} now={now} />)}
           {!loaded ? <div className="tp-empty">{t("读取中…")}</div> : null}
-          {loaded && visible.length === 0 ? <div className="tp-empty">{t("还没有经过 Codex++ 的请求。在接入的 Agent 里发一条消息，这里会实时显示。")}</div> : null}
+          {loaded && visible.length === 0 ? <div className="tp-empty">{t("还没有经过 LinkBridge Connect 的请求。在接入的 Agent 里发一条消息，这里会实时显示。")}</div> : null}
         </div>
       </Section>
     </>
@@ -1004,7 +1004,7 @@ function PanelAgentRow({
       type="button"
     >
       <AgentIcon agent={agent.agent} className="gw-popover-agent" />
-      {t("用默认（不经 Codex++）")}
+      {t("用默认（不经 LinkBridge Connect）")}
       {!agent.enabled && !own ? <Check className="h-3.5 w-3.5" /> : null}
     </button>
   );

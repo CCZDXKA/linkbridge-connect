@@ -597,6 +597,9 @@ pub fn describe_codex_app_dir_rejection(path: &Path) -> String {
     if path.as_os_str().is_empty() {
         return "路径为空".to_string();
     }
+    if is_connect_binary(path) {
+        return "请选择 Codex 桌面应用，当前选中的是 LinkBridge Connect。".to_string();
+    }
     if is_codex_plus_plus_path(path) {
         return "该路径是 Codex++ 自己的安装目录，不是 Codex 桌面应用".to_string();
     }
@@ -775,7 +778,7 @@ fn normalize_codex_app_path_inner(path: &Path, allow_canonicalize: bool) -> Opti
     }
 
     // 拒绝把 Codex++ 管理工具安装目录误当成 Codex 桌面应用
-    if is_codex_plus_plus_path(path) {
+    if is_connect_binary(path) || is_codex_plus_plus_path(path) {
         return None;
     }
 
@@ -967,6 +970,27 @@ fn wrapper_referenced_electron_dir(executable: &Path) -> Option<PathBuf> {
         }
     }
     None
+}
+
+// Connect 可以改名并放在任意目录。只拒绝管理器文件本身，不连带排除同目录内的真正桌面应用。
+fn is_connect_binary(path: &Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    if let Some(name) = path.file_name().and_then(OsStr::to_str) {
+        let name = name.to_ascii_lowercase();
+        if name == "linkbridge-connect.exe"
+            || (name.starts_with("linkbridge-connect-") && name.ends_with(".exe"))
+        {
+            return true;
+        }
+    }
+    std::env::current_exe().is_ok_and(|exe| {
+        path == exe.as_path() || matches!(
+            (std::fs::canonicalize(path), std::fs::canonicalize(exe)),
+            (Ok(candidate), Ok(own)) if candidate == own
+        )
+    })
 }
 
 /// Codex++ 管理控制台/安装根，绝不能当作 OpenAI Codex 桌面应用。
@@ -1717,7 +1741,7 @@ fn package_entry_dir(package_dir: &Path, spec: AppPackageSpec) -> Option<PathBuf
 
 fn executable_in_dir(dir: &Path) -> Option<PathBuf> {
     if let Some((_, executable)) = packaged_manifest_application(dir) {
-        return Some(executable);
+        return (!is_connect_binary(&executable)).then_some(executable);
     }
     let names: &[&str] = if let Some(spec) = package_spec_from_path(dir) {
         spec.executable_names
@@ -1732,7 +1756,7 @@ fn executable_in_dir(dir: &Path) -> Option<PathBuf> {
         let inside_package = package_spec_from_path(dir).is_none()
             || packaged_package_dir(dir)
                 .is_some_and(|package| executable_stays_in_package(package, &candidate));
-        if candidate.is_file() && inside_package {
+        if candidate.is_file() && inside_package && !is_connect_binary(&candidate) {
             return Some(candidate);
         }
     }
@@ -2218,6 +2242,21 @@ mod macos_discovery_tests {
         std::fs::create_dir_all(&manager).unwrap();
         std::fs::write(manager.join("codex-plus-plus-manager.exe"), "").unwrap();
         assert!(describe_codex_app_dir_rejection(&manager).contains("Codex++"));
+    }
+
+    #[test]
+    fn connect_itself_is_never_selected_as_the_codex_desktop_executable() {
+        assert!(super::normalize_codex_app_path(&std::env::current_exe().unwrap()).is_none());
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().join("Downloads");
+        std::fs::create_dir(&root).unwrap();
+        let manager = root.join("LinkBridge-Connect-2.0.0-win-x64.exe");
+        std::fs::write(&manager, "manager").unwrap();
+        std::fs::write(root.join("Codex.exe"), "desktop").unwrap();
+        std::fs::write(root.join("app.asar"), "resources").unwrap();
+        assert!(super::normalize_codex_app_path(&manager).is_none());
+        assert!(describe_codex_app_dir_rejection(&manager).contains("LinkBridge Connect"));
+        assert_eq!(super::normalize_codex_app_path(&root).as_deref(), Some(root.as_path()));
     }
 
     #[test]

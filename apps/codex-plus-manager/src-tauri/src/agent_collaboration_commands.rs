@@ -153,7 +153,7 @@ fn codex_refresh_ports() -> Vec<u16> {
     if let Some(base) = codex_plus_core::user_dirs::BaseDirs::new() {
         let path = base
             .home_dir()
-            .join(".codex-session-delete/latest-status.json");
+            .join(".linkbridge-connect/latest-status.json");
         push(
             codex_plus_core::status::StatusStore::new(path)
                 .load_latest()

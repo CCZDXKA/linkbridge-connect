@@ -184,7 +184,7 @@ export function OnboardingSetup({
 
   const directIssue = {
     loading: t("正在读取配置…"),
-    switching_off: t("供应商配置切换已关闭，Codex++ 不会改动 Codex 的连接。在「连接与供应商」里打开。"),
+    switching_off: t("供应商配置切换已关闭，LinkBridge Connect 不会改动 Codex 的连接。在「连接与供应商」里打开。"),
     no_profile: t("还没有供应商。添加一个，或在 Codex 里登录 ChatGPT。"),
     not_logged_in: t("Codex 还没登录 ChatGPT。在 Codex 里登录，或添加一个 API 供应商并设为当前。"),
     api_missing: t("当前供应商还没填混入 API 的 Base URL / Key。"),
@@ -253,9 +253,9 @@ export function OnboardingSetup({
 
             {step === "connect" ? (
               <div className="ob-body">
-                <span className="ob-kicker">{t("欢迎使用 Codex++")}</span>
+                <span className="ob-kicker">{t("欢迎使用 LinkBridge Connect")}</span>
                 <h2 id="onboarding-title">{t("先让 Codex 连上模型")}</h2>
-                <p className="ob-lead">{t("Codex++ 给 Codex 和 Claude 加上增强与拓展，也替你管理供应商。在 Codex 里登录 ChatGPT 账号，或者添加一个 API 供应商，两种都可以，之后随时能切换。")}</p>
+                <p className="ob-lead">{t("LinkBridge Connect 给 Codex 和 Claude 加上增强与拓展，也替你管理供应商。在 Codex 里登录 ChatGPT 账号，或者添加一个 API 供应商，两种都可以，之后随时能切换。")}</p>
                 <div className="ob-status" data-tone={connectionTone}>
                   <span className="ob-status-icon">
                     {connectionTone === "ok" ? <Check aria-hidden="true" size={14} strokeWidth={2.6} /> : connectionTone === "loading" ? <Loader2 aria-hidden="true" className="animate-spin" size={14} /> : <CircleAlert aria-hidden="true" size={14} />}
@@ -300,7 +300,7 @@ export function OnboardingSetup({
             ) : (
               <div className="ob-body">
                 <h2 id="onboarding-title">{configured && codexReady ? t("都准备好了") : t("可以开始了")}</h2>
-                <p className="ob-lead">{t("从 Codex++ 启动 Codex，增强和拓展才会生效。")}</p>
+                <p className="ob-lead">{t("从 LinkBridge Connect 启动 Codex，增强和拓展才会生效。")}</p>
                 <div className="ob-status" data-tone={connectionTone}>
                   <span className="ob-status-icon">
                     {connectionTone === "ok" ? <Check aria-hidden="true" size={14} strokeWidth={2.6} /> : connectionTone === "loading" ? <Loader2 aria-hidden="true" className="animate-spin" size={14} /> : <CircleAlert aria-hidden="true" size={14} />}

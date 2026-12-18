@@ -271,7 +271,7 @@ export function AppSidebar({
           {!shown.length ? <p className="cx-side-empty">{t("没有匹配的设置")}</p> : null}
         </nav>
         <footer className="cx-side-foot">
-          <span className="cx-side-version">{version ? `Codex++ ${version}` : "Codex++"}</span>
+          <span className="cx-side-version" title={`LinkBridge Connect ${version}`}>Connect {version}</span>
           <button aria-label={languageLabel} className="cx-icon-button" onClick={() => void toggleLanguage()} title={languageLabel} type="button">
             <Languages aria-hidden="true" />
           </button>
@@ -284,11 +284,12 @@ export function AppSidebar({
   }
 
   // 主模式的入口：每项对应一条路由，match 里的路由都算选中（用量的两个页签、工具与提示词 的两个胶囊）。
-  // 第一组是首页（赞助商推荐）、总览（实时拓扑与最近请求）、工具与提示词、Computer Use（仅 macOS）、会话、用量、本地服务。万物皆拓展按 Agent 拆开，在 Codex / Claude Desktop 各自的页签里。
+  // 第一组是一键导入、启动台、总览（实时拓扑与最近请求）、工具与提示词、Computer Use（仅 macOS）、会话、用量、本地服务。万物皆拓展按 Agent 拆开，在 Codex / Claude Desktop 各自的页签里。
   type SideEntry = { key: string; route: Route; label: string; icon: LucideIcon; match: Route[]; tour?: string };
   // 用量也记直连代理的请求，不算网关专属。
   const general: SideEntry[] = [
-    { key: "home", route: "home", label: t("首页"), icon: House, match: ["home"] },
+    { key: "home", route: "home", label: t("一键导入"), icon: House, match: ["home"] },
+    { key: "launchpad", route: "launchpad", label: t("启动台"), icon: AppWindow, match: ["launchpad"] },
     { key: "hub", route: "hub", label: t("总览"), icon: LayoutDashboard, match: ["hub"] },
     { key: "customize", route: "context", label: t("工具与提示词"), icon: Network, match: customizeRoutes, tour: "management" },
     // 给任意 Agent 接入 Computer Use：和 MCP 一样跨 Agent，放在主侧栏；它依赖 macOS 版 ChatGPT.app，其他平台不占侧栏位置（⌘K 仍能搜到说明）。
@@ -342,6 +343,10 @@ export function AppSidebar({
   return (
     <aside className="side cx-side" data-mode="main">
       <div aria-hidden="true" className="cx-titlebar-drag" data-tauri-drag-region />
+      <div className="lb-identity" data-tauri-drag-region="deep">
+        <img alt="" draggable={false} src={APP_LOGO_URL} />
+        <strong>LinkBridge <span>Connect</span></strong>
+      </div>
       <button className="cx-side-search cx-side-search-button" data-tour="palette" onClick={onOpenPalette} type="button">
         <Search aria-hidden="true" />
         <span>{t("搜索页面和操作")}</span>
@@ -367,9 +372,9 @@ export function AppSidebar({
               : tf("{0}｜{1}｜供应商配置尚未接入", [displayName, tool.homeDir || t("未配置目录")]);
             // 状态点表示接入方式：接入网关为绿色；Codex 没接入网关时是直连，由 Codex++ 直接管理供应商配置。
             const access = connectedAgents.has(tool.id)
-              ? { tone: "ok", label: t("已经通过 Codex++ 本地服务接入") }
+              ? { tone: "ok", label: t("已经通过 LinkBridge Connect 本地服务接入") }
               : tool.id === "codex"
-                ? { tone: "direct", label: t("Codex 的供应商配置由 Codex++ 直接管理") }
+                ? { tone: "direct", label: t("Codex 的供应商配置由 LinkBridge Connect 直接管理") }
                 : { tone: "off", label: t("未接入本地服务") };
             return (
               <Fragment key={tool.id}>
@@ -409,7 +414,7 @@ export function AppSidebar({
                       data-unavailable={!codexRun.running && Boolean(codexRun.unavailableReason)}
                       disabled={codexRun.busy || (!codexRun.running && Boolean(codexRun.unavailableReason))}
                       onClick={unattached ? codexRun.onRestart : codexRun.running ? codexRun.onStop : codexRun.onStart}
-                      title={codexRun.busy ? t("处理中…") : unattached ? t("Codex 不是经 Codex++ 启动的，增强脚本未挂载 · 点此重启并挂载") : codexRun.running ? t("停止 Codex") : codexRun.unavailableReason ?? t("启动 Codex")}
+                      title={codexRun.busy ? t("处理中…") : unattached ? t("Codex 不是经 LinkBridge Connect 启动的，增强脚本未挂载 · 点此重启并挂载") : codexRun.running ? t("停止 Codex") : codexRun.unavailableReason ?? t("启动 Codex")}
                       type="button"
                     >
                       {codexRun.busy ? <Loader2 aria-hidden="true" className="animate-spin" /> : unattached ? <RotateCcw aria-hidden="true" /> : codexRun.running ? <Square aria-hidden="true" /> : <Play aria-hidden="true" />}
@@ -505,8 +510,7 @@ export function AppSidebar({
         </button>
       ) : null}
       <footer className="cx-side-foot">
-        <img alt="" className="cx-side-logo" draggable={false} src={APP_LOGO_URL} />
-        <span className="cx-side-version">{version ? `Codex++ ${version}` : "Codex++"}</span>
+        <span className="cx-side-version" title={`LinkBridge Connect ${version}`}>Connect {version}</span>
         <button
           aria-label={t("设置")}
           className="cx-icon-button"

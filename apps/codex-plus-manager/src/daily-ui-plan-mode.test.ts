@@ -405,7 +405,7 @@ test("关闭默认 Plan 开关或卸载拓展时清理待执行重试", () => {
   assert.equal(f.timers.size, 0);
 });
 
-test("推荐内容常驻侧栏，旧隐藏偏好不能生成隐藏规则或恢复开关", () => {
+test("推荐内容已移除，旧隐藏偏好不能生成隐藏规则或恢复开关", () => {
   const code = source.slice(source.indexOf("function dailyUiSidebarSelector("), source.indexOf("function dailyUiProjectPath("));
   const { choices, selector } = vm.runInNewContext(`${code}; ({ choices: dailyUiSidebarChoices(), selector: dailyUiSidebarSelector })`, {
     document: { querySelectorAll: () => [] }, codexPlusRailSponsorId: "codex-plus-rail-sponsor",

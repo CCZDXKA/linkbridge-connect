@@ -84,7 +84,7 @@ impl ShortcutState {
 }
 
 pub fn shortcut_names() -> (&'static str, &'static str) {
-    ("Codex++.lnk", "Codex++.lnk")
+    ("LinkBridge Connect.lnk", "LinkBridge Connect.lnk")
 }
 
 pub fn app_bundle_names() -> (&'static str, &'static str) {
@@ -118,14 +118,19 @@ pub fn install_entrypoints(options: &InstallOptions) -> InstallActionResult {
 }
 
 pub fn uninstall_entrypoints(options: &InstallOptions) -> InstallActionResult {
-    let result = platform_uninstall(options);
-    if result.is_ok() && options.remove_owned_data {
-        let _ = remove_owned_data();
-    }
+    let result = platform_uninstall(options).and_then(|()| {
+        if options.remove_owned_data {
+            remove_owned_data()?;
+        }
+        Ok(())
+    });
     action_result(result, "入口已卸载。")
 }
 
 pub fn repair_entrypoints(options: &InstallOptions) -> InstallActionResult {
+    #[cfg(windows)]
+    let result = windows::repair_shortcuts(options);
+    #[cfg(not(windows))]
     let result = platform_install(options);
     action_result(result, "入口已修复。")
 }
@@ -142,6 +147,21 @@ pub fn remove_owned_data() -> std::io::Result<()> {
     let dir = crate::paths::default_app_state_dir();
     if !dir.exists() {
         return Ok(());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        let home = crate::user_dirs::BaseDirs::new()
+            .ok_or_else(|| std::io::Error::other("无法定位当前用户目录"))?;
+        // 只允许卸载 Connect 本身的默认状态。多开/外部覆盖、旧版及目录联接一律保留。
+        if !windows::owned_state_path(&dir, home.home_dir())
+            || std::fs::symlink_metadata(&dir)?.file_attributes() & 0x400 != 0
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                "已保留非当前 LinkBridge Connect 的目录",
+            ));
+        }
     }
     // 卸载流程会递归删除，路径来自环境/推导，先过一道"不许删 CODEX_HOME 及其祖先"
     // 的兜底（#2146）。守卫只在这条路径确实指向 home 时才会拒绝，正常卸载不受影响。
@@ -268,7 +288,7 @@ fn entrypoint_candidates(root: &Option<PathBuf>) -> Vec<PathBuf> {
     };
     let name = APP_NAME;
     if cfg!(windows) {
-        vec![root.join(format!("{name}.lnk"))]
+        vec![root.join(shortcut_names().0)]
     } else if cfg!(target_os = "macos") {
         vec![root.join(format!("{name}.app"))]
     } else {
@@ -388,6 +408,11 @@ pub fn macos_companion_bundle_identifier_from_exe(
 pub fn companion_binary_path_from_exe(exe: &Path, binary: &str) -> PathBuf {
     let dir = exe.parent().unwrap_or_else(|| Path::new("."));
     if matches!(binary, APP_BINARY | MANAGER_BINARY) {
+        // Windows 便携版中启动器和管理器位于同一个可执行文件。用户可能改名，
+        // 或把它与 Codex++ 放在一起，不能推断同目录的另一程序为配套应用。
+        if cfg!(windows) && exe.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("exe")) {
+            return exe.to_path_buf();
+        }
         #[cfg(target_os = "macos")]
         if macos::native_application_bundle_from_executable(exe).is_ok() {
             return exe.to_path_buf();
@@ -403,7 +428,7 @@ pub fn companion_binary_path_from_exe(exe: &Path, binary: &str) -> PathBuf {
                 .join("Contents/MacOS")
                 .join(MACOS_APP_EXECUTABLE);
         }
-        if exe.file_stem().and_then(|name| name.to_str()) == Some(APP_BINARY) {
+        if cfg!(windows) || exe.file_stem().and_then(|name| name.to_str()) == Some(APP_BINARY) {
             return exe.to_path_buf();
         }
         let suffix = if cfg!(windows) { ".exe" } else { "" };

@@ -2,9 +2,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-const APP_STATE_DIR: &str = ".codex-session-delete";
+const APP_STATE_DIR: &str = ".linkbridge-connect";
 const SETTINGS_FILE: &str = "settings.json";
-const SETTINGS_PATH_POINTER_FILE: &str = "settings.path";
+const SETTINGS_PATH_POINTER_FILE: &str = ".linkbridge-connect-settings.path";
 const LATEST_STATUS_FILE: &str = "latest-status.json";
 const DIAGNOSTIC_LOG_FILE: &str = "codex-plus.log";
 const PENDING_PROVIDER_IMPORT_FILE: &str = "pending-provider-import.json";
@@ -190,7 +190,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_settings_path();
 
-        assert!(path.ends_with(".codex-session-delete/settings.json"));
+        assert!(path.ends_with(".linkbridge-connect/settings.json"));
     }
 
     #[test]
@@ -212,7 +212,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_latest_status_path();
 
-        assert!(path.ends_with(".codex-session-delete/latest-status.json"));
+        assert!(path.ends_with(".linkbridge-connect/latest-status.json"));
     }
 
     #[test]
@@ -220,7 +220,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_diagnostic_log_path();
 
-        assert!(path.ends_with(".codex-session-delete/codex-plus.log"));
+        assert!(path.ends_with(".linkbridge-connect/codex-plus.log"));
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_pending_provider_import_path();
 
-        assert!(path.ends_with(".codex-session-delete/pending-provider-import.json"));
+        assert!(path.ends_with(".linkbridge-connect/pending-provider-import.json"));
     }
 
     #[test]
@@ -236,7 +236,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_pending_remote_control_recovery_path();
 
-        assert!(path.ends_with(".codex-session-delete/pending-remote-control-recovery.json"));
+        assert!(path.ends_with(".linkbridge-connect/pending-remote-control-recovery.json"));
     }
 
     #[test]
@@ -244,7 +244,7 @@ mod tests {
         let _guard = settings_path_test_guard();
         let path = default_pending_manager_navigation_path();
 
-        assert!(path.ends_with(".codex-session-delete/pending-manager-navigation.json"));
+        assert!(path.ends_with(".linkbridge-connect/pending-manager-navigation.json"));
     }
 
     // 显式状态目录覆盖是 Windows 多开隔离的前提：平台无关的环境变量，
@@ -282,7 +282,7 @@ mod tests {
         );
 
         drop(scope);
-        assert!(default_app_state_dir().ends_with(".codex-session-delete"));
+        assert!(default_app_state_dir().ends_with(".linkbridge-connect"));
     }
 
     /// 测试用：临时设置 `CODEX_PLUS_STATE_DIR`，Drop 时恢复原值。

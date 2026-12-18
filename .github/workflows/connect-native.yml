@@ -1,0 +1,153 @@
+name: Connect native builds
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [all, mac, windows, smoke-arm, import-arm]
+        default: all
+      native_run:
+        description: Windows build run ID for smoke-arm
+        type: string
+      payload_sha:
+        description: SHA-256 printed by the import component build for smoke-arm
+        type: string
+permissions:
+  actions: read
+  contents: read
+env:
+  CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
+  CARGO_NET_RETRY: '3'
+  CARGO_TERM_COLOR: never
+jobs:
+  mac:
+    if: inputs.platform == 'all' || inputs.platform == 'mac'
+    runs-on: macos-15
+    timeout-minutes: 52
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [aarch64, x86_64]
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '12.0'
+      TARGET: ${{ matrix.cpu }}-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Toolchain and locked dependencies
+        run: |
+          rustup target add "$TARGET"
+          rustc -vV
+          npm --prefix apps/codex-plus-manager ci --ignore-scripts --no-fund --no-audit
+          npm --prefix apps/codex-plus-manager run vite:build
+      - name: Build native app and configuration editor
+        run: |
+          cargo build --manifest-path apps/linkbridge-import/toml/Cargo.toml --locked --release --target "$TARGET" --target-dir target
+          cargo build --release --locked --target "$TARGET" -p codex-plus-manager --bin codex-plus-plus
+          mkdir native
+          cp "target/$TARGET/release/codex-plus-plus" "target/$TARGET/release/linkbridge-toml" native/
+          lipo native/codex-plus-plus -verify_arch "${{ matrix.cpu == 'aarch64' && 'arm64' || 'x86_64' }}"
+          (cd native && shasum -a 256 codex-plus-plus linkbridge-toml > SHA256SUMS)
+          git rev-parse HEAD > native/commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.cpu }}
+          path: native/
+          retention-days: 3
+          if-no-files-found: error
+  windows:
+    if: inputs.platform == 'all' || inputs.platform == 'windows' || inputs.platform == 'import-arm'
+    runs-on: windows-11-arm
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          architecture: arm64
+      - name: Check native ARM64 environment
+        shell: pwsh
+        run: |
+          if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'Expected Windows ARM64' }
+          if (!(Get-Command rustup -ErrorAction SilentlyContinue)) {
+            Invoke-WebRequest 'https://win.rustup.rs/aarch64' -OutFile "$env:RUNNER_TEMP/rustup-init.exe"
+            & "$env:RUNNER_TEMP/rustup-init.exe" -y --profile minimal --default-host aarch64-pc-windows-msvc
+            $env:Path = "$HOME\.cargo\bin;$env:Path"
+            "$HOME\.cargo\bin" >> $env:GITHUB_PATH
+          }
+          rustup toolchain install stable-aarch64-pc-windows-msvc --profile minimal
+          rustup override set stable-aarch64-pc-windows-msvc
+          rustc -vV
+      - name: Compile the import component
+        run: ./apps/linkbridge-import/build.ps1
+      - name: Build the manager
+        if: inputs.platform != 'import-arm'
+        run: ./scripts/build-linkbridge.ps1 -ReuseImport
+      - uses: actions/upload-artifact@v4
+        if: inputs.platform != 'import-arm'
+        with:
+          name: arm-import-tests
+          path: |
+            apps/linkbridge-import/dist/LinkBridge.Import.exe
+            apps/linkbridge-import/dist/LinkBridge.Import.exe.sha256
+            apps/linkbridge-import/dist/LinkBridge.Toml.exe
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: inputs.platform != 'import-arm'
+        with:
+          name: windows-arm64
+          path: dist/windows/*-win-arm64.*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Verify real Windows release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $test = Join-Path $env:RUNNER_TEMP 'lb'
+          if (Test-Path $test) { throw 'Workspace already exists' }
+          Copy-Item -LiteralPath apps/linkbridge-import -Destination $test -Recurse
+          $env:TEMP = $env:TMP = $test
+          $failed = @()
+          foreach ($name in 'RunReleaseCheck','RunStatusTests','RunRegistrationTests','DirectStoreTests','RunConnectTests') {
+            try {
+              & "$test/tests/$name.ps1"
+              if ($LASTEXITCODE) { throw "exit $LASTEXITCODE" }
+            } catch { Write-Host "$name failed: $_"; $failed += $name }
+          }
+          if ($failed) { throw "Failed tests: $failed" }
+  smoke:
+    if: inputs.platform == 'smoke-arm'
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-arm64
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.native_run }}
+          path: dist/windows
+      - name: Check native ARM64 window, WebView, embedded runtime and five extensions
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          HELPER_SHA: ${{ inputs.payload_sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'Expected Windows ARM64' }
+          $exe = 'LinkBridge-Connect-2.1.1-win-arm64.exe'
+          $digest = (Get-FileHash "dist/windows/$exe").Hash.ToLowerInvariant()
+          if ((Get-Content "dist/windows/$exe.sha256" -Raw).Trim() -cne "$digest  $exe") { throw 'Checksum mismatch' }
+          $record = ./scripts/test-linkbridge-windows.ps1 -PayloadSha256 $env:HELPER_SHA -TimeoutSeconds 130
+          $result = Get-Content $record -Raw | ConvertFrom-Json
+          if ($result.outcome -ne 'passed' -or $result.binarySha256 -ne $digest) { throw 'Unexpected report' }
+          $result | Select-Object outcome,windowFound,webViewFound,payloadSha256,codexConfigUntouched,binarySha256,bundled | ConvertTo-Json

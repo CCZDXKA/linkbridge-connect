@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 SRC_DEFAULT = "/Applications/Claude.app"
-COPY_DEFAULT = os.path.expanduser("~/.codex-session-delete/claude-localization/Claude Enhanced.app")
+COPY_DEFAULT = os.path.expanduser("~/.linkbridge-connect/claude-localization/Claude Enhanced.app")
 DR = 'designated => (identifier "com.anthropic.claudefordesktop" and ! anchor apple generic)'
 STRIP = {
     "com.apple.application-identifier",

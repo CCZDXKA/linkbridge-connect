@@ -327,7 +327,7 @@ export function ClaudeProviders({
               className="cx-secondary"
               disabled={busy !== null || !enabled}
               onClick={() => void goDirect(entry)}
-              title={!enabled ? t("该供应商已停用，请先在菜单里启用") : t("Claude Code 不经 Codex++ 直接连这一家（地址和 Key 写进它自己的 settings.json），关掉 Codex++ 也能用")}
+              title={!enabled ? t("该供应商已停用，请先在菜单里启用") : t("Claude Code 不经 LinkBridge Connect 直接连这一家（地址和 Key 写进它自己的 settings.json），关掉 LinkBridge Connect 也能用")}
               type="button"
             >
               {t("使用")}
@@ -421,11 +421,11 @@ export function ClaudeProviders({
             {claudeCode ? (
               <ConnectionModeSwitch
                 actualMode={codeMode}
-                aggregateTitle={t("Claude Code 改走 Codex++ 本地服务，用下面打开的全部供应商；新开的会话生效")}
+                aggregateTitle={t("Claude Code 改走 LinkBridge Connect 本地服务，用下面打开的全部供应商；新开的会话生效")}
                 connecting={busy === "code:aggregate" || busy === "disable:claude"}
                 directTitle={mode === "aggregate"
                   ? t("查看直连供应商列表，点任一家「使用」即可直接切换过去")
-                  : t("直连：Claude Code 不经 Codex++ 直接连一家 Anthropic 协议供应商，关掉 Codex++ 也能用")}
+                  : t("直连：Claude Code 不经 LinkBridge Connect 直接连一家 Anthropic 协议供应商，关掉 LinkBridge Connect 也能用")}
                 label={t("Claude Code 的连接方式")}
                 mode={mode}
                 onAggregate={() => {

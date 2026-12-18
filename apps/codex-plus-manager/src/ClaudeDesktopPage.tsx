@@ -701,7 +701,7 @@ export function ClaudeLocalizationScreen(
           <CxRow
             detail={(local?.config.codeShareHome ?? true)
               ? t("Code 页签和命令行的 Claude Code 共用 ~/.claude：会话、MCP、插件是同一份；~/.claude/settings.json 里的接口地址（env）会优先于本地服务。从这里启动后生效。")
-              : t("Code 页签用独立目录，请求走 Codex++ 本地服务；平时在命令行 / 3p 模式建的会话要靠会话同步才能打开。")}
+              : t("Code 页签用独立目录，请求走 LinkBridge Connect 本地服务；平时在命令行 / 3p 模式建的会话要靠会话同步才能打开。")}
             title={t("和命令行共用 ~/.claude")}
           >
             <Switch

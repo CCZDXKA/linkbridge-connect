@@ -61,7 +61,7 @@ import type {
 export const enhancementPlatform = enhancementPlatformFromUserAgent(navigator.userAgent);
 
 /** Codex++ 自己的 logo：与应用图标（src-tauri/icons/icon.png）同一张图。 */
-export const APP_LOGO_URL = new URL("./assets/codex-plus-logo.png", import.meta.url).href;
+export const APP_LOGO_URL = "/linkbridge-mark.png";
 
 export const defaultSettings: BackendSettings = {
   sessionSourceRules: [],
@@ -725,7 +725,7 @@ export function healthItems(overview: OverviewResult | null): Array<{ title: str
       title: t("调试连接状态"),
       status: "unattached",
       ok: false,
-      detail: t("Codex 不是经 Codex++ 启动的，增强脚本没有挂载；重启 Codex 即可挂载"),
+      detail: t("Codex 不是经 LinkBridge Connect 启动的，增强脚本没有挂载；重启 Codex 即可挂载"),
       icon: Bug,
       action: "restart" as const,
     }

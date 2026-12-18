@@ -21,6 +21,7 @@ export const APP_SOURCE_FILES = [
   "SessionRepairPanel.tsx",
   "SettingsScreens.tsx",
   "HomeScreen.tsx",
+  "LinkBridgeHome.tsx",
   "AppDialogs.tsx",
   "RelayScreen.tsx",
   "CodexConnectionMode.tsx",

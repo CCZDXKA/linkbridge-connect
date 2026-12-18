@@ -1062,7 +1062,7 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
           title={editor.id ? t("编辑提示词预设") : t("新建提示词预设")}
         >
           <p className="mg-muted">
-            {t("保存仅更新 Codex++ 预设库，不会自动改写任何 Agent 磁盘上的提示词文件。")}
+            {t("保存仅更新 LinkBridge Connect 预设库，不会自动改写任何 Agent 磁盘上的提示词文件。")}
           </p>
 
           <Field label={t("预设名称")}>

@@ -17,7 +17,7 @@ test("Codex 连接方式是互斥单选，直连列表只为需要本地转发�
   assert.equal(action(mode, "聚合")["aria-checked"], false);
   const list = ui.mount(find(view(), p => p.onAdd && p.mode))();
   const { items, renderRow } = find(list, p => p.renderRow).props;
-  const marked = items.filter((item: any) => text(renderRow(item).props.badges).includes("需 Codex++"));
+  const marked = items.filter((item: any) => text(renderRow(item).props.badges).includes("需 LinkBridge Connect"));
   assert.deepEqual(marked.map((item: any) => item.profile.protocol), ["chatCompletions"]);
 });
 

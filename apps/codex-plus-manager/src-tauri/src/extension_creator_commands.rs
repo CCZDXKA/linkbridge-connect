@@ -155,7 +155,7 @@ pub(crate) fn debug_ports(state_dir: &Path) -> Vec<u16> {
     };
     push(latest(state_dir.join("latest-status.json")));
     if let Some(base) = codex_plus_core::user_dirs::BaseDirs::new() {
-        push(latest(base.home_dir().join(".codex-session-delete/latest-status.json")));
+        push(latest(base.home_dir().join(".linkbridge-connect/latest-status.json")));
     }
     push(Some(9229));
     ports

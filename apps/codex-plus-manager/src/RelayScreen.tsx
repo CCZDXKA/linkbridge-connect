@@ -140,7 +140,7 @@ export function ProxySettingsScreen({
       <SettingsAutoSave dirty={dirty} form={form} actions={actions} />
       {takenOverByGateway ? (
         <CxRow
-          detail={t("Codex 正由 Codex++ 本地服务接管，旧版代理设置不起作用，已隐藏。断开并还原后恢复。")}
+          detail={t("Codex 正由 LinkBridge Connect 本地服务接管，旧版代理设置不起作用，已隐藏。断开并还原后恢复。")}
           muted
           title={t("目录外模型映射（旧版）")}
         />
@@ -308,7 +308,7 @@ export function LegacyRelayGatewayHint({
   const status = orphan
     ? t("Codex 还指向本地服务托管的供应商")
     : viaGateway
-      ? t("Codex 当前经 Codex++ 本地服务")
+      ? t("Codex 当前经 LinkBridge Connect 本地服务")
       : managed
         ? t("Codex 已从本地服务切回直连")
         : t("可改用共享供应商");
@@ -322,7 +322,7 @@ export function LegacyRelayGatewayHint({
         disabled={connecting || viaGateway || !form.relayProfilesEnabled}
         onClick={connect}
         role="radio"
-        title={form.relayProfilesEnabled ? t("Codex 改走 Codex++ 本地服务，用共享供应商里的模型；新开的会话生效") : t("先在页面底部「更多设置」里打开供应商配置切换")}
+        title={form.relayProfilesEnabled ? t("Codex 改走 LinkBridge Connect 本地服务，用共享供应商里的模型；新开的会话生效") : t("先在页面底部「更多设置」里打开供应商配置切换")}
         type="button"
       >
         {connecting ? <Loader2 className="animate-spin" /> : <Waypoints />}
@@ -347,7 +347,7 @@ export function LegacyRelayGatewayHint({
   const title = orphan
     ? t("Codex 还指向本地服务托管的供应商")
     : viaGateway
-      ? t("经 Codex++ 本地服务")
+      ? t("经 LinkBridge Connect 本地服务")
       : direct
         ? tf("直连 · {0}", [direct.name || t("未命名供应商")])
         : t("直连");
@@ -1174,7 +1174,7 @@ function SortableRelayProfileCard({
             ) : null}
             {/* 直连时只有「无需转换」的能脱离 Codex++：协议转换、模型路由、直连聚合都靠 Codex++ 的本地代理。 */}
             {!gatewayManaged && relayProviderView(profile) !== "direct" ? (
-              <CxBadge title={t("这家要经 Codex++ 的本地代理（协议转换、模型路由或聚合），关掉 Codex++ 就连不上")}>{t("需 Codex++")}</CxBadge>
+              <CxBadge title={t("这家要经 LinkBridge Connect 的本地代理（协议转换、模型路由或聚合），关掉 LinkBridge Connect 就连不上")}>{t("需 Codex++")}</CxBadge>
             ) : null}
             {!billing.probe && billing.settled ? (
               <RelayBillingRetry failure={billing.failure} loading={billing.loading} onRefresh={billing.refresh} />
@@ -1183,8 +1183,8 @@ function SortableRelayProfileCard({
           <span className="cx-row-detail">
             {gatewayManaged
               ? codexGatewayModelCount(profile)
-                ? tf("经 Codex++ 本地服务，用共享供应商里的 {0} 个模型；在「Agent 接入」里管理", [codexGatewayModelCount(profile)])
-                : t("经 Codex++ 本地服务，用共享供应商里的模型；在「Agent 接入」里管理")
+                ? tf("经 LinkBridge Connect 本地服务，用共享供应商里的 {0} 个模型；在「Agent 接入」里管理", [codexGatewayModelCount(profile)])
+                : t("经 LinkBridge Connect 本地服务，用共享供应商里的模型；在「Agent 接入」里管理")
               : profile.relayMode === "official"
               ? profile.officialMixApiKey
                 ? profile.baseUrl || t("未填写 URL")
@@ -1215,7 +1215,7 @@ function SortableRelayProfileCard({
                 : !form.relayProfilesEnabled
                   ? t("供应商配置总开关已关闭，点击后按提示开启")
                   : gatewayManaged
-                    ? t("重新接入 Codex++ 本地服务")
+                    ? t("重新接入 LinkBridge Connect 本地服务")
                     : t("设为当前")
             }
             type="button"

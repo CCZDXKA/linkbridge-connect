@@ -630,7 +630,7 @@ export function AgentCollaborationPage({ defaultCwd = "" }: { defaultCwd?: strin
           })()}
           <CxRow
             badges={<CxBadge tone={runtimeTone}>{runtimeTitle}</CxBadge>}
-            detail={runtimeRefreshing ? t("正在重新加载本机 MCP 配置、检查子 Agent 工具并刷新列表缓存。") : runtime?.status === "unavailable" ? t("请用 Codex++ 启动或接管 Codex 后重试，也可在 Codex 中手动重新加载 MCP。") : runtime?.message || t("检查子 Agent 工具是否已在本机 Codex 中加载")}
+            detail={runtimeRefreshing ? t("正在重新加载本机 MCP 配置、检查子 Agent 工具并刷新列表缓存。") : runtime?.status === "unavailable" ? t("请用 LinkBridge Connect 启动或接管 Codex 后重试，也可在 Codex 中手动重新加载 MCP。") : runtime?.message || t("检查子 Agent 工具是否已在本机 Codex 中加载")}
             title={t("运行中的 Codex")}
             tooltip={[
               runtime && !runtimeRefreshing ? [

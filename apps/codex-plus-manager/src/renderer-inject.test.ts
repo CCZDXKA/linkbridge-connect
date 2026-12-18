@@ -938,7 +938,7 @@ describe("renderer injection header compatibility", () => {
     assert.equal(closes, 1);
   });
 
-  it("mounts mutually exclusive rail and legacy entries and strips native selection and peek attributes", () => {
+  it("mounts one Codex++ entry in either sidebar and exposes tasks and extensions inside it", () => {
     const entries = new Map<string, NavNode>();
     class NavNode {
       id = "";
@@ -946,6 +946,7 @@ describe("renderer injection header compatibility", () => {
       attrs = new Map<string, string>();
       innerHTML = "";
       child?: NavNode;
+      children: NavNode[] = [];
       parentElement?: NavNode;
       click?: (event: unknown) => void;
       setAttribute(key: string, value: string) { this.attrs.set(key, value); }
@@ -957,7 +958,7 @@ describe("renderer injection header compatibility", () => {
       querySelector(selector: string): NavNode | undefined { return selector === "button" ? this.child : undefined; }
       querySelectorAll(_selector: string): NavNode[] { return []; }
       addEventListener(type: string, fn: (event: unknown) => void) { if (type === "click") this.click = fn; }
-      appendChild(child: NavNode) { child.parentElement = this; if (child.id) entries.set(child.id, child); else this.child ??= child; }
+      appendChild(child: NavNode) { child.parentElement = this; if (child.id) entries.set(child.id, child); else { this.child ??= child; this.children.push(child); } }
       insertBefore(child: NavNode) { this.appendChild(child); }
       remove() { entries.delete(this.id); }
       getBoundingClientRect() { return { width: 62, height: 600 }; }
@@ -983,48 +984,52 @@ describe("renderer injection header compatibility", () => {
     const api = new Function("document", "HTMLElement", "events", "template", `
       ${rendererSource("installCodexPlusNavigationEntries", "installCodexPlusRailNavigation", "installCodexPlusSidebarNavigation",
         "detachCodexPlusSidebarNavigation", "removeCodexPlusRailNavigation", "createCodexPlusRailButton",
-        "codexPlusPageIcons", "codexPlusNavEntrySpecs", "createCodexPlusSidebarButton", "codexPlusDefaultExtensionIconPath", "codexPlusFoldedPages",
+        "codexPlusPageIcons", "codexPlusNavEntrySpecs", "openCodexPlusFoldedPage", "codexPlusNavEntryReusable", "createCodexPlusSidebarButton", "codexPlusDefaultExtensionIconPath", "codexPlusFoldedPages",
         "setCodexPlusSidebarNavActive", "codexPlusRailSelector", "codexPlusMenuId", "codexPlusPageClass", "selectors", "codexPlusSidebarNavId",
         "codexPlusRailPluginMarketId", "codexPlusSidebarPluginMarketId", "codexPlusRailNavId", "codexPlusRailTasksId", "codexPlusRailSponsorId",
         "codexPlusRailExtensionsId", "codexPlusRailProviderId", "codexPlusRailRemoteId", "codexPlusRailWeixinId", "codexPlusRailPeekSpec",
         "codexPlusExtensionsTab", "codexPlusPageTitle", "escapeHtml")}
+      const window = { __codexPlusBackendGeneration: 1 };
       const codexPlusBackendGeneration = 1, codexPlusBackendStatus = {}, codexPlusSettingsCatalog = {}, codexPlusUserScriptsLoaded = true, codexPlusVersion = "test";
       const codexPlusRailTemplateButton = () => template, codexPlusRailPrimaryAnchor = () => null, codexPlusActiveEntry = () => null;
       const syncCodexPlusRailNativeSelection = () => {}, refreshCodexPlusPagePosition = () => {}, attachCodexPlusRailTooltip = () => {};
       const installCodexPlusNavPeek = () => events.push("peek"), refreshCodexPlusRailNavigation = () => events.push("extensions");
       const openCodexPlusPage = () => events.push("home"), openCodexPlusTaskBoardPage = () => events.push("tasks"),
-        openCodexPlusSponsor = () => events.push("sponsor"), openCodexPlusExtensions = () => events.push("extensions");
+        openCodexPlusProviderPage = () => events.push("provider"), openCodexPlusExtensions = () => events.push("extensions");
       const codexPlusSettingsPeekNavItems = () => "groups", renderCodexPlusExtensionsNav = () => "scripts",
-        selectCodexPlusSettingsGroup = id => events.push(id), openCodexPlusFoldedPage = id => events.push(id);
+        selectCodexPlusSettingsGroup = id => events.push(id);
       return { install: installCodexPlusNavigationEntries, active: setCodexPlusSidebarNavActive,
-        peek: codexPlusRailPeekSpec, icon: codexPlusDefaultExtensionIconPath };
+        peek: codexPlusRailPeekSpec, pages: codexPlusFoldedPages, icon: codexPlusDefaultExtensionIconPath };
     `)(document, NavNode, events, plugin);
-    for (const id of ["provider", "remote", "weixin"]) rail.appendChild(Object.assign(new NavNode(), { id: `codex-plus-rail-${id}` }));
+    for (const id of ["provider", "remote", "weixin", "tasks", "extensions", "sponsor"]) rail.appendChild(Object.assign(new NavNode(), { id: `codex-plus-rail-${id}` }));
     api.install();
-    const ids = ["nav", "tasks", "extensions", "sponsor"].map((id) => `codex-plus-rail-${id}`);
+    const ids = ["codex-plus-rail-nav"];
     assert.deepEqual([...entries.keys()], ids);
     assert.deepEqual(events, ["peek", "extensions"]);
     const click = (node: NavNode) => node.child!.click!({ preventDefault() {}, stopPropagation() {} });
-    for (const [index, id] of ids.entries()) {
+    for (const id of ids) {
       const entry = entries.get(id)!;
-      assert.equal(entry.child!.getAttribute("aria-label"), ["Codex++", "任务面板", "拓展", "推荐内容"][index]);
+      assert.equal(entry.child!.getAttribute("aria-label"), "Codex++");
       for (const key of plugin.attrs.keys()) if (key !== "aria-label") assert.equal(entry.child!.hasAttribute(key), false, key);
       assert.ok(entry.child!.innerHTML.includes('class="codex-plus-rail-icon"'));
       assert.doesNotMatch(entry.child!.innerHTML, /class="truncate"/);
       click(entry);
     }
-    assert.ok(entries.get(ids[2])!.child!.innerHTML.includes(api.icon));
-    assert.deepEqual(events.slice(2), ["home", "tasks", "extensions", "sponsor"]);
+    assert.deepEqual(events.slice(2), ["home"]);
+    const pages = api.pages();
+    assert.deepEqual(pages.map(({ entry }: { entry: string }) => entry), ["tasks", "extensions", "provider", "remote", "weixin"]);
+    assert.ok(pages[1].icon.includes(api.icon));
+    for (const page of pages.slice(0, 2)) api.peek(ids[0]).pick({ getAttribute: () => page.entry });
+    assert.deepEqual(events.slice(-2), ["tasks", "extensions"]);
     // panel-layout.test.ts 用替身验证选中态矩阵，这里让真实折叠页定义和实际装上的按钮对上。
-    for (const [entry, index] of Object.entries({ provider: 0, remote: 0, weixin: 0, sponsor: 3 })) {
+    for (const [entry, index] of Object.entries({ tasks: 0, extensions: 0, provider: 0, remote: 0, weixin: 0 })) {
       api.active(true, entry);
       assert.deepEqual(ids.filter((id) => entries.get(id)!.child!.getAttribute("aria-current") === "page"), [ids[index]]);
     }
     api.peek(ids[0]).pick({ getAttribute: (key: string) => key === "data-codex-plus-settings-nav" ? "tools" : null });
     api.peek(ids[0]).pick({ getAttribute: () => "provider" });
     assert.deepEqual(events.slice(-3), ["home", "tools", "provider"]);
-    assert.equal(api.peek(ids[2]).items, "scripts");
-    for (const id of ["remote", "weixin", "sponsor"]) assert.equal(api.peek(`codex-plus-rail-${id}`), null);
+    for (const id of ["remote", "weixin", "tasks", "extensions", "sponsor"]) assert.equal(api.peek(`codex-plus-rail-${id}`), null);
     hasRail = false;
     for (const label of ["Plugins", "插件", "unlabelled"]) {
       plugin.setAttribute("aria-label", label);
@@ -1033,6 +1038,7 @@ describe("renderer injection header compatibility", () => {
       assert.deepEqual([...entries.keys()], ["codex-plus-sidebar-nav"]);
       const legacy = entries.get("codex-plus-sidebar-nav")!;
       assert.equal(legacy.parentElement, plugin.parentElement, label);
+      assert.deepEqual(legacy.children.map(button => button.getAttribute("aria-label")), ["Codex++"]);
       click(legacy);
       assert.equal(events.at(-1), "home");
       if (label !== "unlabelled") legacy.remove();
@@ -1430,7 +1436,7 @@ return (loaded) => { codexPlusBackendSettingsLoaded = loaded; renderCodexPlusMen
   });
 });
 
-describe("native-style extension and sponsor discovery", () => {
+describe("native-style extension discovery", () => {
   function segment(source: string, from: string, to: string) {
     const start = source.indexOf(from);
     const end = source.indexOf(to, start);
@@ -1467,7 +1473,7 @@ let codexPlusExtensionsQuery = "", codexPlusExtensionsFilter = "market", codexPl
 let codexPlusPackageInstalling = "";
 const codexPlusUiIsEnglish = () => false, codexPlusResolveText = (value) => value?.zh || value || "";
 ${segment(renderer, "  function userScriptStatusLabel(", "  async function uninstallUserScript(")}
-${segment(renderer, "  function codexPlusExtensionsEntries()", "  const codexPlusAdsUrl =")}
+${segment(renderer, "  function codexPlusExtensionsEntries()", "  function selectCodexPlusTab(")}
 ${segment(renderer, "  let codexPlusExtensionsDetailTab =", "  // 拓展页的「社区 / 我发布的 / dsh 插件」")}
 ${sources}
 return {
@@ -2209,53 +2215,10 @@ return { refresh: refreshCodexPlusExtensionsView, selection: () => codexPlusExte
     assert.deepEqual(requested, ["[data-codex-plus-page-nav-body]", "[data-codex-plus-extensions-detail]"]);
   });
 
-  it("preserves sponsor logos, destinations and highlights in the native recommendation list", async () => {
-    const logo = await readFile(new URL("../../../docs/images/sponsor-runapi.png", import.meta.url));
-    const image = `data:image/png;base64,${logo.toString("base64")}`;
-    const runtime = new Function(`${escapeSource(renderer)}\n${segment(renderer, "  const codexPlusAdsUrl =", "  function cacheBustCodexPlusAdUrl(")}
-return {
-  render: renderCodexPlusAds,
-  set(payload, loaded = true) { codexPlusAds = normalizeCodexPlusAds(payload); codexPlusAdsLoaded = loaded; return codexPlusAds; }
-};`)() as { render: () => string; set: (payload: unknown, loaded?: boolean) => Array<Record<string, unknown>> };
-    const ad = { id: "runapi", type: "sponsor", title: "RunAPI｜套餐", description: "原始 <描述>", url: "https://example.test/partner?plan=pro&source=codex", image, highlights: ['原始 "优惠" & 说明', "保留第二条亮点"] };
-    const normalized = runtime.set({ ads: [ad, { ...ad, id: "normal", type: "normal" }, { ...ad, id: "expired", expires_at: "2000-01-01" }] });
-    assert.equal(normalized.length, 1);
-    assert.equal(normalized[0].image, image);
-    assert.equal(normalized[0].url, ad.url);
-    assert.deepEqual(normalized[0].highlights, ad.highlights);
-    const html = runtime.render();
-    assert.ok(html.includes(`src="${image}"`));
-    assert.ok(html.includes('data-codex-plus-ad-url="https://example.test/partner?plan=pro&amp;source=codex"'));
-    assert.ok(html.includes('href="https://example.test/partner?plan=pro&amp;source=codex"'));
-    assert.ok(html.includes("原始 &lt;描述&gt;"));
-    assert.ok(html.includes("原始 &quot;优惠&quot; &amp; 说明"));
-    assert.doesNotMatch(html, /codex-plus-ad-icon-fallback|<描述>/);
-    runtime.set({ ads: [ad] }, false);
-    assert.match(runtime.render(), /推荐内容加载中…/);
-    runtime.set({ ads: [] });
-    assert.match(runtime.render(), /暂无推荐内容。/);
-  });
-
-  it("drops sponsor destinations that are not http(s)", async () => {
-    const runtime = new Function(`${escapeSource(renderer)}\n${segment(renderer, "  const codexPlusAdsUrl =", "  function cacheBustCodexPlusAdUrl(")}
-return {
-  render: renderCodexPlusAds,
-  set(payload, loaded = true) { codexPlusAds = normalizeCodexPlusAds(payload); codexPlusAdsLoaded = loaded; return codexPlusAds; }
-};`)() as { render: () => string; set: (payload: unknown, loaded?: boolean) => Array<Record<string, unknown>> };
-    const base = { type: "sponsor", title: "赞助商", description: "推荐内容" };
-    const normalized = runtime.set({
-      ads: [
-        { ...base, id: "ok", url: "https://example.test/partner" },
-        { ...base, id: "javascript", url: " javascript:alert(document.domain)" },
-        { ...base, id: "data", url: "data:text/html,<script>alert(1)</script>" },
-        { ...base, id: "file", url: "file:///etc/passwd" },
-        { ...base, id: "scheme-relative", url: "//example.test/partner" },
-      ],
-    });
-    assert.deepEqual(normalized.map((ad) => ad.id), ["ok"]);
-    const html = runtime.render();
-    assert.ok(html.includes('data-codex-plus-ad-url="https://example.test/partner"'));
-    assert.doesNotMatch(html, /javascript:|data:text\/html|file:\/\/|scheme-relative/);
+  it("removes the recommendation panel, click handler, backend fetch and direct ad fallbacks", () => {
+    // 更新老窗口时仍需清理旧 id，不能再渲染或请求这个页面。
+    assert.equal(/data-codex-plus-panel="sponsor"|data-codex-plus-ad-url|openCodexPlusSponsor|renderCodexPlusAds/.test(renderer), false);
+    assert.equal(/\/ads\b|ads\.codexpp\.cc|BigPizzaV3\/Ad-List|fetchCodexPlusAds/.test(renderer), false);
   });
 });
 
@@ -3379,8 +3342,8 @@ describe("拓展菜单与设置页挂载", () => {
       setAttribute(name: string, value: string) { this.attrs[name] = value; }
     }
     const open = new Function("window", "document", "Element", "events", "sections", `
-      ${rendererSource("openCodexPlusModal", "openCodexPlusExtensions", "openCodexPlusSponsor", "codexPlusModalTab", "_codexPlusSettingsL",
-        "codexPlusExtensionsTab", "codexPlusSponsorTab", "codexPlusPageClass", "codexPlusPageTitle", "installCodexPlusPageLayout",
+      ${rendererSource("openCodexPlusModal", "openCodexPlusExtensions", "codexPlusModalTab", "_codexPlusSettingsL",
+        "codexPlusExtensionsTab", "codexPlusPageClass", "codexPlusPageTitle", "installCodexPlusPageLayout",
         "renderCodexPlusPageNavItems", "renderCodexPlusExtensionMenuRows", "handleCodexPlusExtensionMenuClick", "codexPlusExtensionItems",
         "codexPlusExtensionMenuToggle",
         "runCodexPlusExtensionCallback", "codexPlusMarkExtensionFailure", "escapeHtml")}
@@ -3391,8 +3354,8 @@ describe("拓展菜单与设置页挂载", () => {
         syncCodexPlusSettingsGroups = noop, handleExtensionIconError = noop, handleExtensionIconLoad = noop,
         mountCodexPlusExtensionDetail = noop;
       const codexPlusVersion = "test", codexPlusBuild = "test", codexPlusExtensionsQuery = "", codexPlusSettingsActiveGroup = "tools",
-        codexPlusSettingsCatalog = {}, codexPlusAdsLoaded = true, codexPlusDiscoveryIcons = {}, codexPlusSettingsSectionsFingerprint = empty,
-        renderCodexPlusExtensionsDetail = empty, renderCodexPlusAds = empty, renderCodexPlusSettingsCatalogSections = () => sections,
+        codexPlusSettingsCatalog = {}, codexPlusDiscoveryIcons = {}, codexPlusSettingsSectionsFingerprint = empty,
+        renderCodexPlusExtensionsDetail = empty, renderCodexPlusSettingsCatalogSections = () => sections,
         renderCodexPlusSettingsSectionGroups = () => "<section data-addon></section>", renderCodexPlusExtensionsNav = () => "scripts",
         renderCodexPlusSettingsNavItems = () => "groups";
       let active, codexPlusExtensionsSelected;
@@ -3406,7 +3369,6 @@ describe("拓展菜单与设置页挂载", () => {
       ]) };
       return (tab, page) => {
         if (page && tab === "extensions") return openCodexPlusExtensions();
-        if (page && tab === "sponsor") return openCodexPlusSponsor();
         openCodexPlusModal({ page, tab });
       };
     `)(window, document, Target, events, sections);
@@ -3450,20 +3412,19 @@ describe("拓展菜单与设置页挂载", () => {
     assert.match(css, /\.codex-plus-settings\[data-codex-plus-settings-paged="true"\] > \.codex-plus-settings-group:not\(\[data-active="true"\]\) \{ display: none; \}/);
   });
 
-  it("先搬入原有正文再选中初始页，设置和拓展各有左栏，推荐内容没有左栏", () => {
+  it("设置和拓展各有左栏，旧推荐标签回到主页", () => {
     for (const tab of ["home", "extensions", "userScripts", "sponsor"]) {
       const h = modal(tab);
-      const active = tab === "userScripts" ? "extensions" : tab;
+      const active = tab === "userScripts" ? "extensions" : tab === "sponsor" ? "home" : tab;
       const layout = h.nodes.find((node) => node.className === "codex-plus-page-layout")!;
       const main = h.nodes.find((node) => node.className === "codex-plus-page-main")!;
       const nav = h.nodes.find((node) => node.className === "codex-plus-page-nav");
-      assert.deepEqual(layout.children, active === "sponsor" ? [main] : [nav, main]);
+      assert.deepEqual(layout.children, [nav, main]);
+      assert.doesNotMatch(h.html, /data-codex-plus-panel="sponsor"|推荐内容/);
       assert.equal(main.children[0], h.body);
-      if (active !== "sponsor") {
-        assert.ok(nav, `${active} 缺少左栏`);
-        assert.ok(nav.innerHTML.includes('data-codex-plus-page-nav-body="true"'));
-        assert.ok(nav.innerHTML.includes(active === "home" ? "groups" : "scripts"));
-      }
+      assert.ok(nav, `${active} 缺少左栏`);
+      assert.ok(nav.innerHTML.includes('data-codex-plus-page-nav-body="true"'));
+      assert.ok(nav.innerHTML.includes(active === "home" ? "groups" : "scripts"));
       assert.deepEqual(h.events.slice(-3), ["layout", active, [true, active]]);
       if (active === "home") assert.deepEqual(h.events.slice(1, 3), ["header", ["data-codex-plus-settings-paged", "true"]]);
       assert.doesNotMatch(h.html, /class="codex-plus-modal-close"/);

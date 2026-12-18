@@ -274,6 +274,7 @@ fn reject_state_path(path: &Path) -> anyhow::Result<()> {
     if let Some(appdata) = std::env::var_os("APPDATA") {
         states.extend([
             PathBuf::from(&appdata).join("Codex++"),
+            PathBuf::from(&appdata).join("LinkBridge Connect"),
             PathBuf::from(appdata).join("Codex"),
         ]);
     }
@@ -347,6 +348,10 @@ fn reject_sensitive_path(path: &Path) -> anyhow::Result<()> {
                         | ".config"
                         | ".codex"
                         | ".codex-session-delete"
+                        | ".linkbridge-connect"
+                        | ".linkbridge-connect-settings.path"
+                        | "linkbridgecloud"
+                        | "linkbridge connect"
                         | "codex++"
                         | "auth.json"
                         | "config.toml"

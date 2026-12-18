@@ -22,6 +22,7 @@ mod gateway_extras_commands;
 mod global_dictation;
 pub mod install;
 mod lightweight;
+mod linkbridge;
 mod layout_snapshot;
 mod prompt_presets_commands;
 mod provider_lookup_commands;
@@ -344,7 +345,7 @@ pub fn run() {
             );
         }
     }
-    let show_update = commands::startup_should_show_update();
+    let show_update = false; // 上游更新包不能覆盖本站发行版。
     let autostart = std::env::args().any(|arg| arg == "--autostart");
     let start_minimized = autostart && codex_plus_core::watcher::watcher_start_minimized();
     let start_codex_at_login = autostart && codex_plus_core::watcher::watcher_start_codex();
@@ -401,6 +402,10 @@ pub fn run() {
                 })?;
                 Ok(())
             });
+            // A disposable UI test must never resume a running desktop or its supervisors.
+            if codex_plus_core::test_sandbox::active_home().is_some() {
+                return Ok(());
+            }
             start_window_activation_listener(app.handle().clone());
             // Computer Use 操作后台应用时的悬浮预览（同 Codex 的画中画）。
             cu_pip::start(app.handle().clone());
@@ -684,7 +689,6 @@ pub fn run() {
             commands::sync_providers_now,
             commands::load_provider_sync_recovery,
             commands::recover_provider_sync,
-            commands::load_ads,
             commands::refresh_script_market,
             commands::list_native_installed_plugins,
             commands::refresh_plugin_market,
@@ -735,10 +739,12 @@ pub fn run() {
             commands::delete_skill_repo,
             commands::open_external_url,
             commands::repair_shortcuts,
-            commands::check_update,
+            linkbridge::linkbridge_status,
+            linkbridge::linkbridge_open,
+            linkbridge::check_update,
             commands::skip_update_version,
-            commands::perform_update,
-            commands::download_update,
+            linkbridge::perform_update,
+            linkbridge::download_update,
             commands::load_watcher_state,
             commands::set_watcher_enabled,
             commands::set_watcher_start_minimized,
@@ -1016,7 +1022,7 @@ fn install_tray<R: tauri::Runtime>(app: &tauri::App<R>) -> tauri::Result<()> {
 
     let mut tray_builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&tray_menu)
-        .tooltip("Codex++")
+        .tooltip("LinkBridge Connect")
         .on_menu_event(|app, event| match event.id.as_ref() {
             TRAY_MENU_SHOW => {
                 show_main_window(app);
@@ -1204,7 +1210,7 @@ fn build_main_window<R: tauri::Runtime>(
         MAIN_WINDOW_LABEL,
         tauri::WebviewUrl::App(url.into()),
     )
-    .title("Codex++")
+    .title("LinkBridge Connect")
     .visible(visible)
     .focused(visible)
     .inner_size(1180.0, 820.0)
@@ -1426,9 +1432,8 @@ pub fn focus_existing_manager_window() {
             if process.process_id == current_process_id {
                 continue;
             }
-            if ["codex-plus-plus.exe", "codex-plus-plus-manager.exe"]
-                .iter()
-                .any(|name| process.exe_file.eq_ignore_ascii_case(name))
+            if std::env::current_exe().ok().and_then(|p| p.file_name().map(|s| s.to_string_lossy().into_owned()))
+                .is_some_and(|name| process.exe_file.eq_ignore_ascii_case(&name))
                 && codex_plus_core::windows_activate_visible_process_window(process.process_id)
             {
                 break;

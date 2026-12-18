@@ -97,7 +97,7 @@ function pageExtensionSources(plan) {
 const RECEIPT_NAME = 'dictation-helper.json';
 const RECEIPTS = [
   path.join(path.dirname(DIR), RECEIPT_NAME),
-  path.join(os.homedir(), '.codex-session-delete', RECEIPT_NAME),
+  path.join(os.homedir(), '.linkbridge-connect', RECEIPT_NAME),
 ].filter((file, index, all) => all.indexOf(file) === index);
 /** 页面调用主进程的 binding 名（page-dictation.js 按同名字面量调用）。 */
 const BINDING = '__claudeCnDictationCall';
@@ -109,7 +109,7 @@ const BINDING = '__claudeCnDictationCall';
 const EXT_RECEIPT_NAME = 'claude-ext-host.json';
 const EXT_RECEIPTS = [
   path.join(path.dirname(DIR), EXT_RECEIPT_NAME),
-  path.join(os.homedir(), '.codex-session-delete', EXT_RECEIPT_NAME),
+  path.join(os.homedir(), '.linkbridge-connect', EXT_RECEIPT_NAME),
 ].filter((file, index, all) => all.indexOf(file) === index);
 /** 页面能发的操作（与 claude-local 的页面接口同一组）。 */
 const EXT_OPS = ['call', 'events', 'stop', 'route', 'status', 'config'];

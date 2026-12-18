@@ -1283,18 +1283,6 @@ pub struct WatcherPayload {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct AdsPayload {
-    pub version: u64,
-    pub ads: Vec<Value>,
-    /// 单条兼容字段，保留给仍使用旧格式的管理端消费者。
-    #[serde(rename = "topAd", skip_serializing_if = "Option::is_none")]
-    pub top_ad: Option<Value>,
-    /// 独立于推荐池的置顶赞助位，支持概览横幅轮播。
-    #[serde(rename = "topAds", skip_serializing_if = "Vec::is_empty")]
-    pub top_ads: Vec<Value>,
-}
-
-#[derive(Debug, Clone, Serialize)]
 pub struct ScriptMarketPayload {
     pub market: Value,
     pub user_scripts: Value,
@@ -1763,7 +1751,7 @@ fn launch_codex_multi_instance_blocking(request: CodexMultiLaunchRequest) -> Com
     }
     let launcher_guard_port = select_multi_instance_port(0, &format!("{instance_id}-guard"));
     let worker_home = root.join("worker-home");
-    let worker_state_dir = worker_home.join(".codex-session-delete");
+    let worker_state_dir = worker_home.join(".linkbridge-connect");
     if let Err(error) = std::fs::create_dir_all(&worker_state_dir) {
         return failed(
             &format!("创建多开 launcher 状态目录失败：{error}"),
@@ -8274,22 +8262,6 @@ fn persist_provider_sync_selection(provider: &str) {
     let _ = store.save(&settings);
 }
 
-#[tauri::command]
-pub async fn load_ads() -> CommandResult<AdsPayload> {
-    match codex_plus_core::ads::fetch_ad_list().await {
-        Ok(payload) => ok("推荐内容已加载。", ads_payload(payload)),
-        Err(error) => failed(
-            &format!("推荐内容加载失败：{error}"),
-            AdsPayload {
-                version: 1,
-                ads: Vec::new(),
-                top_ad: None,
-                top_ads: Vec::new(),
-            },
-        ),
-    }
-}
-
 /// 读拓展市场清单。`force` 省略或为 false 时用内存缓存（进页面、装完拓展后刷新都走这条），
 /// 只有用户点「刷新列表」才传 true 重新下载。
 #[tauri::command]
@@ -10113,7 +10085,7 @@ fn configured_update_download_options() -> codex_plus_core::update::UpdateDownlo
     codex_plus_core::update::UpdateDownloadOptions { download_mirror }
 }
 
-#[tauri::command]
+// 仅保留上游实现作参考，本站构建不向 WebView 暴露这些更新器。
 pub async fn check_update() -> CommandResult<Value> {
     let channel = configured_update_channel();
     match codex_plus_core::update::check_for_update_with_channel(
@@ -10195,7 +10167,7 @@ fn update_already_downloaded(update: &codex_plus_core::update::UpdateCheck) -> b
 
 /// 只下载安装包、不安装（「有可用更新时自动下载」）。下载进度走 `update-download-progress` 事件，
 /// 和安装时的 `update-progress` 分开，后台下载不会弹出安装进度。已经下好的直接返回。
-#[tauri::command]
+// 仅保留上游实现作参考，本站构建不向 WebView 暴露这些更新器。
 pub async fn download_update(
     app: tauri::AppHandle,
     release: Option<codex_plus_core::update::Release>,
@@ -10234,7 +10206,7 @@ pub async fn download_update(
 }
 
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
-#[tauri::command]
+// 仅保留上游实现作参考，本站构建不向 WebView 暴露这些更新器。
 pub async fn perform_update(
     app: tauri::AppHandle,
     release: Option<codex_plus_core::update::Release>,
@@ -10271,7 +10243,7 @@ pub async fn perform_update(
 }
 
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
-#[tauri::command]
+// 仅保留上游实现作参考，本站构建不向 WebView 暴露这些更新器。
 pub async fn perform_update(
     release: Option<codex_plus_core::update::Release>,
 ) -> CommandResult<Value> {
@@ -13037,23 +13009,6 @@ fn read_optional_text_file(path: &std::path::Path) -> anyhow::Result<String> {
         Ok(contents) => Ok(contents),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
         Err(error) => Err(error.into()),
-    }
-}
-
-fn ads_payload(payload: Value) -> AdsPayload {
-    AdsPayload {
-        version: payload.get("version").and_then(Value::as_u64).unwrap_or(1),
-        ads: payload
-            .get("ads")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default(),
-        top_ad: payload.get("topAd").cloned(),
-        top_ads: payload
-            .get("topAds")
-            .and_then(Value::as_array)
-            .cloned()
-            .unwrap_or_default(),
     }
 }
 
@@ -16840,26 +16795,6 @@ model_reasoning_effort = "high"
                 .relay_context_config_contents
                 .contains("[mcp_servers.context7]")
         );
-    }
-
-    #[test]
-    fn ads_payload_keeps_version_and_ad_items() {
-        let payload = ads_payload(json!({
-            "version": 1,
-            "ads": [{"id": "ad-1", "type": "normal", "title": "Ad"}],
-            "topAd": {"id": "banner-1", "type": "sponsor", "title": "Banner 1"},
-            "topAds": [
-                {"id": "banner-1", "type": "sponsor", "title": "Banner 1"},
-                {"id": "banner-2", "type": "sponsor", "title": "Banner 2"}
-            ]
-        }));
-
-        assert_eq!(payload.version, 1);
-        assert_eq!(payload.ads.len(), 1);
-        assert_eq!(payload.ads[0]["id"], json!("ad-1"));
-        assert_eq!(payload.top_ad.as_ref().unwrap()["id"], json!("banner-1"));
-        assert_eq!(payload.top_ads.len(), 2);
-        assert_eq!(payload.top_ads[1]["id"], json!("banner-2"));
     }
 
     #[test]

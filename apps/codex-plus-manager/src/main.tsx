@@ -36,6 +36,7 @@ import "./cx-pages-agents.css";
 import "./cx-pages-settings.css";
 import "./cx-tray.css";
 import "./display-preferences.css";
+import "./LinkBridgeHome.css";
 import { loadDisplayPreferences } from "./display-preferences";
 import { applyManagerDisplay } from "./DisplaySettings";
 import { installSwitchOnlyClicks } from "./switch-only";
@@ -106,11 +107,11 @@ class StartupErrorBoundary extends Component<{ children: ReactNode }, { error: E
             .startup-error-fallback button { border-color: #d4d4d8; background: #f4f4f5; color: #18181b; }
           }
         `}</style>
-        <h1>Codex++ 界面加载失败 / Codex++ failed to load</h1>
+        <h1>LinkBridge Connect 界面加载失败 / LinkBridge Connect failed to load</h1>
         <p>
-          可以先重新加载；如果仍然失败，请将系统（如 macOS）更新到最新版本，并把下面的错误信息附到 GitHub issue 里。
+          请先重新加载。如果问题仍然存在，请从 LinkBridge Cloud 重新下载应用。
           <br />
-          Try reloading. If it keeps failing, update your OS (e.g. macOS) to the latest version and attach the error below to a GitHub issue.
+          Try reloading. If the issue persists, download the app again from LinkBridge Cloud.
         </p>
         <pre>{error.stack || error.message || String(error)}</pre>
         <button onClick={() => window.location.reload()} type="button">

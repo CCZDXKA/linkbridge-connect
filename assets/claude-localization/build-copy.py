@@ -488,7 +488,7 @@ def ensure_signing_identity():
     if os.environ.get("CODEX_PLUS_CLAUDE_SIGN_IDENTITY") or _has_identity():
         return
     home = pathlib.Path(os.path.expanduser("~"))
-    target = home / ".codex-session-delete" / "claude-localization" / "signing"
+    target = home / ".linkbridge-connect" / "claude-localization" / "signing"
     target.mkdir(parents=True, exist_ok=True)
     key = target / "claude-enhanced.key"
     crt = target / "claude-enhanced.crt"

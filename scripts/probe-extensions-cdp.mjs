@@ -123,45 +123,29 @@ const source = await readFile(path.join(root, "assets/inject/renderer-inject.js"
 await evaluate(`${source}\n;undefined`);
 console.log("已注入产物，长度", source.length);
 
-// 3. 等 rail 入口挂上。注入后入口不是同步出现的，原生导航栏要等 React 渲染到位。
+// 4. 宽侧栏和图标栏共用一个入口，等待原生导航和内部拓展页分别挂载。
 const opened = await evaluate(`(async () => {
-  const deadline = Date.now() + 10000;
-  let rail = null;
-  while (Date.now() < deadline) {
-    rail = document.getElementById("codex-plus-rail-extensions");
-    if (rail) break;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  if (!rail) {
-    const ids = Array.from(document.querySelectorAll("[id^='codex-plus-rail']")).map((n) => n.id);
-    return { ok: false, railIds: ids };
-  }
-  // 入口是 DIV 包着一个原生 button，真正的点击目标与状态载体是里面那个 button。
-  const target = rail.querySelector("button") || rail;
-  target.click();
-  return { ok: true, tag: target.tagName, label: target.getAttribute("aria-label") };
-})()`);
-console.log("点击 rail 入口:", JSON.stringify(opened));
-
-// 4. 给渲染一点时间再读结构
-await new Promise((r) => setTimeout(r, 800));
-
-// 5. 选中第一条，把右侧详情面板也渲染出来，才能一并核对。
-const selected = await evaluate(`(async () => {
-  const deadline = Date.now() + 8000;
-  let first = null;
-  while (Date.now() < deadline) {
-    first = document.querySelector(".codex-plus-page-nav-item");
-    if (first) break;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  if (!first) return { ok: false };
+  const waitFor = async (selector) => {
+    const deadline = Date.now() + 10000;
+    while (Date.now() < deadline) {
+      const element = document.querySelector(selector);
+      if (element) return element;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    throw new Error("导航等待超时 " + selector);
+  };
+  const home = await waitFor('#codex-plus-rail-nav > button, [data-codex-plus-sidebar-entry="codex-plus-rail-nav"]');
+  home.click();
+  const link = await waitFor('.codex-plus-page-overlay [data-codex-plus-page-link="extensions"]');
+  link.click();
+  const first = await waitFor('[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav [data-codex-extensions-select]');
   first.click();
-  await new Promise((r) => setTimeout(r, 400));
-  return { ok: true, label: first.getAttribute("data-codex-extensions-select") };
-})()`);
-console.log("选中条条目:", JSON.stringify(selected));
+  await waitFor('[data-codex-plus-active-tab="extensions"] [data-codex-plus-extensions-detail] .codex-plus-extensions-detail-head');
+  return { ok: true, label: home.getAttribute("aria-label"), selected: first.getAttribute("data-codex-extensions-select") };
+})()`).catch((error) => { ws.close(); throw error; });
+console.log("从 Codex++ 打开拓展并选中已安装条目", JSON.stringify(opened));
 
+// 5. 选中已安装拓展后核对列表与详情。
 const report = await evaluate(`(() => {
   const out = { rows: [], detail: null, layout: null };
 
@@ -178,18 +162,18 @@ const report = await evaluate(`(() => {
     };
   }
 
-  const rows = document.querySelectorAll(".codex-plus-page-nav-item");
+  const rows = document.querySelectorAll('[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav [data-codex-extensions-select]');
   rows.forEach((row, index) => {
     if (index >= 4) return;
-    const body = row.querySelector(".codex-plus-extensions-item-body");
-    const icon = row.querySelector(".codex-plus-extensions-icon");
-    const name = row.querySelector(".codex-plus-extensions-item-name");
+    const body = row.querySelector(".codex-plus-page-nav-item-text");
+    const icon = row.querySelector(".codex-plus-page-nav-item-icon");
+    const name = row.querySelector(".codex-plus-page-nav-item-name");
     const desc = row.querySelector(".codex-plus-extensions-item-description");
     const footer = row.querySelector(".codex-plus-extensions-item-footer");
     const publisher = row.querySelector(".codex-plus-extensions-item-publisher");
     const button = row.querySelector(".codex-plus-extensions-item-button");
     const img = row.querySelector(".codex-plus-extensions-icon-img");
-    const svg = row.querySelector(".codex-plus-extensions-icon svg");
+    const svg = row.querySelector(".codex-plus-page-nav-item-icon svg");
     const rect = row.getBoundingClientRect();
     out.rows.push({
       active: row.getAttribute("data-active"),

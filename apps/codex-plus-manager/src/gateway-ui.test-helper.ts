@@ -29,6 +29,7 @@ const bundle = buildSync({
     export { SortableRows } from './SortableRows';
     export { MaintenanceScreen, GlobalSettingsScreen, AgentSettingsScreen, SharedServiceSettings } from './SettingsScreens';
     export { HomeScreen } from './HomeScreen';
+    export { LinkBridgeHome } from './LinkBridgeHome';
     export { CodexLaunchButton } from './CodexLaunchButton';
     export { NoticeDialog } from './AppDialogs';
     export { AppSidebar, CustomizeTabs, settingsNavEntries, activeSettingsEntry } from './AppSidebar';

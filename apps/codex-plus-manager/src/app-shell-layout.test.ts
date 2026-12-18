@@ -14,6 +14,7 @@ import * as notice from "./notice-model.ts";
 import { resolveRouteAlias } from "./route-aliases.ts";
 import { resolveSkillAgentColumns } from "./skill-agent-batch.ts";
 import { installSwitchOnlyClicks } from "./switch-only.ts";
+import { linkBridgeUrls } from "./linkbridge.ts";
 import { TOUR_STEPS } from "./onboarding-model.ts";
 
 const readSource = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -94,13 +95,13 @@ test("主侧栏仅一条，各路由只选中所属入口，引导锚点唯一",
   const home = render("home");
   // Computer Use 的平台可见性和顺序由 settings-scope 覆盖。
   const nav = views(home).filter(({ props }) => props["data-nav"] && props["data-nav"] !== "computerUse");
-  assert.deepEqual(nav.map(({ props }) => props.title), ["首页", "总览", "工具与提示词", "会话", "用量", "本地服务"]);
+  assert.deepEqual(nav.map(({ props }) => props.title), ["一键导入", "启动台", "总览", "工具与提示词", "会话", "用量", "本地服务"]);
   nav.forEach(({ props }) => props.onClick());
-  assert.deepEqual(calls, ["home", "hub", "context", "sessions", "gatewayUsage", "gateway"]);
+  assert.deepEqual(calls, ["home", "launchpad", "hub", "context", "sessions", "gatewayUsage", "gateway"]);
   assert.deepEqual(routes.localServiceRoutes, ["gateway", "gatewayRouting"]);
   assert.deepEqual(routes.managementNavigationRoutes, ["gatewayUsage", "sessions", "context", "skills", "prompts", "computerUse"]);
   assert.equal(routes.navAliasRoute.requestLog, "gatewayUsage");
-  for (const [key, pages] of Object.entries({ home: ["home"], hub: ["hub"], customize: ["context", "skills", "prompts"],
+  for (const [key, pages] of Object.entries({ home: ["home"], launchpad: ["launchpad"], hub: ["hub"], customize: ["context", "skills", "prompts"],
     usage: ["gatewayUsage", "requestLog"], localService: ["gateway", "gatewayRouting", "gatewaySettings"], sessions: ["sessions"], computerUse: ["computerUse"] })) {
     for (const route of pages) {
       const selected = views(render(route)).filter(({ props }) => props["aria-current"]);
@@ -532,35 +533,22 @@ test("服务设置与请求避震由本地服务页共用，直连高级页不�
   assert.match(functionSource("RelayEnvironmentScreen"), /checks\.filter\(\(check\) => !check\.passed\)/);
 });
 
-test("首页先状态与概览、后赞助；置顶去重、排除过期、其余赞助商全部可点", () => {
+test("首页进入本站导入，启动台保留双 Agent 和概览，不显示赞助商", () => {
   const ui = gatewayUI();
-  const opened: string[] = [];
   const nav: unknown[] = [];
-  const ad = (title: string) => ({ type: "sponsor", title, url: `https://example.test/${title}`, highlights: [] });
-  const expired = { ...ad("expired"), expires_at: "2000-01-01" };
-  const ads = [ad("top/?from=list"), expired, { ...ad("regular"), type: "other" }, ...["a", "b", "c", "d"].map(ad)];
-  const render = (topAds: Props[]) => ui.mount(ui.HomeScreen, { tools, ads: { topAds, ads }, onOpenAgent: (...args: any[]) => nav.push(args),
-    actions: { openExternalUrl: (url: string) => opened.push(url) } })();
-  const tree = render([ad("top"), expired]);
-  assert.deepEqual(views(tree.props.children).filter(({ props }) => ["状态", "精选推荐", "更多赞助商"].includes(props.title) || props.className === "home-metrics").map(({ props }) => props.title ?? props.className), ["状态", "home-metrics", "精选推荐", "更多赞助商"]);
-  assert.match(words(find(tree, (p) => p.title === "精选推荐").props.aside), /赞助商推荐/);
+  const tree = ui.mount(ui.HomeScreen, { tools, onOpenAgent: (...args: any[]) => nav.push(args) })();
   assert.equal(byClass(tree, "home-agent-card").length, 2);
-  assert.equal(byClass(tree, "home-heroes")[0].props["data-single"], true);
-  assert.equal(byClass(render([ad("x"), ad("y")]), "home-heroes")[0].props.style["--hero-cols"], 2);
-  assert.equal(byClass(render([]), "home-hero").length, 0);
-  for (const link of [...byClass(tree, "home-hero"), ...byClass(tree, "home-sponsor")]) {
-    assert.equal(link.type, "div");
-    assert.equal(link.props.role, "link");
-    link.props.onClick();
-  }
-  assert.deepEqual(opened, ["top", "a", "b", "c", "d"].map((name) => ad(name).url));
+  assert.equal(byClass(tree, "home-metrics").length, 1);
+  assert.equal(byClass(tree, "home-hero").length + byClass(tree, "home-sponsor").length, 0);
   const links = byClass(tree, "home-agent-link");
   for (const label of ["连接与供应商", "启动急救"]) links.find((node) => words(node).startsWith(label))!.props.onClick();
   assert.deepEqual(nav, [["codex", "relay"], ["codex", "enhance"]]);
   assert.ok(links.some((node) => words(node).includes("未接入")));
-  assert.equal(prop("HomeScreen", "ads"), "ads");
-  assert.equal(mounts.filter((tag) => tag.attributes.properties.some((attr) => ts.isJsxAttribute(attr) && attr.name.getText() === "ads")).length, 1);
-  assert.match(entry.getText(), /route === "home" \? \(\s*<HomeScreen/);
+  assert.equal(mounts.filter((tag) => tag.attributes.properties.some((attr) => ts.isJsxAttribute(attr) && attr.name.getText() === "ads")).length, 0);
+  assert.match(entry.getText(), /route === "home" \? \(\s*<LinkBridgeHome/);
+  assert.match(entry.getText(), /route === "launchpad" \? \(\s*<HomeScreen/);
+  assert.match(prop("LinkBridgeHome", "onOpenExtensions"), /switchTool\("codex", "userScripts"\)/);
+  assert.equal(prop("LinkBridgeHome", "codexLaunch"), "codexLaunch");
 });
 
 test("齿轮打开通用；深链到日志或诊断只选中对应分类，其他页面不读日志", () => {
@@ -591,11 +579,11 @@ test("齿轮打开通用；深链到日志或诊断只选中对应分类，其�
 test("设置里重开引导重置进度，回到主导航后再导览；向导与更新提示互斥", () => {
   assert.equal(prop("OnboardingSetup", "cardSlot"), "setupSlot");
   assert.equal(prop("AppSidebar", "setupSlotRef"), "setSetupSlot");
-  assert.match(entry.getText(), /setupOpen && !setupChecking \? \(\s*<OnboardingSetup/);
+  assert.match(entry.getText(), /setupOpen \? \(\s*<OnboardingSetup/);
   assert.match(entry.getText(), /tourOpen && !wizardOpen \? [^\n]*<OnboardingTour/);
   assert.match(entry.getText(), /updatePrompt && !wizardOpen && !tourOpen/);
-  assert.match(entry.getText(), /resolveSetupAutoOpen\(async \(\) => \(await settingsLoad\)\?\.managerAgentFocus\)/);
-  assert.match(entry.getText(), /markSetupSeen\(\);\s*setSetupOpen\(true\);\s*setWizardOpen\(true\)/);
+  assert.doesNotMatch(entry.getText(), /resolveSetupAutoOpen|markSetupSeen/);
+  assert.match(entry.getText(), /\[setupOpen, setSetupOpen\] = useState\(false\)/);
   const events: unknown[] = [];
   for (const event of ["onOpenSetup", "onOpenTour"]) {
     const callback = evaluate(prop("GlobalSettingsScreen", event), {
@@ -609,24 +597,20 @@ test("设置里重开引导重置进度，回到主导航后再导览；向导�
   assert.deepEqual(events, [2, ["setup", true], ["wizard", true], "home", "home", ["tour", true]]);
 });
 
-test("只有新版本显示安装包和可展开说明，已下载的更新可直接安装", () => {
+test("关于页展示当前版本、上游和源码，不安装上游更新", () => {
   const about = evaluate(functionSource("AboutScreen").replace(/^export /, ""), {
-    CxSection: "section", CxCard: "article", CxRow: "row", CxBadge: "badge", Switch: "switch", TaskProgressBox: "progress",
-    AppSelect: "select", Input: "input", APP_LOGO_URL: "test", RefreshCw: "refresh", Download: "download", ReleaseNotes: "notes",
+    CxSection: "section", CxCard: "article", CxRow: "row", APP_LOGO_URL: "test", Download: "download", ExternalLink: "external", linkBridgeUrls,
   });
-  const render = (updateAvailable: boolean, downloaded = false) => about({ sections: ["app-settings-update"], form: {}, updateInstallProgress: {},
-    update: { updateAvailable, downloaded, latestVersion: "2", assetName: "app.zip", releaseSummary: "changes" } });
-  const current = render(false, true);
-  const detail = (tree: any) => words(find(tree, (p) => p.title?.startsWith("Codex++ ")).props.detail);
-  assert.equal(detail(current), "已是最新版本");
-  assert.equal(byClass(current, "app-update-notes").length, 0);
-  for (const downloaded of [true, false]) {
-    const next = render(true, downloaded);
-    assert.match(detail(next), /app\.zip/);
-    assert.equal(byClass(next, "app-update-notes")[0].type, "details");
-    assert.ok(action(next, downloaded ? "安装" : "下载并安装"));
-    assert.ok(find(next, (p) => p.label === "有可用更新时自动下载"));
-  }
+  const opened: string[] = [];
+  const tree = about({ sections: ["app-settings-update", "app-settings-about"], actions: { openExternalUrl: (url: string) => opened.push(url) },
+    overview: { current_version: "2.1.1" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
+  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.1").length, 2);
+  assert.doesNotMatch(words(tree), /安装更新|下载并安装|app\.zip/);
+  assert.equal(find(tree, p => p.title === "下载此版本对应源码").props.detail, "GNU AGPL-3.0-only");
+  assert.match(find(tree, p => p.title === "上游项目").props.detail, /CodexPlusPlus · v2\.9\.13/);
+  action(tree, "打开下载页").onClick();
+  for (const title of ["下载此版本对应源码", "上游项目"]) find(tree, p => p.title === title).props.onClick();
+  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.1-source.zip", linkBridgeUrls.upstream]);
 });
 
 test("Computer Use 接入分组：没有已接入项时自动展开；接入与移除只操作选中的客户端", () => {
@@ -834,7 +818,7 @@ test("⌘K 的「全局管理」连成一组：首页、管理页、请求日志
     navigate: (route: string) => destinations.push(route),
   });
   for (const command of palette) command.run();
-  const management = ["home", "hub", ...routes.managementNavigationRoutes, "requestLog"];
+  const management = ["home", "launchpad", "hub", ...routes.managementNavigationRoutes, "requestLog"];
   assert.deepEqual(destinations, [...management, ...routes.gatewayNavigationRoutes]);
   assert.deepEqual(palette.map((item: Props) => item.group), [...management.map(() => "全局管理"), "本地服务", "本地服务"]);
 });
@@ -939,7 +923,7 @@ test("供应商头像不参与伸缩，单色 Agent 图标跟随文字颜色；�
 
 test("换页仅正文淡入，不创建会截断 fixed 弹层的变换容器", () => {
   assert.match(entry.getText(), /<section\s+className=\{`screen [^>]+key=\{route\}/);
-  cursor.check(":root .shell .screen > :not(.cx-page-head, .tp-tabs, .cx-float-hint)", { animation: "cx-page-enter 320ms ease-out", "animation-fill-mode": undefined, "will-change": undefined });
+  cursor.check(":root .shell .screen > :not(.cx-page-head, .tp-tabs)", { animation: "cx-page-enter 320ms ease-out", "animation-fill-mode": undefined, "will-change": undefined });
   const frames: unknown[] = [];
   cursor.root.walkAtRules("keyframes", (rule) => {
     if (rule.params !== "cx-page-enter") return;

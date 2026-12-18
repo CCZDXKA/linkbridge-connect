@@ -125,7 +125,7 @@ export function HubOverview({
             <div className="hub-core-head">
               <img alt="" src={APP_LOGO_URL} />
               <span>
-                <strong>Codex++</strong>
+                <strong>Connect</strong>
                 <span className="hub-addr">
                   <i className="hub-dot" data-tone={payload?.helperRunning ? "ok" : "off"} />
                   {payload ? `127.0.0.1:${payload.port}` : error ? t("读取失败") : t("读取中…")}
@@ -137,7 +137,7 @@ export function HubOverview({
               className="hub-caps"
               title={!payload
                 ? t("正在读取本地服务状态…")
-                : tf("{0} 个 Agent 通过 Codex++ 共用 {1} 个供应商。请求按模型名路由，Key 冷却或供应商熔断时自动换上游。", [connected, providers.length])}
+                : tf("{0} 个 Agent 通过 LinkBridge Connect 共用 {1} 个供应商。请求按模型名路由，Key 冷却或供应商熔断时自动换上游。", [connected, providers.length])}
             >
               {[
                 t("按模型名路由"),

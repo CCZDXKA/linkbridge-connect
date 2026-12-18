@@ -80,7 +80,7 @@ function fixture(layout = "sidebar") {
     codexPlusDefaultExtensionIconPath: "", codexPlusExtensionConstants: { extensionAttribute: "data-codex-plus-ext" },
     codexPlusBackendStatus: { status: "ok" }, codexPlusActiveEntry: () => "", setCodexPlusSidebarNavActive() {},
     returnFromCodexPlusPage() { pageReturns++; }, closeCodexPlusPageAfterNativeNavigation() {}, clearPluginMarketplaceQueryCache() {},
-    openCodexPlusPage() {}, openCodexPlusExtensions() {}, openCodexPlusSponsor() {}, openCodexPlusProviderPage() {}, openCodexPlusRemoteControlPage() {}, openCodexPlusWeixinConnectPage() {}, openCodexPlusTaskBoardPage() {},
+    openCodexPlusPage() {}, openCodexPlusExtensions() {}, openCodexPlusProviderPage() {}, openCodexPlusRemoteControlPage() {}, openCodexPlusWeixinConnectPage() {}, openCodexPlusTaskBoardPage() {},
     // 拓展的图标栏入口随内置入口一起补画，这里只记次数。
     refreshCodexPlusRailNavigation: () => { railRefreshes += 1; },
     attachCodexPlusRailTooltip() {},
@@ -235,7 +235,7 @@ test("wide chat history and rail use the same registry through late mount, rebui
     codexPlusActiveEntry: () => active,
     openCodexPlusExtensionPage(id) { calls.push(id); active = `ext:${id}`; context.setCodexPlusExtensionNavActive(id); },
     runCodexPlusExtensionCallback: (_, __, cb) => cb(), syncCodexPlusRailNativeSelection() {},
-    openCodexPlusTaskBoardPage: () => calls.push("tasks"),
+    openCodexPlusPage: () => calls.push("home"),
   });
   vm.runInContext([
     extract(fragment("01-registry.js"), "codexPlusExtensionItems"),
@@ -255,14 +255,14 @@ test("wide chat history and rail use the same registry through late mount, rebui
   f.install();
   const first = page();
   assert.deepEqual(sidebar().children.map(n => (n.querySelector("button") || n).getAttribute("aria-label")),
-    ["Codex++", "任务面板", "拓展", "推荐内容", "<action>", "插件"]);
+    ["Codex++", "<action>", "插件"]);
   assert.equal(first.parentElement, sidebar());
   assert.equal(first.firstElementChild.className, native.className);
   assert.equal(first.firstElementChild.id, "");
   assert.equal(first.firstElementChild.getAttribute("data-codex-plus-ext"), "board");
   assert.match(action().firstElementChild.innerHTML, /&lt;action&gt;/);
   assert.equal(context.shouldScheduleScan([{ target: nav, addedNodes: [first], removedNodes: [] }]), false);
-  sidebar().children[1].click();
+  sidebar().children[0].click();
   first.firstElementChild.click();
   f.install();
   assert.equal(page(), first);
@@ -281,5 +281,5 @@ test("wide chat history and rail use the same registry through late mount, rebui
   assert.equal(page().parentElement, sidebar());
   registry.navEntries.clear(); context.refreshCodexPlusRailNavigation();
   assert.equal(page(), null); assert.equal(action(), null);
-  assert.deepEqual(calls, ["tasks", "board", "new"]);
+  assert.deepEqual(calls, ["home", "board", "new"]);
 });

@@ -1,6 +1,6 @@
 // 设置页：整体设置、关于与更新、Codex 设置与安装维护、网关共用服务设置。
 import { invoke } from "@tauri-apps/api/core";
-import { Copy, Download, Info, Github, ExternalLink, Play, MessageCircle, RefreshCw, Search, Upload, X } from "lucide-react";
+import { Copy, Download, Info, ExternalLink, Play, RefreshCw, Search, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Label } from "@/components/ui/label";
 import { webSearchSettingsIssue, type WebSearchSettings } from "./web-search-settings";
@@ -14,7 +14,7 @@ import { AppSelect, type AppSelectOption } from "./AppSelect";
 import { DisplaySettings } from "./DisplaySettings";
 import { diagnosticFacts, filterLogEntries, formatLogTime, parseLogText } from "./log-view-model";
 import { TopbarActions } from "./TopbarActions";
-import { ReleaseNotes } from "./ReleaseNotes";
+import { linkBridgeUrls } from "./linkbridge";
 import { Menu, MenuItem } from "./ManagementPages";
 import { t, tf } from "@/i18n";
 import type { ThemePreference } from "./theme-mode";
@@ -27,10 +27,7 @@ import type {
   LogsResult,
   OverviewResult,
   SettingsResult,
-  TaskProgress,
   Theme,
-  UpdateDownloadState,
-  UpdateResult,
   WatcherResult,
 } from "./app-types";
 import {
@@ -44,7 +41,6 @@ import {
   StatusBadge,
   statusLabel,
   stringifyError,
-  TaskProgressBox,
 } from "./app-shared";
 import { numberInputOnChange, numberInputOnCommit } from "./clamped-number-input";
 import {
@@ -286,10 +282,10 @@ export function RequestRetrySettings({
       <CxCard>
         <CxRow
           detail={retry
-            ? t("上游返回所选状态码或在流里报过载时，由 Codex++ 在本地退避后重发当前这个模型；次数用尽或累计等待达到 120 秒后把错误交给 Agent。")
+            ? t("上游返回所选状态码或在流里报过载时，由 LinkBridge Connect 在本地退避后重发当前这个模型；次数用尽或累计等待达到 120 秒后把错误交给 Agent。")
             : t("默认关闭：上游出错时由 Codex 自己重试（request_max_retries / stream_max_retries）或直接报错。")}
           title={t("启用请求避震")}
-          tooltip={t("开启后，经本地服务和旧版本地协议代理的请求遇到所选 HTTP 状态码、或 200 之后在流里报过载时，Codex++ 先在本地退避，再对同一个供应商的同一个模型重发；有 Retry-After 时取它和退避间隔里较长的那个。上游明说额度耗尽或登录失效、要求等待超过 30 秒、这个模型或 Key 已在冷却时不重试；聚合里还有别的候选时先换候选，最后一个才在本地退避。这是在 Codex 自己的重试之外又加的一层：重试用尽后 Codex 还会按 request_max_retries / stream_max_retries 再试，两层次数相乘。开启时建议把 Codex 的这两项保持默认或调低。")}
+          tooltip={t("开启后，经本地服务和旧版本地协议代理的请求遇到所选 HTTP 状态码、或 200 之后在流里报过载时，LinkBridge Connect 先在本地退避，再对同一个供应商的同一个模型重发；有 Retry-After 时取它和退避间隔里较长的那个。上游明说额度耗尽或登录失效、要求等待超过 30 秒、这个模型或 Key 已在冷却时不重试；聚合里还有别的候选时先换候选，最后一个才在本地退避。这是在 Codex 自己的重试之外又加的一层：重试用尽后 Codex 还会按 request_max_retries / stream_max_retries 再试，两层次数相乘。开启时建议把 Codex 的这两项保持默认或调低。")}
         >
           <Switch label={t("启用请求避震")} on={retry} onToggle={() => onFormChange({ ...form, protocolProxyAutoRetry: !retry })} />
         </CxRow>
@@ -475,7 +471,7 @@ export function MaintenanceScreen({
               <MenuItem danger disabled={!savedCodexAppPath} onClick={() => void actions.clearCodexAppPath()}>{t("清除保存路径")}</MenuItem>
             </Menu>
           </CxRow>
-          <CxRow detail={<code className="cx-set-path">{overview?.management_shortcut.path || t("未记录路径")}</code>} title={t("Codex++ 应用入口")}>
+          <CxRow detail={<code className="cx-set-path">{overview?.management_shortcut.path || t("未记录路径")}</code>} title={t("LinkBridge Connect 应用入口")}>
             <StatusBadge status={overview?.management_shortcut.status} />
             <Menu>
               <MenuItem onClick={() => void actions.repairShortcuts()}>{t("修复快捷方式")}</MenuItem>
@@ -487,7 +483,7 @@ export function MaintenanceScreen({
         {/* 「登录时」的两个子选项只在开启登录打开后出现；「打开时启动 Codex」对手动打开也生效，单独一行。 */}
         <CxCard className="cx-set-switches">
           <CxRow
-            detail={t("登录系统后打开 Codex++")}
+            detail={t("登录系统后打开 LinkBridge Connect")}
             title={t("登录时自动打开")}
             tooltip={t("开启后注册系统登录项，关闭时移除；是否自动启动 Codex 由下面的独立开关决定。")}
           >
@@ -504,7 +500,7 @@ export function MaintenanceScreen({
                 className="cx-set-sub"
                 detail={t("只在开机登录打开时生效")}
                 title={t("登录时自动启动 Codex")}
-                tooltip={t("仅登录启动 Codex++ 时自动启动 Codex；手动打开 Codex++ 仍不会自动启动。")}
+                tooltip={t("仅登录启动 LinkBridge Connect 时自动启动 Codex；手动打开 LinkBridge Connect 仍不会自动启动。")}
               >
                 <Switch
                   disabled={!watcher}
@@ -517,7 +513,7 @@ export function MaintenanceScreen({
                 className="cx-set-sub"
                 detail={t("开机登录时只留在托盘")}
                 title={t("启动时自动最小化")}
-                tooltip={t("仅登录启动时隐藏到托盘；手动打开 Codex++ 仍显示主窗口。")}
+                tooltip={t("仅登录启动时隐藏到托盘；手动打开 LinkBridge Connect 仍显示主窗口。")}
               >
                 <Switch
                   disabled={!watcher}
@@ -530,12 +526,12 @@ export function MaintenanceScreen({
           ) : null}
           <CxRow
             detail={t("已有 Codex 会先恢复，不会重复启动")}
-            title={t("打开 Codex++ 时自动启动 Codex")}
-            tooltip={t("仅手动打开 Codex++ 时生效；已有 Codex 会先恢复，不会重复启动。")}
+            title={t("打开 LinkBridge Connect 时自动启动 Codex")}
+            tooltip={t("仅手动打开 LinkBridge Connect 时生效；已有 Codex 会先恢复，不会重复启动。")}
           >
             <Switch
               disabled={!watcher}
-              label={t("打开 Codex++ 时自动启动 Codex")}
+              label={t("打开 LinkBridge Connect 时自动启动 Codex")}
               on={Boolean(watcher?.start_codex_on_open)}
               onToggle={() => void actions.setWatcherStartCodexOnOpen(!watcher?.start_codex_on_open)}
             />
@@ -545,9 +541,9 @@ export function MaintenanceScreen({
       <CxSection id="codex-settings-takeover" title={t("自动接管官方 App")}>
         <CxCard className="cx-set-switches">
           <CxRow
-            detail={t("你自己双击启动官方 App 时，Codex++ 自动接管并注入增强")}
+            detail={t("你自己双击启动官方 App 时，LinkBridge Connect 自动接管并注入增强")}
             title={t("开启自动接管")}
-            tooltip={`${t("开启后，你自己启动官方 App 时 Codex++ 会自动接管。官方 App 已在运行且没有调试端口时，会先退出再带参数重开（可能中断正在进行的操作）。")}\n${t("仅在 Codex++ 正在运行时生效；建议同时开启上面的「开机打开 Codex++」。")}`}
+            tooltip={`${t("开启后，你自己启动官方 App 时 LinkBridge Connect 会自动接管。官方 App 已在运行且没有调试端口时，会先退出再带参数重开（可能中断正在进行的操作）。")}\n${t("仅在 LinkBridge Connect 正在运行时生效；建议同时开启上面的「开机打开 LinkBridge Connect」。")}`}
           >
             <Switch
               label={t("开启自动接管")}
@@ -560,7 +556,7 @@ export function MaintenanceScreen({
               badges={<StatusBadge status={takeover.status} label={takeover.label} />}
               detail={takeover.detail}
               title={t("接管状态")}
-              tooltip={t("仅在 Codex++ 正在运行时生效；需要重启官方 App 时会自动重启。")}
+              tooltip={t("仅在 LinkBridge Connect 正在运行时生效；需要重启官方 App 时会自动重启。")}
             >
               <button className="cx-secondary" onClick={() => void actions.takeOverNow()} type="button">{t("立即接管")}</button>
               <Menu>
@@ -622,32 +618,17 @@ export function MaintenanceScreen({
 export function AboutScreen({
   sections,
   overview,
-  update,
-  updateSettingsPending,
-  updateDownload = null,
-  updateInstallProgress,
   logs,
   diagnostics,
   actions,
-  form,
-  onFormChange,
 }: {
-  /** 当前显示的设置分类里的卡片 id；其余卡片不渲染。 */
   sections: string[];
-  form: BackendSettings;
-  onFormChange: (value: BackendSettings) => void;
   overview: OverviewResult | null;
-  update: UpdateResult | null;
-  /** 后端从磁盘读取通道和下载源，自动保存完成后才能按新偏好检查和安装。 */
-  updateSettingsPending: boolean;
-  /** 后台下载更新的状态（「有可用更新时自动下载」）。 */
-  updateDownload?: UpdateDownloadState | null;
-  updateInstallProgress: TaskProgress;
   logs: LogsResult | null;
   diagnostics: DiagnosticsResult | null;
   actions: Actions;
 }) {
-  const version = overview?.current_version ?? update?.currentVersion ?? "-";
+  const version = overview?.current_version ?? "2.1.1";
   const openUrl = (url: string) => void actions.openExternalUrl(url);
   const shown = (id: string) => sections.includes(id);
   return (
@@ -655,119 +636,32 @@ export function AboutScreen({
       {shown("app-settings-update") ? <div className="cx-set-group" id="app-settings-update">
         <CxSection>
           <CxCard>
-            {/* 一行摘要 + 一个操作：有新版本时主按钮是「安装」（已在后台下好）或「下载并安装」，检查更新退到旁边。 */}
-            {(() => {
-              const latest = update?.updateAvailable ? update.latestVersion ?? "" : "";
-              const download = latest && updateDownload?.version === latest ? updateDownload : null;
-              const ready = Boolean(latest) && (update?.downloaded === true || download?.state === "ready");
-              const downloading = !ready && download?.state === "downloading";
-              const detail = latest
-                ? ready
-                  ? t("新版本已下载，点「安装」更新；安装时 Codex++ 会关闭并自动重启")
-                  : downloading
-                    ? download?.percent != null
-                      ? tf("正在后台下载 {0}%，下完不会自动安装", [Math.round(download.percent)])
-                      : t("正在后台下载，下完不会自动安装")
-                    : download?.state === "failed"
-                      ? t("后台下载没成功，点「下载并安装」重试")
-                      : t("从 GitHub Release 下载安装包更新")
-                : update?.latestVersion
-                  ? t("已是最新版本")
-                  : t("尚未检查更新");
-              return (
-                <CxRow
-                  badges={latest ? <><CxBadge tone="ok">{ready ? tf("{0} 已下载", [latest]) : tf("有新版本 {0}", [latest])}</CxBadge>{update?.prerelease ? <CxBadge tone="warn">Beta</CxBadge> : null}</> : null}
-                  detail={<>{detail}{latest && update?.assetName ? ` · ${update.assetName}` : ""}</>}
-                  icon={<img alt="" src={APP_LOGO_URL} />}
-                  title={`Codex++ ${version}`}
-                  tooltip={download?.state === "failed" ? download.message : undefined}
-                >
-                  <button className="cx-secondary" disabled={updateSettingsPending || updateInstallProgress.active} onClick={() => void actions.checkUpdate()} type="button"><RefreshCw />{t("检查更新")}</button>
-                  {latest ? (
-                    <button className="cx-primary" disabled={updateSettingsPending || updateInstallProgress.active} onClick={() => void actions.performUpdate()} type="button">
-                      <Download />
-                      {updateInstallProgress.active ? t("正在安装…") : ready ? t("安装") : t("下载并安装")}
-                    </button>
-                  ) : null}
-                </CxRow>
-              );
-            })()}
-            {/* 改的是设置草稿，由同页 GlobalSettingsScreen 的自动保存落盘（#1272）。 */}
-            <CxRow
-              detail={t("打开时及运行期间每隔几小时检查一次")}
-              title={t("启动时自动检查更新")}
-              tooltip={t("打开 Codex++ 时及运行期间每隔几小时在后台检查新版本并提示。关闭后不再自动检查，仍可随时点「检查更新」。")}
-            >
-              <Switch label={t("启动时自动检查更新")} on={form.updateAutoCheck !== false} onToggle={() => onFormChange({ ...form, updateAutoCheck: form.updateAutoCheck === false })} />
+            <CxRow detail={t("请从 LinkBridge Cloud 获取适用于本站的版本。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`}>
+              <button className="cx-secondary" onClick={() => openUrl(linkBridgeUrls.guide)} type="button">
+                <ExternalLink />{t("打开下载页")}
+              </button>
             </CxRow>
-            <CxRow
-              detail={t("在后台把安装包下好，但不安装；点「安装」才更新")}
-              title={t("有可用更新时自动下载")}
-              tooltip={t("检查到新版本后，在后台下载安装包并校验，下好后这里和侧栏会提示「安装」。不会自动安装，也不会重启 Codex++。")}
-            >
-              <Switch label={t("有可用更新时自动下载")} on={form.updateAutoDownload !== false} onToggle={() => onFormChange({ ...form, updateAutoDownload: form.updateAutoDownload === false })} />
-            </CxRow>
-            <CxRow
-              detail={t("稳定通道仅推送正式版本；预发布通道可提前体验 Beta / RC 测试版")}
-              title={t("更新通道")}
-            >
-              <AppSelect
-                ariaLabel={t("更新通道")}
-                disabled={updateInstallProgress.active}
-                onChange={(value) => onFormChange({ ...form, updateChannel: value === "beta" ? "beta" : "" })}
-                options={[
-                  { value: "stable", label: t("稳定通道（推荐）") },
-                  { value: "beta", label: t("预发布通道（Beta）") },
-                ]}
-                size="sm"
-                value={form.updateChannel === "beta" ? "beta" : "stable"}
-              />
-            </CxRow>
-            <CxRow
-              detail={t("留空使用 GitHub 官方直连；填 https:// 镜像前缀或含 {url} 模板可加速下载。安装包始终对照官方 SHA256SUMS.txt 校验，不通过将拒绝安装")}
-              title={t("安装包下载源（可选）")}
-            >
-              <Input
-                aria-label={t("安装包下载源（可选）")}
-                className="cx-set-input"
-                disabled={updateInstallProgress.active}
-                onChange={(event) => onFormChange({ ...form, updateDownloadMirror: event.currentTarget.value })}
-                placeholder="https://gh-proxy.com/"
-                spellCheck={false}
-                value={form.updateDownloadMirror ?? ""}
-              />
-            </CxRow>
-            {update?.updateAvailable && update.releaseSummary ? (
-              <details className="app-update-notes cx-set-disclosure">
-                <summary>{tf("{0} 更新说明", [update.latestVersion ?? ""])}</summary>
-                <div className="cx-set-block"><ReleaseNotes markdown={update.releaseSummary} onOpenUrl={openUrl} /></div>
-              </details>
-            ) : null}
           </CxCard>
-          <TaskProgressBox completedTitle={t("上次更新结果")} progress={updateInstallProgress} title={t("安装包更新进度")} />
         </CxSection>
       </div> : null}
       {shown("app-settings-about") ? <div className="cx-set-group" id="app-settings-about">
         <CxSection>
           <CxCard>
-            <CxRow detail={t("本地 Codex 增强、管理工具和安装包维护")} icon={<img alt="" src={APP_LOGO_URL} />} title={`Codex++ ${version}`} />
+            <CxRow detail={t("由 LinkBridge Cloud 基于开源项目 Codex++ v2.9.13 二次开发。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`} />
             <CxRow title={t("Codex 版本")}>
               <span className="cx-set-value">{overview?.codex_version ?? t("未检测到")}</span>
             </CxRow>
-            <CxRow detail="github.com/BigPizzaV3/CodexPlusPlus" onClick={() => openUrl("https://github.com/BigPizzaV3/CodexPlusPlus")} title={t("项目地址")}>
+            <CxRow title={t("使用教程")} onClick={() => openUrl(linkBridgeUrls.guide)} detail="linkbridgecloud.com">
               <ExternalLink aria-hidden="true" className="cx-set-chevron" />
             </CxRow>
           </CxCard>
         </CxSection>
-        <CxSection title={t("反馈与社区")}>
+        <CxSection title={t("开源许可与源码")}>
           <CxCard>
-            <CxRow detail={t("在 GitHub Issues 报告问题或提建议")} icon={<Github />} onClick={() => openUrl("https://github.com/BigPizzaV3/CodexPlusPlus/issues")} title={t("反馈问题")}>
-              <ExternalLink aria-hidden="true" className="cx-set-chevron" />
+            <CxRow title={t("下载此版本对应源码")} detail="GNU AGPL-3.0-only" onClick={() => openUrl(linkBridgeUrls.source)}>
+              <Download aria-hidden="true" className="cx-set-chevron" />
             </CxRow>
-            <CxRow detail="discord.gg/y96kX7A76v" icon={<MessageCircle />} onClick={() => openUrl("https://discord.gg/y96kX7A76v")} title="Discord">
-              <ExternalLink aria-hidden="true" className="cx-set-chevron" />
-            </CxRow>
-            <CxRow detail="t.me/CodexPlusPlus" icon={<MessageCircle />} onClick={() => openUrl("https://t.me/CodexPlusPlus")} title="Telegram">
+            <CxRow title={t("上游项目")} detail="BigPizzaV3/CodexPlusPlus · v2.9.13" onClick={() => openUrl(linkBridgeUrls.upstream)}>
               <ExternalLink aria-hidden="true" className="cx-set-chevron" />
             </CxRow>
           </CxCard>
@@ -1203,7 +1097,7 @@ export function WebSearchSettingsPanel({ form, onFormChange, focusRequested, onF
   return (
     <CxSection id="gateway-web-search" title={t("Web 搜索")}>
       <CxCard>
-        <CxRow title={t("启用服务端 Web 搜索")} detail={t("模型请求 web_search 时，由 Codex++ 调用搜索服务并把结果回填给模型。")}>
+        <CxRow title={t("启用服务端 Web 搜索")} detail={t("模型请求 web_search 时，由 LinkBridge Connect 调用搜索服务并把结果回填给模型。")}>
           <Switch label={t("启用服务端 Web 搜索")} on={form.webSearch.enabled} disabled={!form.enhancementsEnabled}
             onToggle={() => updateWebSearch({ enabled: !form.webSearch.enabled })} />
         </CxRow>

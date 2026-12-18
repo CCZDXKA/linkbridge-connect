@@ -712,7 +712,7 @@
       .codex-plus-provider-sidebar-header { padding: 4px 8px 10px; color: var(--codex-plus-text-secondary); font-weight: 500; letter-spacing: 0; }
       .codex-plus-provider-sidebar-header .codex-plus-action-button { min-height: 24px; padding: 0 8px; font-size: 12px; }
       /*
-       * 新版导航图标栏里的 Codex++ / 拓展 / 推荐内容入口：原生按钮只放图标，
+       * 新版导航图标栏里的 Codex++ 入口：原生按钮只放图标，
        * 这里对齐它的尺寸。
        *
        * 用 [data-codex-plus-rail] 而不是逐个列 id——早先按 id 写，加第三个入口时
@@ -1381,79 +1381,6 @@
       .codex-plus-backend-label[data-status="ok"] { color: var(--codex-plus-success, #10a37f); }
       .codex-plus-backend-label[data-status="failed"] { color: var(--codex-plus-danger, #dc2626); }
       .codex-plus-backend-label[data-status="degraded"] { color: var(--codex-plus-warning, #d97706); }
-      .codex-plus-sponsor-text { color: #d1d5db; font-size: 13px; line-height: 1.55; margin: 4px 0 12px; }
-      /*
-       * 推荐内容：网格卡片。
-       *
-       * 一张卡 = 图标 + 名称/简介 + 右上箭头 + 底部优惠条。用 auto-fill + minmax
-       * 让列数随宽度自适应（宽屏 4 列、窄屏递减），卡片等高对齐。
-       */
-      .codex-plus-ad-list {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
-        gap: 12px;
-      }
-      .codex-plus-ad-card {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        border: 1px solid var(--codex-plus-border);
-        border-radius: 12px;
-        background: var(--codex-plus-settings-card-bg, var(--codex-plus-bg-secondary));
-        color: var(--codex-plus-text);
-        text-decoration: none;
-        padding: 16px;
-        transition: background .12s ease, border-color .12s ease;
-      }
-      .codex-plus-ad-card:hover,
-      .codex-plus-ad-card:focus-visible {
-        border-color: color-mix(in srgb, var(--codex-plus-text) 22%, transparent);
-        background: var(--codex-plus-bg-hover);
-        outline: none;
-      }
-      .codex-plus-ad-main { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
-      .codex-plus-ad-icon {
-        flex: 0 0 auto;
-        width: 36px;
-        height: 36px;
-        box-sizing: border-box;
-        padding: 3px;
-        border-radius: 9px;
-        object-fit: contain;
-        background: color-mix(in srgb, var(--codex-plus-text) 6%, transparent);
-      }
-      /* 清单没给图时用名称首字占位，比空一块整齐。 */
-      .codex-plus-ad-icon-fallback {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--codex-plus-text);
-        font-size: 15px;
-        font-weight: 600;
-      }
-      .codex-plus-ad-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-      .codex-plus-ad-title { overflow: hidden; color: var(--codex-plus-text); font-size: 14px; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
-      /* 简介不再压成一行：卡片按内容撑高，最多 3 行，超出才省略。
-         nowrap 会让「提供 Claude 与 ...」这类较长简介只露前几个字。 */
-      .codex-plus-ad-description { display: -webkit-box; overflow: hidden; color: var(--codex-plus-text-secondary); font-size: 13px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-      .codex-plus-ad-arrow { flex: 0 0 auto; width: 14px; height: 14px; margin-top: 2px; color: var(--codex-plus-text-tertiary); }
-      .codex-plus-ad-arrow svg { width: 14px; height: 14px; display: block; }
-      .codex-plus-ad-card:hover .codex-plus-ad-arrow,
-      .codex-plus-ad-card:focus-visible .codex-plus-ad-arrow { color: var(--codex-plus-text); }
-      /* 底部优惠条：撑满卡片宽度，长文本截断。 */
-      .codex-plus-ad-promo {
-        display: block;
-        overflow: hidden;
-        border-radius: 8px;
-        background: color-mix(in srgb, var(--codex-plus-warning) 10%, transparent);
-        color: var(--codex-plus-warning);
-        font-size: 13px;
-        line-height: 1.35;
-        padding: 7px 10px;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .codex-plus-ad-empty { border: 1px dashed var(--codex-plus-border); border-radius: 12px; color: var(--codex-plus-text-secondary); font-size: 13px; padding: 12px; text-align: center; }
       /*
        * 注入面板的语义色板：前景/背景必须取自同一套 token，且都要能被主题切换带走。
        *
@@ -1552,7 +1479,6 @@
       .codex-plus-about,
       .codex-plus-backend-label,
       .codex-plus-form-message,
-      .codex-plus-sponsor-text { color: var(--codex-plus-text-secondary); }
       .codex-delete-confirm-actions button,
       .codex-plus-action-button,
       .codex-plus-issue-button {
@@ -1775,28 +1701,6 @@
       .codex-plus-backend-indicator[data-status="checking"] { background: var(--codex-plus-warning); }
       #${codexPlusSidebarNavId} .codex-plus-sidebar-nav-status[data-status="degraded"],
       .codex-plus-backend-indicator[data-status="degraded"] { background: var(--codex-plus-warning); }
-      .codex-plus-ad-card { border-color: var(--codex-plus-border-subtle); background: var(--codex-plus-bg-secondary); }
-      .codex-plus-ad-card:hover,
-      .codex-plus-ad-card:focus-visible { border-color: var(--codex-plus-border); background: var(--codex-plus-bg-hover); }
-      .codex-plus-ad-icon { background: var(--codex-plus-bg-hover); }
-      .codex-plus-ad-icon-fallback { color: var(--codex-plus-text); }
-      .codex-plus-ad-title { color: var(--codex-plus-text); }
-      .codex-plus-ad-description { color: var(--codex-plus-text-secondary); }
-      .codex-plus-ad-arrow { color: var(--codex-plus-text-tertiary); }
-      .codex-plus-ad-card:hover .codex-plus-ad-arrow,
-      .codex-plus-ad-card:focus-visible .codex-plus-ad-arrow { color: var(--codex-plus-text); }
-      /*
-       * 优惠条：暗底配橙色文字。
-       *
-       * 底色不能用 --codex-plus-danger-bg —— 它在当前主题下解析成浅粉（偏浅色主题
-       * 的值），压在深色卡片上非常刺眼。改成用警告色按低透明度混出来，深浅主题
-       * 都成立，也和原生「需要注意」的语义色同源。
-       */
-      .codex-plus-ad-promo {
-        background: color-mix(in srgb, var(--codex-plus-warning) 14%, transparent);
-        color: var(--codex-plus-warning);
-      }
-      .codex-plus-ad-empty { border-color: var(--codex-plus-border); color: var(--codex-plus-text-tertiary); }
       .codex-plus-form-message[data-status="ok"], .codex-plus-backend-label[data-status="ok"] { color: var(--codex-plus-success); }
       .codex-plus-form-message[data-status="failed"], .codex-plus-backend-label[data-status="failed"] { color: var(--codex-plus-danger); }
       .codex-plus-backend-label[data-status="degraded"] { color: var(--codex-plus-warning); }
@@ -2557,13 +2461,13 @@
           box-shadow: var(--shadow-dropdown-overlay, -4px 0 18px rgba(0, 0, 0, .18));
         }
       }
-      /* 拓展与推荐内容使用原生插件页面的导航、标题和轻量列表布局。 */
-      .${codexPlusPageClass} .codex-plus-modal-content:is([data-codex-plus-active-tab="extensions"], [data-codex-plus-active-tab="sponsor"]) {
+      /* 拓展使用原生插件页面的导航、标题和轻量列表布局。 */
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] {
         background: var(--codex-plus-settings-page-bg, var(--codex-plus-bg-primary)) !important;
         container: codex-plus-discovery-page / inline-size;
       }
-      .${codexPlusPageClass} .codex-plus-modal-content:is([data-codex-plus-active-tab="extensions"], [data-codex-plus-active-tab="sponsor"]) > .codex-plus-modal-header { display: none; }
-      .${codexPlusPageClass} .codex-plus-modal-content:is([data-codex-plus-active-tab="extensions"], [data-codex-plus-active-tab="sponsor"]) .codex-plus-modal-body {
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] > .codex-plus-modal-header { display: none; }
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-body {
         box-sizing: border-box;
         padding: 32px 32px 56px;
       }
@@ -2864,70 +2768,7 @@
         font-weight: 550;
         line-height: 24px;
       }
-      .codex-plus-discovery .codex-plus-ad-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; }
-      /*
-       * 推荐内容页（renderCodexPlusAds），照管理器首页的推荐区：「精选推荐」置顶大卡片（一条时左图右文），
-       * 「更多赞助商」两列小卡片。尺寸照管理器，颜色、圆角取 Codex 的令牌，浅色主题跟着变。
-       */
-      .codex-plus-sponsor-page { max-width: 1040px; }
-      .codex-plus-sponsor-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 32px 0 12px; }
-      .codex-plus-sponsor-section-head > .codex-plus-discovery-section-title { margin: 0; }
-      .codex-plus-sponsor-section-head .codex-plus-discovery-section-count { margin-left: 6px; font-size: 13px; }
-      .codex-plus-sponsor-aside { color: var(--codex-plus-text-tertiary, var(--codex-plus-text-secondary)); font-size: 12px; }
-      .codex-plus-sponsor-heroes { display: grid; gap: 12px; min-width: 0; }
-      .codex-plus-sponsor-hero,
-      .codex-plus-sponsor-card {
-        box-sizing: border-box;
-        min-width: 0;
-        border: 1px solid var(--codex-plus-settings-card-border, var(--codex-plus-border));
-        border-radius: var(--codex-plus-card-radius, 12px);
-        background: var(--codex-plus-settings-card-bg, var(--codex-plus-bg-secondary));
-        color: var(--codex-plus-text);
-        text-decoration: none;
-        cursor: pointer;
-        transition: border-color 120ms ease, background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
-      }
-      .codex-plus-sponsor-hero { display: flex; flex-direction: column; overflow: hidden; }
-      .codex-plus-sponsor-heroes[data-single="true"] .codex-plus-sponsor-hero { display: grid; grid-template-columns: minmax(220px, 38%) minmax(0, 1fr); }
-      .codex-plus-sponsor-hero:hover,
-      .codex-plus-sponsor-hero:focus-visible { border-color: var(--codex-plus-border); box-shadow: var(--shadow-card, 0 10px 28px rgba(0, 0, 0, .18)); outline: none; transform: translateY(-2px); }
-      .codex-plus-sponsor-hero-image { display: block; width: 100%; height: 128px; object-fit: cover; border-bottom: 1px solid var(--codex-plus-settings-card-border, var(--codex-plus-border)); }
-      .codex-plus-sponsor-heroes[data-single="true"] .codex-plus-sponsor-hero-image { height: 100%; min-height: 152px; max-height: 184px; border-right: 1px solid var(--codex-plus-settings-card-border, var(--codex-plus-border)); border-bottom: 0; }
-      .codex-plus-sponsor-hero-body { display: flex; flex: 1; flex-direction: column; gap: 7px; min-width: 0; padding: 13px 16px; }
-      .codex-plus-sponsor-hero-title { overflow: hidden; font-size: 14.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-      .codex-plus-sponsor-hero-text { display: -webkit-box; overflow: hidden; color: var(--codex-plus-text-secondary); font-size: 12.5px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-      .codex-plus-sponsor-hero-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 22px; overflow: hidden; }
-      .codex-plus-sponsor-hero-chips > span,
-      .codex-plus-sponsor-chip { border-radius: 999px; background: var(--codex-plus-bg-hover); color: var(--codex-plus-text-secondary); white-space: nowrap; }
-      .codex-plus-sponsor-hero-chips > span { padding: 2px 8px; font-size: 11.5px; }
-      .codex-plus-sponsor-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 2px; }
-      .codex-plus-sponsor-hero-host { overflow: hidden; min-width: 0; color: var(--codex-plus-text-secondary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
-      .codex-plus-sponsor-heroes[data-dense="true"] .codex-plus-sponsor-hero-host { display: none; }
-      .codex-plus-sponsor-heroes[data-dense="true"] .codex-plus-sponsor-hero-foot { justify-content: flex-end; }
-      .codex-plus-sponsor-hero-cta { display: inline-flex; flex: none; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 999px; background: var(--codex-plus-text); color: var(--codex-plus-bg-primary); font-size: 12px; font-weight: 600; }
-      .codex-plus-sponsor-hero-cta svg { width: 13px; height: 13px; transition: transform 120ms ease; }
-      .codex-plus-sponsor-hero:hover .codex-plus-sponsor-hero-cta svg { transform: translateX(2px); }
-      .codex-plus-sponsor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; min-width: 0; }
-      .codex-plus-sponsor-card { display: flex; align-items: center; gap: 11px; padding: 10px 12px; }
-      .codex-plus-sponsor-card:hover,
-      .codex-plus-sponsor-card:focus-visible { border-color: var(--codex-plus-border); background: var(--codex-plus-bg-hover); outline: none; }
-      .codex-plus-sponsor-thumb { box-sizing: border-box; display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; padding: 2px; border: 1px solid var(--codex-plus-settings-card-border, var(--codex-plus-border)); border-radius: 8px; background: var(--codex-plus-bg-hover); object-fit: contain; }
-      .codex-plus-sponsor-placeholder { color: var(--codex-plus-text-secondary); font-size: 16px; font-weight: 600; }
-      .codex-plus-sponsor-hero-image.codex-plus-sponsor-placeholder { display: grid; place-items: center; background: var(--codex-plus-bg-hover); font-size: 28px; }
-      .codex-plus-sponsor-body { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
-      .codex-plus-sponsor-head { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; font-size: 13px; white-space: nowrap; }
-      .codex-plus-sponsor-head > strong { flex: none; max-width: 100%; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
-      .codex-plus-sponsor-chip { flex: none; padding: 0 6px; font-size: 11px; line-height: 18px; }
-      .codex-plus-sponsor-desc { overflow: hidden; color: var(--codex-plus-text-secondary); font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
-      .codex-plus-sponsor-go { flex: none; width: 14px; height: 14px; color: var(--codex-plus-text-tertiary, var(--codex-plus-text-secondary)); }
-      .codex-plus-sponsor-go svg { display: block; width: 14px; height: 14px; }
-      @container codex-plus-discovery (max-width: 640px) {
-        .codex-plus-sponsor-heroes[data-single="true"] .codex-plus-sponsor-hero { display: flex; }
-        .codex-plus-sponsor-heroes[data-single="true"] .codex-plus-sponsor-hero-image { height: 128px; min-height: 0; border-right: 0; border-bottom: 1px solid var(--codex-plus-settings-card-border, var(--codex-plus-border)); }
-        .codex-plus-sponsor-grid { grid-template-columns: minmax(0, 1fr); }
-      }
-      .codex-plus-extensions-grid > .codex-plus-extensions-detail-empty,
-      .codex-plus-discovery .codex-plus-ad-empty { grid-column: 1 / -1; }
+      .codex-plus-extensions-grid > .codex-plus-extensions-detail-empty { grid-column: 1 / -1; }
       ${codexPlusExtensionCardsCss}
       .codex-plus-extension-menu:not(:popover-open) { display: none; }
       .codex-plus-extension-menu {
@@ -3200,28 +3041,6 @@
       .codex-plus-discovery button:focus-visible,
       .codex-plus-discovery a:focus-visible,
       .codex-plus-extensions-nav-entry:focus-visible { outline: 2px solid var(--codex-plus-switch-on, #3485ff); outline-offset: 3px; }
-      .codex-plus-discovery .codex-plus-ad-card {
-        flex-direction: row;
-        align-items: center;
-        gap: 16px;
-        min-height: 72px;
-        min-width: 0;
-        box-sizing: border-box;
-        border: 0;
-        border-radius: 8px;
-        padding: 8px 0;
-        background: transparent;
-      }
-      .codex-plus-discovery .codex-plus-ad-card:hover,
-      .codex-plus-discovery .codex-plus-ad-card:focus-visible { background: transparent; }
-      .codex-plus-discovery .codex-plus-ad-main { flex: 1 1 auto; align-items: center; gap: 12px; }
-      .codex-plus-discovery .codex-plus-ad-icon { flex: 0 0 36px; border: 1px solid var(--codex-plus-border); border-radius: 10px; background: transparent; box-sizing: border-box; }
-      .codex-plus-discovery .codex-plus-ad-text { gap: 4px; }
-      .codex-plus-discovery .codex-plus-ad-title { font-size: 14px; font-weight: 500; line-height: 20px; }
-      .codex-plus-discovery .codex-plus-ad-description { font-size: 13px; line-height: 18px; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-      .codex-plus-discovery .codex-plus-ad-promo { border-radius: 0; padding: 0; background: transparent; color: var(--codex-plus-text-secondary); font-size: 12px; line-height: 16px; white-space: normal; overflow-wrap: anywhere; }
-      .codex-plus-discovery .codex-plus-ad-arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; color: var(--codex-plus-text-secondary); }
-      .codex-plus-discovery .codex-plus-ad-arrow svg { width: 16px; height: 16px; }
       @container codex-plus-discovery-page (max-width: 900px) {
         .codex-plus-discovery-header { flex-wrap: wrap; gap: 20px; }
         .codex-plus-discovery-toolbar { flex-basis: 100%; }
@@ -3233,12 +3052,9 @@
         .codex-plus-extensions-detail-columns { grid-template-columns: minmax(0, 1fr); }
         .codex-plus-extensions-detail-aside { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--codex-plus-border-subtle); }
       }
-      @container codex-plus-discovery (max-width: 600px) {
-        .codex-plus-discovery .codex-plus-ad-list { grid-template-columns: minmax(0, 1fr); }
-      }
       @container codex-plus-discovery-page (max-width: 700px) {
         .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav { width: 180px; flex-basis: 180px; }
-        .${codexPlusPageClass} .codex-plus-modal-content:is([data-codex-plus-active-tab="extensions"], [data-codex-plus-active-tab="sponsor"]) .codex-plus-modal-body { padding: 24px 20px 40px; }
+        .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-body { padding: 24px 20px 40px; }
       }
       @container codex-plus-discovery-page (max-width: 480px) {
         .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav { width: 56px; flex-basis: 56px; }
@@ -3252,7 +3068,7 @@
         .codex-plus-extensions-nav-entry .codex-plus-extensions-item-state { display: none; }
         .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav-group-head,
         .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-page-nav-empty { display: none; }
-        .${codexPlusPageClass} .codex-plus-modal-content:is([data-codex-plus-active-tab="extensions"], [data-codex-plus-active-tab="sponsor"]) .codex-plus-modal-body { padding: 24px 16px 40px; }
+        .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-body { padding: 24px 16px 40px; }
       }
     `;
       // 32 位 FNV-1a，只用来区分样式表内容。

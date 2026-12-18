@@ -129,13 +129,13 @@ fn discover_roots(home: &Path, codex: &Path) -> Result<Vec<CacheRoot>> {
     add(
         "Codex++",
         "backup",
-        home.join(".codex-session-delete/backups"),
+        home.join(".linkbridge-connect/backups"),
         true,
     );
     add(
         "Codex++",
         "update",
-        home.join(".codex-session-delete/updates"),
+        home.join(".linkbridge-connect/updates"),
         true,
     );
     add("Claude", "cache", home.join(".claude/cache"), true);
@@ -940,7 +940,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().canonicalize().unwrap();
         let codex =
-            crate::paths::strip_verbatim_prefix(&home).join(".codex-session-delete/updates");
+            crate::paths::strip_verbatim_prefix(&home).join(".linkbridge-connect/updates");
         old_file(&codex.join("cache/data"), "cache");
         let plan = scan(
             &home,
@@ -1016,11 +1016,11 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().canonicalize().unwrap();
         old_file(
-            &home.join(".codex-session-delete/backups/old-backup.json"),
+            &home.join(".linkbridge-connect/backups/old-backup.json"),
             "backup",
         );
         old_file(
-            &home.join(".codex-session-delete/updates/old-installer.exe"),
+            &home.join(".linkbridge-connect/updates/old-installer.exe"),
             "update",
         );
         let roots = discover_roots(&home, &home.join(".codex")).unwrap();
@@ -1039,7 +1039,7 @@ mod tests {
     fn codex_plus_plus_groups_clean_while_codex_runs() {
         let temp = tempfile::tempdir().unwrap();
         let home = temp.path().canonicalize().unwrap();
-        let update = home.join(".codex-session-delete/updates/old-installer.dmg");
+        let update = home.join(".linkbridge-connect/updates/old-installer.dmg");
         old_file(&update, "update");
         let roots = discover_roots(&home, &home.join(".codex")).unwrap();
         let plan = scan(&home, roots, SystemTime::now()).unwrap();

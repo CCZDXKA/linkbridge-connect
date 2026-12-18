@@ -430,7 +430,7 @@ fn default_debug_ports() -> Vec<u16> {
     let mut ports = Vec::new();
     let mut records = vec![crate::paths::default_app_state_dir().join("latest-status.json")];
     if let Some(home) = std::env::var_os("HOME") {
-        records.push(PathBuf::from(home).join(".codex-session-delete/latest-status.json"));
+        records.push(PathBuf::from(home).join(".linkbridge-connect/latest-status.json"));
     }
     for path in records {
         if let Ok(Some(status)) = crate::status::StatusStore::new(path).load_latest() {

@@ -343,7 +343,7 @@ export function PluginMarketScreen({ onOpenExtensions, configEntries, onSaveConf
             detail={!notice.restart ? undefined
               : notice.connector === "mcp" ? t("新开聊天后加载。连接器要先登录：打开 Codex 的「设置 → MCP」，找到这个插件的服务后登录。")
               : notice.connector === "hosted" ? t("新开聊天后加载。连接器由 ChatGPT 托管，要给 Codex 登录 ChatGPT 账号才能连接；Skills 不受影响。")
-              : t("新开聊天或重启 Codex++ 后加载已安装插件。")}
+              : t("新开聊天或重启 LinkBridge Connect 后加载已安装插件。")}
             icon={notice.failed ? <X aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
             title={notice.message}
             tone={notice.failed ? "warn" : "ok"}

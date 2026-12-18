@@ -25,7 +25,7 @@ export function sessionProviderLabel(provider: string): string {
     case "openai": return t("OpenAI 会话");
     case "custom": return t("自定义供应商");
     case "codexplus":
-    case "codex_plus_gateway": return t("Codex++ 本地服务");
+    case "codex_plus_gateway": return t("LinkBridge Connect 本地服务");
     default: return provider;
   }
 }

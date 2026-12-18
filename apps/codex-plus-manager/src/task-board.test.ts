@@ -122,14 +122,15 @@ test("详情里的状态改成下拉菜单：触发按钮不占用 data-codex-ta
   assert.match(page, /if \(codexPlusTaskBoardState\.statusMenu \|\| codexPlusTaskBoardState\.projectMenu\) \{\n[^\n]*\n\s*codexPlusTaskCloseMenu\(\);/, "Esc 先收起菜单，不直接关详情");
 });
 
-test("Codex 左侧图标栏的「任务面板」入口：登记进所有写死内置 id 的地方", async () => {
+test("任务面板收进 Codex++，旧图标栏入口只用于识别历史节点", async () => {
   const renderer = await read("../../../assets/inject/renderer-inject.js");
   const manifest = JSON.parse(await read("../../../assets/inject/renderer-inject/manifest.json"));
   assert.ok(manifest.fragments.some((fragment: { name: string }) => fragment.name === "47-task-board-page.js"), "分片登记进清单");
   assert.match(renderer, /codexPlusRailTasksId = "codex-plus-rail-tasks"/);
   assert.match(renderer, /codexPlusTaskBoardTab = "task-board"/);
-  assert.match(renderer, /\{ id: codexPlusRailTasksId, label: "任务面板", iconMarkup: icons\.tasks, withStatus: false, onActivate: openCodexPlusTaskBoardPage \}/);
-  assert.match(renderer, /\[codexPlusRailTasksId, \["tasks"\]\],/, "选中态");
+  assert.match(renderer, /\{ entry: "tasks", label: "任务面板", icon: icons\.tasks, open: \(\) => openCodexPlusTaskBoardPage\(\) \}/);
+  assert.doesNotMatch(renderer, /id: codexPlusRailTasksId, label:/);
+  assert.match(renderer, /\[codexPlusRailNavId, \["home", \.\.\.codexPlusFoldedPages\(\)\.map\(\(page\) => page\.entry\)\]\],/, "打开时亮 Codex++ 入口");
   assert.match(renderer, /if \(tab === codexPlusTaskBoardTab\) return "tasks";/);
   // 旧外壳的一处共享图标栏监听排除内置入口。
   assert.equal(renderer.split("#${codexPlusRailRemoteId}, #${codexPlusRailWeixinId}, #${codexPlusRailTasksId}`)) return;").length - 1, 1);

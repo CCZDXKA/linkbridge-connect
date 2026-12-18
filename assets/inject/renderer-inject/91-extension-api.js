@@ -346,8 +346,6 @@
   /**
    * 注册一个整页视图，并自动配一个图标栏入口。
    *
-   * 内置的三个页面（Codex++ / 拓展 / 推荐内容）都是「rail 入口 + 整页」的形态，
-   * 第三方页面沿用同一种形态，用户才不会在弹窗里找入口。抽成独立函数是因为
    * codexPlus.registerPage 与插件内核的 ctx.registerPage 共用这一套逻辑。
    */
   function codexPlusRegisterExtensionPage(definition, options = {}) {
@@ -571,9 +569,8 @@
       /**
        * 注册一个整页视图。
        *
-       * 同时自动配一个图标栏入口——内置的三个页面（Codex++ / 拓展 / 推荐内容）
-       * 都是「rail 入口 + 整页」的形态，第三方页面沿用同一种形态，用户才不会
-       * 在弹窗里找入口。`options.navLabel` / `options.icon` 控制入口外观。
+       * 与 Codex++ 主页一样自动配一个图标栏入口。
+       * 用 `options.navLabel` / `options.icon` 控制入口外观。
        *
        * render 每次打开都被重新调用，不要缓存 DOM（见本文件顶部的生命周期约定）。
        */

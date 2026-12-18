@@ -127,18 +127,15 @@ fn both_taskbar_apis_preserve_native_icons_and_unrelated_properties() {
             for (key, expected) in [
                 (
                     PKEY_AppUserModel_ID,
-                    "com.bigpizzav3.codexplusplus.codex".to_string(),
+                    "com.linkbridgecloud.connect.codex".to_string(),
                 ),
                 (
                     PKEY_AppUserModel_RelaunchDisplayNameResource,
-                    "Codex++".to_string(),
+                    "LinkBridge Connect".to_string(),
                 ),
                 (
                     PKEY_AppUserModel_RelaunchCommand,
-                    std::env::current_exe()
-                        .unwrap()
-                        .to_string_lossy()
-                        .into_owned(),
+                    format!(r#""{}""#, std::env::current_exe().unwrap().display()),
                 ),
             ] {
                 assert_eq!(read(&store, &key), expected);

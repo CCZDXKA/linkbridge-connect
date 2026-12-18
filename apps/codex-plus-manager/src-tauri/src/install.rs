@@ -19,5 +19,9 @@ mod tests {
             state.management_shortcut.installed
         );
         assert_eq!(state.silent_shortcut.path, state.management_shortcut.path);
+        #[cfg(windows)]
+        if let Some(path) = state.management_shortcut.path {
+            assert!(path.ends_with("LinkBridge Connect.lnk"));
+        }
     }
 }

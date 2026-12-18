@@ -139,7 +139,7 @@ export function CodexModeControls({
       <ConnectionModeSwitch
         actualMode={actualMode}
         aggregateTitle={canSwitch
-          ? t("聚合：Codex 经 Codex++ 本地服务，下面打开的供应商合在一起，模型都列进 Codex 的模型选择器，不用切换；需要 Codex++ 在后台运行")
+          ? t("聚合：Codex 经 LinkBridge Connect 本地服务，下面打开的供应商合在一起，模型都列进 Codex 的模型选择器，不用切换；需要 LinkBridge Connect 在后台运行")
           : t("先在页面底部「更多设置」里打开供应商配置切换")}
         canAggregate={canSwitch}
         connecting={connecting}
@@ -396,7 +396,7 @@ export function CodexProviderList({
             {!enabled && (mode === "aggregate" || !isChatgptAccount) ? <CxBadge>{t("已停用")}</CxBadge> : null}
             {folded ? <CxBadge>{mode === "direct" ? t("仅聚合") : t("仅直连")}</CxBadge> : null}
             {reasons.length > 0 ? (
-              <CxBadge title={reasonHint}>{t("需 Codex++")}</CxBadge>
+              <CxBadge title={reasonHint}>{t("需 LinkBridge Connect")}</CxBadge>
             ) : null}
             {entry ? <OwnerBadge entry={entry} page="codex" /> : null}
             {status && (status.state !== "idle" || hasHealthIssue) ? <CxBadge tone={status.state === "busy" ? "ok" : status.state === "answered" ? "neutral" : "warn"}><MemberStatusLabel status={status} /></CxBadge> : null}
@@ -485,7 +485,7 @@ export function CodexProviderList({
             <>
               <MenuItem onClick={() => { onEditLinked(profile.id); }}>{t("编辑")}</MenuItem>
               {reasonHint ? (
-                <MenuItem onClick={() => void appAlert(reasonHint, { title: t("需 Codex++") })}>{t("为什么需要 Codex++？")}</MenuItem>
+                <MenuItem onClick={() => void appAlert(reasonHint, { title: t("需 LinkBridge Connect") })}>{t("为什么需要 LinkBridge Connect？")}</MenuItem>
               ) : null}
               {poolActions}
               {entry && hasCredentialSettings(entry) ? (

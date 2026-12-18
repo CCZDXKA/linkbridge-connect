@@ -144,15 +144,15 @@ fn macos_launch_agent_plist_escapes_the_executable_path() {
 
 #[test]
 fn watcher_install_plan_opens_the_gui_at_logon() {
-    let plan = build_watcher_install_plan("C:/Tools/codex-plus-plus.exe".into(), 9333);
+    let plan = build_watcher_install_plan("C:/Tools/Connect Renamed.exe".into(), 9333);
 
-    assert_eq!(plan.run_value_name, "CodexPlusPlusWatcher");
+    assert_eq!(plan.run_value_name, "LinkBridgeConnectWatcher");
     assert_eq!(
         plan.run_value,
-        "\"C:/Tools/codex-plus-plus.exe\" --autostart"
+        "\"C:/Tools/Connect Renamed.exe\" --autostart"
     );
-    assert_eq!(plan.shortcut_name, "CodexPlusPlusWatcher.lnk");
-    assert_eq!(plan.shortcut_target, "C:/Tools/codex-plus-plus.exe");
+    assert_eq!(plan.shortcut_name, "LinkBridgeConnectWatcher.lnk");
+    assert_eq!(plan.shortcut_target, "C:/Tools/Connect Renamed.exe");
     assert_eq!(plan.shortcut_arguments, "--autostart");
 }
 
@@ -228,15 +228,28 @@ fn codex_process_filter_recognizes_beta_desktop_without_matching_cli_or_other_ap
 
 #[test]
 fn launcher_process_filter_protects_current_process_ancestry() {
+    let own_path = std::env::current_dir().unwrap().join("Renamed Connect.exe");
+    let own = own_path.to_str().unwrap();
+    let other = std::env::current_dir().unwrap().join("other/Renamed Connect.exe");
     let processes = [
-        (10, 0, "codex-plus-plus.exe"),
-        (20, 10, "codex-plus-plus.exe"),
-        (30, 20, "codex-plus-plus.exe"),
-        (40, 10, "codex-plus-plus.exe"),
+        (10, 0, own),
+        (20, 10, own),
+        (30, 20, own),
+        (40, 10, own),
         (50, 10, "codex-plus-plus-manager.exe"),
+        (60, 10, "codex-plus-plus.exe"),
+        (70, 10, other.to_str().unwrap()),
+        (80, 10, ""),
     ];
-
     assert_eq!(filter_killable_launcher_processes(processes, 30), vec![40]);
+    assert!(filter_killable_launcher_processes(processes, 999).is_empty());
+    assert!(filter_killable_launcher_processes(processes, 80).is_empty());
+}
+
+#[test]
+fn launcher_process_filter_never_matches_bare_codex_plus_plus_names() {
+    let names = [(1, 0, "codex-plus-plus.exe"), (2, 0, "codex-plus-plus.exe")];
+    assert!(filter_killable_launcher_processes(names, 1).is_empty());
 }
 
 #[test]

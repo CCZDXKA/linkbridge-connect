@@ -96,7 +96,6 @@ async fn bridge_routes_cover_all_current_paths() {
             "/llm-proxy",
             json!({"url": "http://example.com", "method": "POST"}),
         ),
-        ("/ads", json!({})),
         ("/script-market/list", json!({})),
         (
             "/script-market/install",
@@ -526,7 +525,6 @@ async fn public_model_catalog_route_drops_sources_and_paths() {
         async fn open_devtools(&self) -> anyhow::Result<Value> { self.0.open_devtools().await }
         async fn open_manager(&self, payload: Value) -> anyhow::Result<Value> { self.0.open_manager(payload).await }
         async fn backend_status(&self) -> anyhow::Result<Value> { self.0.backend_status().await }
-        async fn ads(&self) -> anyhow::Result<Value> { self.0.ads().await }
         async fn codex_model_catalog(&self) -> anyhow::Result<Value> {
             Ok(json!({
                 "status": "ok",
@@ -1178,7 +1176,7 @@ async fn runtime_routes_keep_user_script_inventory_shape() {
 }
 
 #[tokio::test]
-async fn runtime_status_devtools_repair_and_ads_routes_are_dispatched() {
+async fn runtime_status_devtools_repair_routes_are_dispatched() {
     let runtime = Arc::new(FakeRuntime::default());
     let ctx = BridgeContext::new(
         Arc::new(FakeSettings::default()),
@@ -1211,10 +1209,6 @@ async fn runtime_status_devtools_repair_and_ads_routes_are_dispatched() {
     assert_eq!(
         handle_bridge_request(ctx.clone(), "/backend/status", json!({})).await,
         json!({"status": "ok", "message": "后端已连接", "version": codex_plus_core::version::VERSION, "hideOfficialUsageAlert": false, "settingsRevision": ""})
-    );
-    assert_eq!(
-        handle_bridge_request(ctx.clone(), "/ads", json!({})).await,
-        json!({"version": 1, "ads": [{"id": "runtime-ad"}]})
     );
 }
 
@@ -1977,7 +1971,7 @@ async fn launch_lifecycle_uses_hook_supplied_bridge_context_for_injection() {
     }
 }
 
-fn test_context() -> BridgeContext {
+pub(super) fn test_context() -> BridgeContext {
     BridgeContext::new(
         Arc::new(FakeSettings::default()),
         Arc::new(FakeRuntime::default()),
@@ -2182,10 +2176,6 @@ impl BridgeRuntimeService for FakeRuntime {
             "models": ["qwen3-coder"],
             "sources": []
         }))
-    }
-
-    async fn ads(&self) -> anyhow::Result<Value> {
-        Ok(json!({"version": 1, "ads": [{"id": "runtime-ad"}]}))
     }
 }
 

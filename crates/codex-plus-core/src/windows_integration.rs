@@ -346,12 +346,118 @@ fn read_registry_string_values(
     Ok(values)
 }
 
+/// 即使值为空或没有读取权限也视作已占用，避免夺取其他程序的 URI。
+#[cfg(windows)]
+pub(crate) fn protocol_slot_free(scheme: &str) -> bool {
+    protocol_slot_free_with(scheme, |root, path| {
+        let mut key = HKEY::default();
+        let status = unsafe {
+            RegOpenKeyExW(root, PCWSTR(wide_null(path).as_ptr()), 0, KEY_READ, &mut key)
+        };
+        if status.is_ok() {
+            let _guard = RegistryKeyGuard(key);
+            return false;
+        }
+        registry_not_found(status)
+    })
+}
+
+#[cfg(windows)]
+fn registry_not_found(status: windows::Win32::Foundation::WIN32_ERROR) -> bool {
+    use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND};
+    status == ERROR_FILE_NOT_FOUND || status == ERROR_PATH_NOT_FOUND
+}
+
+#[cfg(windows)]
+fn protocol_slot_free_with(scheme: &str, mut absent: impl FnMut(HKEY, &str) -> bool) -> bool {
+    use windows::Win32::System::Registry::HKEY_CLASSES_ROOT;
+    let class = format!(r"Software\Classes\{scheme}");
+    let choice = format!(
+        r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\UserChoice"
+    );
+    absent(HKEY_CURRENT_USER, &class)
+        && absent(HKEY_LOCAL_MACHINE, &class)
+        && absent(HKEY_CLASSES_ROOT, scheme)
+        && absent(HKEY_CURRENT_USER, &choice)
+}
+
+#[cfg(all(windows, test))]
+#[test]
+fn linkbridge_compat_protocol_checks_all_handlers_and_denied_keys() {
+    use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND};
+    use windows::Win32::System::Registry::HKEY_CLASSES_ROOT;
+    assert!(!registry_not_found(ERROR_ACCESS_DENIED));
+    assert!(registry_not_found(ERROR_FILE_NOT_FOUND));
+    let class = r"Software\Classes\codexplusplus";
+    let choice = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\codexplusplus\UserChoice";
+    let keys = [
+        (HKEY_CURRENT_USER, class),
+        (HKEY_LOCAL_MACHINE, class),
+        (HKEY_CLASSES_ROOT, "codexplusplus"),
+        (HKEY_CURRENT_USER, choice),
+    ];
+    for (root, path) in keys {
+        assert!(!protocol_slot_free_with("codexplusplus", |r, p| {
+            r != root || p != path
+        }));
+    }
+    assert!(protocol_slot_free_with("codexplusplus", |_, _| true));
+}
+
+/// 仅将 HKCU 的一个类重命名到同级空槽。若另一应用先注册了目标，Windows 会拒绝覆盖。
+#[cfg(windows)]
+pub(crate) fn rename_user_class(from: &str, to: &str) -> anyhow::Result<()> {
+    use windows::Win32::System::Registry::RegRenameKey;
+    anyhow::ensure!(
+        !from.is_empty() && !to.is_empty() && !from.contains('\\') && !to.contains('\\'),
+        "无效的协议标识"
+    );
+    with_created_current_user_key(r"Software\Classes", |key| {
+        unsafe {
+            RegRenameKey(key, PCWSTR(wide_null(from).as_ptr()), PCWSTR(wide_null(to).as_ptr()))
+        }
+        .ok()
+        .context("更新 LinkBridge Connect 协议登记失败")
+    })
+}
+
+#[cfg(windows)]
+pub(crate) fn user_key_shape(path: &str) -> Option<(u32, u32)> {
+    use windows::Win32::System::Registry::RegQueryInfoKeyW;
+    let mut key = HKEY::default();
+    unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(wide_null(path).as_ptr()),
+            0,
+            KEY_READ,
+            &mut key,
+        )
+    }
+    .ok()
+    .ok()?;
+    let _guard = RegistryKeyGuard(key);
+    let (mut keys, mut values) = (0, 0);
+    unsafe {
+        RegQueryInfoKeyW(
+            key, PWSTR::null(), None, None, Some(&mut keys), None, None, Some(&mut values),
+            None, None, None, None,
+        )
+    }
+    .ok()
+    .ok()?;
+    Some((keys, values))
+}
+
 #[cfg(windows)]
 pub fn delete_current_user_key(subkey: &str) -> anyhow::Result<()> {
-    let subkey = wide_null(subkey);
-    unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, PCWSTR(subkey.as_ptr())) }
+    let status = unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, PCWSTR(wide_null(subkey).as_ptr())) };
+    if registry_not_found(status) {
+        return Ok(());
+    }
+    status
         .ok()
-        .or_else(|_| Ok(()))
+        .with_context(|| format!("删除注册表键 HKCU\\{subkey} 失败"))
 }
 
 #[cfg(windows)]

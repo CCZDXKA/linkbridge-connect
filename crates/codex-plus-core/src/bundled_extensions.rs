@@ -154,6 +154,10 @@ pub const RETIRED_BUNDLED_DIRS: &[&str] = &[USAGE_STATUSLINE_DIR];
 /// 全部官方拓展包：(目录名, 包内文件)。
 pub fn packages() -> Vec<(&'static str, Vec<(&'static str, Vec<u8>)>)> {
     vec![
+        ("linkbridge-connect", vec![
+            ("codexpp.json", include_bytes!("../../../assets/extensions/linkbridge-connect/codexpp.json").to_vec()),
+            ("main.js", include_bytes!("../../../assets/extensions/linkbridge-connect/main.js").to_vec()),
+        ]),
         (AGENT_PET_DIR, agent_pet_files()),
         (TYPING_EFFECTS_DIR, typing_effects_files()),
         (IMAGE_OVERLAY_DIR, image_overlay_files()),

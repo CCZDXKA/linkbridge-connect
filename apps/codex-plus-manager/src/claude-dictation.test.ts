@@ -72,7 +72,7 @@ test("hook 优先从所在 runtime_dir 的上一级读凭据，跟随被覆盖�
     "runtime_dir 必须是状态目录下的一级子目录，hook 才能按上一级找到凭据",
   );
   const first = hook.indexOf("path.join(path.dirname(DIR), RECEIPT_NAME)");
-  const fallback = hook.indexOf("path.join(os.homedir(), '.codex-session-delete', RECEIPT_NAME)");
+  const fallback = hook.indexOf("path.join(os.homedir(), '.linkbridge-connect', RECEIPT_NAME)");
   assert.ok(first >= 0 && fallback > first, "状态目录那份必须排在家目录兜底之前");
 });
 

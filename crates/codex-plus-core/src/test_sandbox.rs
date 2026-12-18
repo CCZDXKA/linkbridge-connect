@@ -1,6 +1,6 @@
 //! 测试进程的家目录沙箱：测试不许碰用户的真实目录。
 //!
-//! 很多代码走默认路径（`~/.claude/settings.json`、`~/.codex`、`~/.codex-session-delete`、
+//! 很多代码走默认路径（`~/.claude/settings.json`、`~/.codex`、`~/.linkbridge-connect`、
 //! `~/.config/Codex++` 等），测试里只要有一处忘了换成临时目录，就会改到用户正在用的配置
 //! （出过事：Claude 的配置被改成测试里的 DeepSeek，正在用 Claude 的会话直接断了）。
 //!

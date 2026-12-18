@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use fs2::FileExt;
 
-pub const LAUNCHER_GUARD_PORT_BASE: u16 = 57320;
-pub const MANAGER_GUARD_PORT_BASE: u16 = 57319;
+pub const LAUNCHER_GUARD_PORT_BASE: u16 = 59420;
+pub const MANAGER_GUARD_PORT_BASE: u16 = 59419;
 
 /// Offset applied to guard port base to avoid conflicts in multi-user
 /// environments (Windows RDP, shared servers, etc.).

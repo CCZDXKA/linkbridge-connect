@@ -140,5 +140,6 @@ pub fn satisfies(version: &str, range: &str) -> anyhow::Result<bool> {
 
 /// 当前 Codex++ 的版本号。
 pub fn codexpp_version() -> &'static str {
-    env!("CARGO_PKG_VERSION")
+    // 拓展引擎沿用上游版本号，独立于 Connect 产品自身的版本。
+    "2.9.13"
 }

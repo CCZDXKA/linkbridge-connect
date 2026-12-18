@@ -1,0 +1,55 @@
+using System;
+using System.Text.RegularExpressions;
+
+namespace LinkBridgeConnect
+{
+    internal static class QuickImport
+    {
+        private const string Prefix = "linkbridgeconnect://import/v1/";
+        private const string ClipPrefix = "LBCQ1.";
+        private const int ShareLength = 86;
+        private const string Retry = "链接和剪贴板内容不匹配。请回网页再点「一键导入」，打开Connect前不要复制其他内容。";
+
+        private static byte[] ParseShare(string value)
+        {
+            if (!Regex.IsMatch(value, @"\A[a-zA-Z0-9_-]{85}[AQgw]\z"))
+                throw new InvalidOperationException(Retry);
+            return Convert.FromBase64String(value.Replace('-', '+').Replace('_', '/') + "==");
+        }
+
+        // Neither channel alone carries a usable credential or file unlock code.
+        // Do not access the clipboard for a malformed or unrelated protocol launch.
+        internal static bool Accepts(string uri)
+        {
+            return uri != null && uri.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) &&
+                uri.Length == Prefix.Length + ShareLength &&
+                Regex.IsMatch(uri.Substring(Prefix.Length), @"\A[a-zA-Z0-9_-]{85}[AQgw]\z");
+        }
+
+        internal static Package Read(string uri, Func<string> readClipboard)
+        {
+            if (!Accepts(uri))
+                throw new InvalidOperationException("无法识别此链接。请回到 LinkBridge Cloud 网页重新导入。");
+            byte[] share = ParseShare(uri.Substring(Prefix.Length));
+            byte[] mask = null;
+            try
+            {
+                string text = readClipboard();
+                int pos = ClipPrefix.Length + ShareLength;
+                if (text == null || text.Length > Package.MaxFileBytes + pos + 1 || text.Length <= pos + 1 ||
+                    !text.StartsWith(ClipPrefix, StringComparison.Ordinal) || text[pos] != '.')
+                    throw new InvalidOperationException(Retry);
+                mask = ParseShare(text.Substring(ClipPrefix.Length, ShareLength));
+                for (int i = 0; i < share.Length; ++i) share[i] ^= mask[i];
+                string code = "LBC1-" + Convert.ToBase64String(share).TrimEnd('=').Replace('+','-').Replace('/','_');
+                try { return Package.Decode(text.Substring(pos + 1), code, DateTime.UtcNow); }
+                catch (InvalidOperationException) { throw new InvalidOperationException(Retry); }
+            }
+            finally
+            {
+                Array.Clear(share, 0, share.Length);
+                if (mask != null) Array.Clear(mask, 0, mask.Length);
+            }
+        }
+    }
+}

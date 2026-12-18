@@ -2593,7 +2593,7 @@ function RelayProfileEditor({
                   </div>
                 ) : (
                   <p className="pf-hint">
-                    {t("仅在当前供应商启用时生效；精确匹配模型名并使用目标供应商的 URL 与 Key。目标必须是 Responses API，且需要从 Codex++ 启动。")}
+                    {t("仅在当前供应商启用时生效；精确匹配模型名并使用目标供应商的 URL 与 Key。目标必须是 Responses API，且需要从 LinkBridge Connect 启动。")}
                   </p>
                 )}
               </section>
@@ -2863,10 +2863,10 @@ function RelayProfileEditor({
             {profile.protocol !== "responses" ? (
               <p className="pf-hint">
                 {profile.protocol === "anthropicMessages"
-                  ? t("此上游说 Anthropic Messages（/v1/messages）：本地 127.0.0.1:57321 会把请求转成 Anthropic 协议发出，再转回 Responses，需要从 Codex++ 启动 Codex。")
+                  ? t("此上游说 Anthropic Messages（/v1/messages）：本地 127.0.0.1:57321 会把请求转成 Anthropic 协议发出，再转回 Responses，需要从 LinkBridge Connect 启动 Codex。")
                   : profile.protocol === "gemini"
-                    ? t("此上游说 Google Gemini（/v1beta/models/...:streamGenerateContent）：本地 127.0.0.1:57321 会把请求转成 Gemini 原生协议发出，再转回 Responses，需要从 Codex++ 启动 Codex。")
-                    : t("此上游会通过本地 127.0.0.1:57321 转成 Responses API，需要从 Codex++ 启动 Codex。")}
+                    ? t("此上游说 Google Gemini（/v1beta/models/...:streamGenerateContent）：本地 127.0.0.1:57321 会把请求转成 Gemini 原生协议发出，再转回 Responses，需要从 LinkBridge Connect 启动 Codex。")
+                    : t("此上游会通过本地 127.0.0.1:57321 转成 Responses API，需要从 LinkBridge Connect 启动 Codex。")}
               </p>
             ) : null}
           </section>
@@ -4196,7 +4196,7 @@ export function DirectProxyField({ proxy }: { proxy: { value: string; error: str
       ) : null}
       <p className="pf-hint">
         {mode === "direct"
-          ? t("不走系统代理和代理环境变量，直接连这个供应商；请求经本地服务转发，需要从 Codex++ 启动 Codex。随「保存供应商」一起保存。")
+          ? t("不走系统代理和代理环境变量，直接连这个供应商；请求经本地服务转发，需要从 LinkBridge Connect 启动 Codex。随「保存供应商」一起保存。")
           : mode === "custom"
             ? t("只影响当前供应商的模型拉取、测试和请求；请求经本地服务转发。随「保存供应商」一起保存。")
             : t("跟随系统代理（以及代理环境变量）；没有设置系统代理时就是直连。")}

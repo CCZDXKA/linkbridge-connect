@@ -375,7 +375,7 @@ export function McpPage({ imageSettingsRequested, onImageRequestHandled, entries
           action: "save", bodies: { ...JSON.parse(imageBodiesKey), [agent]: body }, agentModels: { [agent]: "" },
         }));
       }
-      if (saved && !on) await notify(t("生图工具"), image?.gatewayReady ? tf("已接入 {0}，新开会话后可用。", [agentLabel(agent)]) : t("已接入。生图要经过 Codex++ 本地服务：请在「Agent 接入」里为任一 Agent 打开本地服务模式。"), "ok");
+      if (saved && !on) await notify(t("生图工具"), image?.gatewayReady ? tf("已接入 {0}，新开会话后可用。", [agentLabel(agent)]) : t("已接入。生图要经过 LinkBridge Connect 本地服务：请在「Agent 接入」里为任一 Agent 打开本地服务模式。"), "ok");
       return saved;
     });
   };
@@ -401,7 +401,7 @@ export function McpPage({ imageSettingsRequested, onImageRequestHandled, entries
     return <CxRow
       icon={<CxStatusIcon tone={nativeOn || on.length ? "ok" : "off"}><ImageIcon size={16} /></CxStatusIcon>}
       title={t("生图工具")}
-      badges={<>{!status.gatewayReady ? <CxBadge tone="warn" title={t("生图要经过 Codex++ 本地服务：请在「Agent 接入」里为任一 Agent 打开本地服务模式")}>{t("本地服务未开启")}</CxBadge> : null}{stale.length ? <CxBadge tone="warn" title={t("Codex++ 的位置变了，这些 Agent 里的启动路径需要更新")}>{t("需更新")}</CxBadge> : null}</>}
+      badges={<>{!status.gatewayReady ? <CxBadge tone="warn" title={t("生图要经过 LinkBridge Connect 本地服务：请在「Agent 接入」里为任一 Agent 打开本地服务模式")}>{t("本地服务未开启")}</CxBadge> : null}{stale.length ? <CxBadge tone="warn" title={t("Codex++ 的位置变了，这些 Agent 里的启动路径需要更新")}>{t("需更新")}</CxBadge> : null}</>}
       detail={[t("Codex 使用原生生图，其他 Agent 通过 MCP 调用"), models, ...(status.config?.defaultSize ? [tf("默认尺寸 {0}", [status.config.defaultSize])] : []), ...(status.config?.defaultAspectRatio ? [tf("比例 {0}", [status.config.defaultAspectRatio])] : []), tf("图片默认保存到 {0}", [status.outputDir])].join(" · ")}
       onClick={busy ? undefined : () => setImageOpen(true)}
     >

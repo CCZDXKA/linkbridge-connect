@@ -428,7 +428,7 @@ fn desktop_local_path(env: &AgentEnv) -> PathBuf {
     // 仅用于展示；本地服务通过进程环境接入网关，不写 Claude 的部署配置。
     env.var(crate::paths::STATE_DIR_ENV)
         .map(PathBuf::from)
-        .unwrap_or_else(|| env.home_path(".codex-session-delete"))
+        .unwrap_or_else(|| env.home_path(".linkbridge-connect"))
         .join("claude-local")
         .join("conversations.json")
 }
@@ -1903,7 +1903,7 @@ mod tests {
         assert_eq!(
             desktop_local_path(&env),
             temp.path()
-                .join(".codex-session-delete/claude-local/conversations.json")
+                .join(".linkbridge-connect/claude-local/conversations.json")
         );
         let state = temp.path().join("local instance state");
         let env = env.with_var(crate::paths::STATE_DIR_ENV, state.to_str().unwrap());

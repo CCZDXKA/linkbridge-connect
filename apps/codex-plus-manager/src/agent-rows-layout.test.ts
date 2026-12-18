@@ -87,7 +87,7 @@ test("已接入行显示状态，点击主体展开，点击开关先预览，�
     currentTarget: { contains: () => true }, target: { closest: () => null },
   });
   const toggle = one(row, "Switch");
-  assert.equal(toggle.label, "codex 接入 Codex++");
+  assert.equal(toggle.label, "codex 接入 LinkBridge Connect");
   toggle.onToggle();
   assert.deepEqual(calls, [["expand"]]);
   one(render(), "AgentDisconnectDialog").onApply("preview");
@@ -101,7 +101,7 @@ test("默认模型标签在选择按钮内，唯一的还原入口先打开预�
   assert.equal(trigger["aria-haspopup"], "listbox");
   assert.ok(elements(trigger.children).some(({ props }) => props.children === "默认模型"));
   const action = one(one(picker, components.ModelList).head, "button");
-  assert.ok(action.children.includes("用默认（不经 Codex++）"));
+  assert.ok(action.children.includes("用默认（不经 LinkBridge Connect）"));
   action.onClick();
   assert.equal(one(render(), "AgentDisconnectDialog").agent.agent, "claude");
   assert.deepEqual(calls, []);

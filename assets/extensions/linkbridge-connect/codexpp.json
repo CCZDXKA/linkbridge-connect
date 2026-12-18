@@ -1,0 +1,12 @@
+{
+  "id": "linkbridge-connect",
+  "name": "LinkBridge 工具",
+  "version": "2.1.1",
+  "description": "用 /lb 打开工具菜单并插入测试句，使用 /lbread 开启大字阅读或 /lbexport 导出本机会话。",
+  "engines": {
+    "codexpp": 1
+  },
+  "renderer": [
+    "main.js"
+  ]
+}

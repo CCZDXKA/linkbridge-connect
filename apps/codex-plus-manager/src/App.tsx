@@ -2,8 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { open, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { Languages, Moon, Rocket, Sun, AppWindow } from "lucide-react";
-import { loadCachedAds, saveCachedAds } from "./ads-cache";
-import { setSponsorAds } from "./sponsor-store";
+import { LinkBridgeHome } from "./LinkBridgeHome";
 import { keepUserScriptRuntime, managerExtensionPages, managerPageOverrideConflicts, managerPageOverrides, type ManagerExtensionPage } from "./extension-manager-pages";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
 import { Badge as UiBadge } from "@/components/ui/badge";
@@ -30,14 +29,14 @@ import { isRouteAlias, resolveRouteAlias } from "./route-aliases";
 import { CodexLaunchButton, type CodexLaunchState } from "./CodexLaunchButton";
 import { OnboardingSetup } from "./OnboardingSetup";
 import { hasCodexEnhancements } from "./onboarding-setup-model";
-import { markSetupSeen, resolveSetupAutoOpen, saveSetupState, setupAutoOpenPossible, setupCardNeeded } from "./onboarding-setup-store";
+import { saveSetupState } from "./onboarding-setup-store";
 import { AgentConfigDialog, OpenAgentConfig, type ConfigTarget } from "./AgentConfigEditor";
 import { AgentDisconnectDialog } from "./AgentDisconnectDialog";
 import { TOUR_STORAGE_KEY, TOUR_VERSION } from "./onboarding-model";
 import "./ToolPages.css";
 import { BACKEND_SETTINGS_CHANGED_EVENT } from "./settings-events";
 import type { ExtensionHost } from "./extension-host-model";
-import { UPDATE_CHECK_INTERVAL_MS, UpdateNotifications, updatePreferencesFrom } from "./update-notification";
+import { UpdateNotifications, updatePreferencesFrom } from "./update-notification";
 import { McpPage } from "./ManagementPages";
 import { ProjectSessionPage } from "./ProjectSessionPage";
 import { sameLocalSessionFilter, type ListSourceGroupSessionsRequest, type LocalSessionFilter, type SessionSourceRule } from "./management-model";
@@ -74,7 +73,6 @@ import {
 } from "./multi-launch-model";
 import type {
   Actions,
-  AdsResult,
   AutoSaveOutcome,
   AutoTakeoverResult,
   BackendSettings,
@@ -538,16 +536,12 @@ export function App() {
   const [builtinPagesShown, setBuiltinPagesShown] = useState<Set<string>>(() => new Set());
   const [tourOpen, setTourOpen] = useState(false);
   // 启动引导：setupOpen 表示还没做完也没关掉（侧栏有进度卡），wizardOpen 表示两步向导正开着。
-  const [setupOpen, setSetupOpen] = useState(setupCardNeeded);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
   // 从设置里「重新打开引导」时换一个 key，让向导从第一步重新开始。
   const [setupRun, setSetupRun] = useState(0);
   // 侧栏底部给进度卡留的位置（设置模式的侧栏没有）。
   const [setupSlot, setSetupSlot] = useState<HTMLDivElement | null>(null);
-  // 向导只在它从没出现过时自动打开，而且等设置文件读回来再决定（#2902 / #2936）：页面本地存储会丢，
-  // 设置文件里可能记着它出现过。判定期间进度卡也先不出，免得它先闪一下再被向导盖住。
-  // 由启动流程在设置读回来后判定一次（见下方启动 effect）。
-  const [setupChecking, setSetupChecking] = useState(setupAutoOpenPossible);
   const closeSetup = (completed: boolean) => {
     saveSetupState(completed ? "completed" : "dismissed");
     setSetupOpen(false);
@@ -606,7 +600,6 @@ export function App() {
     percent: 0,
     message: t("尚未运行安装包更新。"),
   });
-  const [ads, setAds] = useState<AdsResult | null>(() => loadCachedAds());
   const [scriptMarket, setScriptMarket] = useState<ScriptMarketResult | null>(null);
   const marketRequest = useRef<Promise<ScriptMarketResult | null> | null>(null);
   const inventorySequence = useRef(0);
@@ -1559,9 +1552,9 @@ export function App() {
   };
 
   // 首页和设置页都显示接管状态：开着时轮询，接管、跳过、出错都能马上看到（原先只在进页面时读一次）。
-  // 首页的「Codex++ 没开机自启」提示要用到 watcher，进首页时顺带读一次。
+  // 启动台的自动接管提示要用到 watcher，进入时顺带读一次。
   const autoTakeoverOn = Boolean(settings?.settings.codexAppAutoTakeover);
-  const autoTakeoverVisible = route === "home" || route === "agentSettings";
+  const autoTakeoverVisible = route === "launchpad" || route === "agentSettings";
   const autoTakeoverPolling = autoTakeoverVisible && autoTakeoverOn;
   // 关掉开关或离开页面后，还在路上的那一轮结果不再写回（关开关时状态已清空）。
   const autoTakeoverPollingRef = useRef(autoTakeoverPolling);
@@ -1572,7 +1565,7 @@ export function App() {
     if (autoTakeoverPollingRef.current) setAutoTakeoverState((previous) => keepIfSame(previous, result));
   }, 3000, { enabled: autoTakeoverPolling });
   useEffect(() => {
-    if (route !== "home" || !autoTakeoverOn) return;
+    if (route !== "launchpad" || !autoTakeoverOn) return;
     let cancelled = false;
     void invoke<WatcherResult>("load_watcher_state").then((result) => { if (!cancelled) setWatcher(result); }).catch(() => {});
     return () => { cancelled = true; };
@@ -1646,9 +1639,7 @@ export function App() {
       case "claudeExtensions":
         loads.push(refreshScriptMarket(true), refreshUserScriptInventory());
         break;
-      case "home":
-        loads.push(refreshAds(true));
-        break;
+      case "launchpad":
       case "agentSettings":
         loads.push(refreshOverview(true), refreshWatcher(true), refreshAutoTakeover(true));
         break;
@@ -1927,7 +1918,7 @@ export function App() {
     const result = await run(() => call<WatcherResult>("set_watcher_enabled", { enabled }));
     if (result) {
       setWatcher(result);
-      showNotice(t("开机打开 Codex++"), result.message, result.status);
+      showNotice(t("开机打开 LinkBridge Connect"), result.message, result.status);
     }
   };
 
@@ -1951,7 +1942,7 @@ export function App() {
     const result = await run(() => call<WatcherResult>("set_watcher_start_codex_on_open", { enabled }));
     if (result) {
       setWatcher(result);
-      showNotice(t("打开 Codex++ 时自动启动 Codex"), result.message, result.status);
+      showNotice(t("打开 LinkBridge Connect 时自动启动 Codex"), result.message, result.status);
     }
   };
 
@@ -2306,7 +2297,7 @@ export function App() {
   const exportSettings = async () => {
     try {
       const selected = await saveDialog({
-        title: t("导出 Codex++ 配置"),
+        title: t("导出 LinkBridge Connect 配置"),
         defaultPath: "codex-plus-plus-settings.json",
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
@@ -2315,16 +2306,16 @@ export function App() {
         path: selected,
         settings: normalizeSettings(settingsForm),
       }));
-      if (result) showNotice(t("导出 Codex++ 配置"), result.message, result.status);
+      if (result) showNotice(t("导出 LinkBridge Connect 配置"), result.message, result.status);
     } catch (error) {
-      showNotice(t("导出 Codex++ 配置"), stringifyError(error), "failed");
+      showNotice(t("导出 LinkBridge Connect 配置"), stringifyError(error), "failed");
     }
   };
 
   const importSettings = async () => {
     try {
       const selected = await open({
-        title: t("导入 Codex++ 配置"),
+        title: t("导入 LinkBridge Connect 配置"),
         multiple: false,
         directory: false,
         filters: [{ name: "JSON", extensions: ["json"] }],
@@ -2332,14 +2323,14 @@ export function App() {
       if (typeof selected !== "string" || !selected.trim()) return;
       const result = await run(() => call<SettingsResult>("preview_import_settings", { path: selected }));
       if (!result || !isSuccessStatus(result.status)) {
-        if (result) showNotice(t("导入 Codex++ 配置"), result.message, result.status);
+        if (result) showNotice(t("导入 LinkBridge Connect 配置"), result.message, result.status);
         return;
       }
       setSettings(settings ?? result);
       setSettingsForm({ ...normalizeSettings(result.settings), importPreviewRevision: result.settings.revision });
-      showNotice(t("导入 Codex++ 配置"), result.message, "ok");
+      showNotice(t("导入 LinkBridge Connect 配置"), result.message, "ok");
     } catch (error) {
-      showNotice(t("导入 Codex++ 配置"), stringifyError(error), "failed");
+      showNotice(t("导入 LinkBridge Connect 配置"), stringifyError(error), "failed");
     }
   };
 
@@ -2372,18 +2363,6 @@ export function App() {
         setSettingsForm(normalizeSettings(result.settings));
       }
       showNotice(t("配置文件路径"), result.message, result.status);
-    }
-  };
-
-  const refreshAds = async (silent = false) => {
-    const result = await run(() => call<AdsResult>("load_ads"));
-    if (result) {
-      if (isSuccessStatus(result.status)) {
-        setAds(result);
-        setSponsorAds(result);
-        saveCachedAds(result);
-      }
-      if (!silent) showResultNotice(t("推荐内容"), result, { silentSuccess: true });
     }
   };
 
@@ -2943,25 +2922,9 @@ export function App() {
   };
 
   useEffect(() => {
-    // 工具栏只依赖本地配置，不能排在广告等网络请求之后。
-    // 切换语言会重载窗口，串行等待会让三个 Agent 图标长时间消失。
+    // 首页只显示一键导入。原版设置向导保留在设置中，按需打开。
     void refreshTools(true);
-    // 本地加载互不依赖，一起发出；设置最先发，要不要自动打开启动引导等它读回来再决定。
     const settingsLoad = refreshSettings(true);
-    if (setupChecking) {
-      // 本地存储说向导没出现过，不等于真没出现过：设置文件里可能留着记号（#2936）。
-      void resolveSetupAutoOpen(async () => (await settingsLoad)?.managerAgentFocus).then((autoOpen) => {
-        if (autoOpen) {
-          // 第一次启动：打开向导，同时记下它出现过，之后只留侧栏的进度卡。
-          markSetupSeen();
-          setSetupOpen(true);
-          setWizardOpen(true);
-        }
-        setSetupChecking(false);
-      });
-    }
-    // 启动落在首页，首页就是赞助商推荐，所以启动就拉一次；它是网络请求，不挡后面的本地加载。
-    void refreshAds(true);
     const localLoads = Promise.all([
       settingsLoad,
       refreshOverview(true),
@@ -2978,9 +2941,6 @@ export function App() {
       if (!handledNavigation && startup?.showUpdate) {
         setSettingsFocus("app-settings-update");
         setRoute("settings");
-        void checkUpdate(false);
-      } else {
-        void checkUpdate(true);
       }
       await localLoads;
       // 登录启动或为快捷面板请求在后台重建时窗口是隐藏的：启动流程走完后按轻量模式释放（#2677）。
@@ -2988,12 +2948,6 @@ export function App() {
     })();
     // 只在挂载时跑一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    // 长期开着管理器也能发现更新；后台检查失败不打扰当前操作。
-    const timer = window.setInterval(() => void checkUpdate(true), UPDATE_CHECK_INTERVAL_MS);
-    return () => window.clearInterval(timer);
   }, []);
 
   // 主题卡片的「更多操作」是原生 details 弹层：原生不会因为点了别处就收起，
@@ -3106,7 +3060,7 @@ export function App() {
       void invoke("update_tray_labels", {
         showLabel: "Show window",
         quitLabel: "Quit",
-        windowTitle: "Codex++",
+        windowTitle: "LinkBridge Connect",
       });
     }
   }, []);
@@ -3383,7 +3337,6 @@ export function App() {
       importMagpieProviders,
       refreshLiveContextEntries,
       syncLiveContextEntries,
-      refreshAds,
       refreshScriptMarket,
       refreshUserScriptInventory,
       reloadUserScripts: async () => { await reloadUserScripts(); },
@@ -3488,7 +3441,7 @@ export function App() {
     if (!settingsModeRoutes.has(route)) lastMainRoute.current = route;
   }, [route]);
   const activeExtensionPage = route === "extension" ? extensionPages.find((page) => page.key === extensionPageKey) ?? null : null;
-  const overridingPage = route !== "extension" && !builtinPagesShown.has(route) ? pageOverrides[route] ?? null : null;
+  const overridingPage = route !== "home" && route !== "extension" && !builtinPagesShown.has(route) ? pageOverrides[route] ?? null : null;
   const shownExtensionPage = activeExtensionPage ?? overridingPage;
   const renderExtensionPage = (page: ManagerExtensionPage) => {
     const script = settings?.user_scripts?.scripts?.find((item) => item.key === page.key);
@@ -3519,7 +3472,7 @@ export function App() {
   ) : route === "extension" ? (
     <div className="empty">{t("这个拓展页面已经停用或不存在。")}</div>
   ) : null;
-  const restorableOverride = route !== "extension" && builtinPagesShown.has(route) ? pageOverrides[route] ?? null : null;
+  const restorableOverride = route !== "home" && route !== "extension" && builtinPagesShown.has(route) ? pageOverrides[route] ?? null : null;
   const isGlobalPage = globalNavigationRoutes.includes(route);
   const isManagementScreen = route === "relay" || route === "multiLaunch" || route === "sessions" || route === "context" || route === "skills" || route === "prompts";
   const codexAppRunning = overview?.runtime_health?.codex_app?.status === "running";
@@ -3858,7 +3811,7 @@ export function App() {
       : !claudeRunStatus.supported
         ? t("未检测到支持的 Claude Desktop")
         : claudeRunStatus.claudeRunning && !claudeAttached
-          ? t("Claude 正在运行，请先完全退出，再从 Codex++ 启动")
+          ? t("Claude 正在运行，请先完全退出，再从 LinkBridge Connect 启动")
           : claudeRunStatus.config?.enabled && !claudeRunStatus.nodeAvailable
             ? t("缺少 Node.js，无法启动本地服务")
             : null,
@@ -3928,7 +3881,8 @@ export function App() {
   };
   const pushCommand = (command: PaletteCommand | null) => { if (command) paletteCommands.push(command); };
   // 分组按顺序出标题：「全局管理」几项连在一起（首页、总览打头），「本地服务」排在它后面，和侧栏顺序一致。
-  pushCommand(routeCommand("home", t("全局管理"), () => void navigate("home"), "home ads 推荐 赞助"));
+  pushCommand(routeCommand("home", t("全局管理"), () => void navigate("home"), "home import key 一键导入 密钥"));
+  pushCommand(routeCommand("launchpad", t("全局管理"), () => void navigate("launchpad"), "launchpad overview 启动台"));
   pushCommand(routeCommand("hub", t("全局管理"), () => void navigate("hub"), "hub overview topology 总览 拓扑 网关 本地服务"));
   managementNavigationRoutes.forEach((routeId) => pushCommand(routeCommand(routeId, t("全局管理"), () => void navigate(routeId))));
   pushCommand(routeCommand("requestLog", t("全局管理"), () => void navigate("requestLog"), "usage requests"));
@@ -3993,7 +3947,7 @@ export function App() {
             : routeTitle(navAliasRoute[route] ?? route);
 
   // 启动引导：两步向导挂在这里（切到设置模式也不卸载），进度卡投到侧栏底部（参照 Cursor 的 Getting Started 卡片）。
-  const onboardingSetup = setupOpen && !setupChecking ? (
+  const onboardingSetup = setupOpen ? (
           <OnboardingSetup
             key={setupRun}
             open={wizardOpen}
@@ -4025,7 +3979,7 @@ export function App() {
         activeTool={activeTool}
         route={route}
         theme={theme}
-        version={overview?.current_version ?? update?.currentVersion ?? ""}
+        version={overview?.current_version ?? "2.1.1"}
         onOpenAgent={(toolId, destination) => void switchTool(toolId, destination ?? agentEntryRoute(toolId))}
         onNavigate={(next) => void navigate(next)}
         extensionPages={extensionPages}
@@ -4337,8 +4291,14 @@ export function App() {
             />
           ) : null}
           {route === "home" ? (
+            <LinkBridgeHome
+              codexLaunch={codexLaunch}
+              onOpenUrl={openExternalUrl}
+              onOpenExtensions={() => void switchTool("codex", "userScripts")}
+            />
+          ) : null}
+          {route === "launchpad" ? (
             <HomeScreen
-              ads={ads}
               actions={actions}
               tools={visibleToolEntries}
               codexRunning={codexAppRunning}
@@ -4459,16 +4419,7 @@ export function App() {
                 />
                 <AboutScreen
                   sections={settingsSections}
-                  form={settingsForm}
-                  onFormChange={setSettingsForm}
                   overview={overview}
-                  update={update}
-                  updateSettingsPending={
-                    (settingsForm.updateChannel || "stable") !== (settings?.settings.updateChannel || "stable") ||
-                    (settingsForm.updateDownloadMirror ?? "") !== (settings?.settings.updateDownloadMirror ?? "")
-                  }
-                  updateDownload={updateDownload}
-                  updateInstallProgress={updateInstallProgress}
                   logs={logs}
                   diagnostics={diagnostics}
                   actions={actions}

@@ -1,7 +1,6 @@
 #![recursion_limit = "256"]
 
 
-pub mod ads;
 pub mod aggregate_catalog;
 pub mod agent_cache;
 pub mod agent_mcp;

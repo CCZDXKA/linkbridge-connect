@@ -152,7 +152,7 @@ test("直连行显示具体依赖，菜单可读完整原因，两类代理标�
   const { row } = list(ui, { ...saved, linkedCodexRelay: "direct-id" }, "direct");
   assert.match(row.props.detail, /协议转换 · 大图压缩/);
   assert.doesNotMatch(text(row), /Files API|复制导入链接/);
-  action(row, "为什么需要 Codex++？").onClick();
+  action(row, "为什么需要 LinkBridge Connect？").onClick();
   assert.match(ui.mount(ui.AppDialogHost)().props.request.message, /协议转换 · 大图压缩/);
   const direct = ui.mount(ui.DirectProxyField, { proxy: { value: "", error: null, onChange() {} } })();
   assert.match(text(direct), /仅直连/);
