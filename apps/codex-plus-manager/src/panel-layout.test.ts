@@ -130,6 +130,14 @@ it("starts at the window top under the transparent titlebar when the native pane
     assert.equal(h.overlay.dataset.codexPlusSidebar, "floating", "sidebar collapsed: left column floats like the native peek");
     assert.equal(h.overlay.style.values.get("--codex-plus-native-sidebar-width"), undefined);
     assert.equal(h.overlay.style.values.get("--codex-plus-native-peek-width"), `${258 / zoom - 4}px`);
+    // 原生图标栏仍可悬浮。Connect 自己的目录在收起侧栏、切页和缩放后都常驻。
+    for (const entry of ["home", "provider", "extensions", "tasks", "remote", "weixin"]) {
+      h.overlay.dataset.codexPlusRoute = entry;
+      h.position(h.overlay);
+      assert.equal(h.overlay.dataset.codexPlusSidebar, "detached", entry);
+      assert.equal(h.overlay.style.values.get("--codex-plus-native-peek-width"), undefined);
+    }
+    delete h.overlay.dataset.codexPlusRoute;
     (h.nodes["[data-app-shell-surface-backing]"] as unknown as { background: string }).background = "rgba(0, 0, 0, 0)";
     h.position(h.overlay);
     assert.equal(h.overlay.dataset.codexPlusSurface, undefined, "a skin-cleared panel never makes the page see-through");

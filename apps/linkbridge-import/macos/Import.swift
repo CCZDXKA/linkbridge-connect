@@ -55,6 +55,11 @@ func checkKey(_ key: String) throws {
                 Issue("请粘贴在 LinkBridge Cloud 创建的完整 API 密钥。"))
 }
 
+func isClaudeModel(_ id: String) -> Bool {
+    id.range(of: #"\A(?:anthropic/)?claude-(?:sonnet|opus|haiku|fable)-[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z"#,
+             options: .regularExpression) != nil
+}
+
 struct ModelRow: Codable, Equatable {
     let model: String
     var contextWindow: Int?
@@ -72,13 +77,18 @@ struct Profile: Codable, Equatable {
     let name, key, model, transport: String
     let models: [ModelRow]
 
-    func validate() throws {
+    func validate(claude: Bool = false) throws {
         try checkKey(key)
         try require(!name.isEmpty && name.count <= 100 && !name.contains(key), Issue("请填写 1 到 100 字的连接名称，不要使用密钥作为名称。"))
         try require(transport == "http" || transport == "websocket")
         try require((1...64).contains(models.count) && models.contains { $0.model == model }
                     && Set(models.map(\.model)).count == models.count, .selection)
-        for row in models { try row.validate() }
+        if claude {
+            try require(transport == "http" && models.allSatisfy { isClaudeModel($0.model) && !$0.model.contains(key)
+                && $0.contextWindow == nil && $0.reasoningLevels.isEmpty && $0.defaultReasoningLevel.isEmpty })
+        } else {
+            for row in models { try row.validate() }
+        }
     }
 }
 
@@ -88,6 +98,38 @@ struct Package: Decodable {
     let endpoint, apiKey, model, transport: String
     let apiEndpoint, providerName: String?
     let models: [ModelRow]
+    var claude: Bool { version == 2 }
+
+    private enum Field: String, CodingKey {
+        case version, target, createdAt, endpoint, apiKey, model, transport, apiEndpoint, providerName, models
+    }
+    private struct DesktopModel: Decodable {
+        let model: String
+        let contextWindow: Int?
+        let reasoningLevels: [String]?
+        let defaultReasoningLevel: String?
+    }
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: Field.self)
+        version = try fields.decode(Int.self, forKey: .version)
+        createdAt = try fields.decode(Int64.self, forKey: .createdAt)
+        endpoint = try fields.decode(String.self, forKey: .endpoint)
+        apiKey = try fields.decode(String.self, forKey: .apiKey)
+        model = try fields.decode(String.self, forKey: .model)
+        transport = try fields.decode(String.self, forKey: .transport)
+        apiEndpoint = try fields.decodeIfPresent(String.self, forKey: .apiEndpoint)
+        providerName = try fields.decodeIfPresent(String.self, forKey: .providerName)
+        let target = try fields.decodeIfPresent(String.self, forKey: .target)
+        if version == 2 {
+            try require(target == "claude-desktop" && transport == "http" && apiEndpoint == apiOrigin && providerName == "LinkBridge Cloud")
+            let rows = try fields.decode([DesktopModel].self, forKey: .models)
+            try require(rows.allSatisfy { $0.contextWindow == nil && $0.reasoningLevels == nil && $0.defaultReasoningLevel == nil })
+            models = rows.map { ModelRow(model: $0.model, contextWindow: nil, reasoningLevels: [], defaultReasoningLevel: "") }
+        } else {
+            try require(version == 1 && target == nil)
+            models = try fields.decode([ModelRow].self, forKey: .models)
+        }
+    }
 
     var profile: Profile {
         Profile(name: "LinkBridge · " + String(apiKey.suffix(4)), key: apiKey, model: model,
@@ -155,12 +197,12 @@ struct Package: Decodable {
             }
         }
         guard status == kCCSuccess, let result = try? JSONDecoder().decode(Package.self, from: plain.prefix(size)) else { throw Issue.invalid }
-        try require(result.version == 1 && result.endpoint == origin && result.createdAt > 0)
+        try require(result.endpoint == origin && result.createdAt > 0)
         // 兼容旧版 LBC1，始终使用内置请求地址。
         try require(result.apiEndpoint == nil || result.apiEndpoint == apiOrigin)
         try require(result.providerName == nil || result.providerName == "LinkBridge Cloud")
         try result.checkTime()
-        try result.profile.validate()
+        try result.profile.validate(claude: result.claude)
         return result
     }
 }
@@ -173,6 +215,26 @@ struct Choice {
 }
 
 enum Catalog {
+    static func desktop(_ data: Data, key: String, prior: Profile?) throws -> [Choice] {
+        try checkKey(key)
+        if let prior = prior { try prior.validate(claude: true); try require(prior.key == key) }
+        let issue = Issue("未找到所选 Claude 桌面模型。请检查密钥分组和模型权限。使用别名时可在工作台选择 CC Switch。")
+        guard data.count <= maxCatalog, let json = try JSONSerialization.jsonObject(with: data) as? Row,
+              let entries = json["data"] as? [Any], entries.count <= 1024 else { throw issue }
+        var names = Set<String>()
+        var choices = [Choice]()
+        for item in entries {
+            guard let name = (item as? Row)?["id"] as? String,
+                  isClaudeModel(name), !name.contains(key), names.insert(name).inserted else { continue }
+            let selected = prior?.models.contains { $0.model == name } ?? (choices.count < 64)
+            let row = ModelRow(model: name, contextWindow: nil, reasoningLevels: [], defaultReasoningLevel: "")
+            choices.append(Choice(model: row, entry: [:], selected: selected))
+        }
+        try require(!choices.isEmpty, issue)
+        if let prior = prior { try require(choices.filter(\.selected).count == prior.models.count, issue) }
+        return choices
+    }
+
     static func parse(_ data: Data, key: String, prior: Profile?) throws -> [Choice] {
         try checkKey(key)
         if let prior = prior { try prior.validate(); try require(prior.key == key) }
@@ -255,8 +317,8 @@ final class ModelRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable 
 
     init(_ completion: @escaping (Data?) -> Void) { self.completion = completion }
 
-    func fetch(_ key: String) -> URLSessionDataTask {
-        var request = URLRequest(url: URL(string: apiOrigin + "/v1/models?format=codex")!)
+    func fetch(_ key: String, claude: Bool = false) -> URLSessionDataTask {
+        var request = URLRequest(url: URL(string: apiOrigin + (claude ? "/v1/models" : "/v1/models?format=codex"))!)
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")

@@ -887,7 +887,7 @@
         new Promise((resolve) => {
           timer = setTimeout(() => {
             timedOut = true;
-            controller.abort(new Error("Codex++ 拓展中间件超时"));
+            controller.abort(new Error("LinkBridge Connect 拓展中间件超时"));
             resolve(null);
           }, codexPlusRpcMiddlewareTimeoutMs);
         }),

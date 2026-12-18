@@ -81,7 +81,7 @@ describe("dream skin theme helpers", () => {
     assert.match(app, /"restore_dream_skin"/);
     assert.match(app, /"activate_installed_dream_skin_theme"/);
     assert.match(app, /"confirm_pending_dream_skin_community"/);
-    assert.match(app, /皮肤已移到 Codex 里：打开 Codex 左侧的 Codex\+\+ → 设置 → 皮肤/);
+    assert.match(app, /在 Codex 左侧栏打开 LinkBridge Connect → 设置 → 皮肤/);
     // 网页一键换肤确认框的安装中状态：进度条不带具体数值（不确定进度）。
     assert.match(app, /installPending=\{dreamSkinCommunityInstalling\}/);
     assert.match(app, /className="dream-skin-install-progress-bar" role="progressbar"/);

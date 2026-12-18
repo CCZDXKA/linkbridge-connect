@@ -93,8 +93,11 @@
          <Button Name="Keys" Style="{StaticResource Link}" Content="获取密钥   ↗" DockPanel.Dock="Right"/>
          <TextBlock Style="{StaticResource Title}" Text="已有本站 API 密钥？" VerticalAlignment="Center"/>
         </DockPanel>
-        <TextBlock Style="{StaticResource Note}" Text="粘贴密钥，直接获取这个分组可用的模型。此操作不会发送对话。"/>
+        <TextBlock Style="{StaticResource Note}" Text="选择目标应用并粘贴密钥。只获取分组模型，不发送对话。"/>
         <DockPanel Margin="0,14,0,4">
+         <ComboBox Name="Target" DockPanel.Dock="Left" SelectedIndex="0" Padding="8,7" Margin="0,0,10,0" AutomationProperties.Name="目标应用">
+          <ComboBoxItem Content="Codex"/><ComboBoxItem Content="Claude Desktop"/>
+         </ComboBox>
          <Button DockPanel.Dock="Right" Name="Fetch" Content="获取模型" Margin="10,0,0,0"/>
          <Border BorderBrush="#CCD1E1" BorderThickness="1" Background="#FCFDFF" CornerRadius="7">
           <PasswordBox Name="Key" AutomationProperties.Name="LinkBridge Cloud API 密钥" MaxLength="516" VerticalContentAlignment="Center" Margin="7,3" BorderThickness="0"/>
@@ -114,7 +117,8 @@
        </StackPanel>
       </Border>
       <DockPanel>
-       <Button Name="Restore" Content="恢复上次配置" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="10,0,0,0"/>
+       <Button Name="Restore" Content="恢复 Codex" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="10,0,0,0"/>
+       <Button Name="RestoreClaude" Content="恢复 Claude" DockPanel.Dock="Right" Style="{StaticResource Link}" Margin="10,0,0,0"/>
        <TextBlock Text="应用前自动备份上次配置，保留 Codex 登录文件。" FontSize="13" Style="{StaticResource Note}"/>
       </DockPanel>
      </StackPanel>
@@ -126,31 +130,31 @@
          <Button Name="Clear" Content="清空" DockPanel.Dock="Right" Margin="0,0,12,0" Style="{StaticResource Link}"/>
          <TextBlock Name="Source" Style="{StaticResource Title}" VerticalAlignment="Center"/>
         </DockPanel>
-        <TextBlock Style="{StaticResource Note}" FontSize="13" Text="每个模型保留所有可用档位。右侧调整起始强度，星号标记默认模型。"/>
+        <TextBlock Name="Hint" Style="{StaticResource Note}" FontSize="13"/>
         <TextBox Name="Filter" Visibility="Collapsed" Margin="0,10,0,0" AutomationProperties.Name="搜索模型"/>
         <StackPanel Name="ModelsList" Margin="0,6,0,0"/>
        </StackPanel>
       </Border>
       <Border Style="{StaticResource Card}" Padding="16,15">
        <StackPanel>
-        <DockPanel>
+        <DockPanel Name="CodexOptions">
          <ComboBox Name="Transport" DockPanel.Dock="Right" MinWidth="128" Padding="8,7" SelectedIndex="0" AutomationProperties.Name="传输方式">
           <ComboBoxItem Content="HTTP  ·  推荐"/><ComboBoxItem Content="WebSocket"/>
          </ComboBox>
          <CheckBox Name="Remember" Content="加密记住连接" IsChecked="True" VerticalAlignment="Center" Margin="0,0,12,0"/>
          <TextBox Name="Alias" MaxLength="36" AutomationProperties.Name="连接名称" Margin="0,0,12,0"/>
         </DockPanel>
-        <TextBlock Style="{StaticResource Note}" FontSize="12" Text="应用会先备份，更新本机 config.toml 中的模型、供应商和目录设置。密钥以明文写入，请勿分享该文件。"/>
+        <TextBlock Name="Warning" Style="{StaticResource Note}" FontSize="12"/>
        </StackPanel>
       </Border>
      </StackPanel>
      <StackPanel Name="Done" Visibility="Collapsed">
       <Border Style="{StaticResource Card}" Padding="25">
        <StackPanel>
-        <TextBlock Text="✓   已写入 Codex 配置" Foreground="#167653" FontSize="21" FontWeight="Bold"/>
+        <TextBlock Name="Success" Foreground="#167653" FontSize="21" FontWeight="Bold"/>
         <TextBlock Name="Summary" Style="{StaticResource Note}" Margin="0,15,0,0"/>
-        <TextBlock Style="{StaticResource Title}" Margin="0,24,0,5" Text="完全退出 Codex，再重新打开"/>
-        <TextBlock Text="新建对话，在输入框旁切换模型和推理强度。已有对话可能沿用之前的选择。" Style="{StaticResource Note}"/>
+        <TextBlock Name="Restart" Style="{StaticResource Title}" Margin="0,24,0,5"/>
+        <TextBlock Name="Next" Style="{StaticResource Note}"/>
         <WrapPanel Margin="0,22,0,0">
          <Button Name="Check" Content="检查当前配置"/>
          <Button Name="Usage" Content="查看用量   ↗" Margin="10,0"/>

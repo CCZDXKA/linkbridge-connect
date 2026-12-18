@@ -371,7 +371,7 @@ function RawPromptFileView({ content }: { content: string }) {
   return (
     <pre className="cx-prompts-raw-file">
       {before}
-      <span className="cx-prompts-raw-managed" title={t("Codex++ 托管区块")}>
+      <span className="cx-prompts-raw-managed" title={t("LinkBridge Connect 托管区块")}>
         {managed}
       </span>
       {after}
@@ -685,7 +685,7 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
         const presetName = presetById.get(presetId)?.name ?? presetId;
         emitNotice(tf("已将预设「{0}」写入 {1} ({2}) 的托管区块", [presetName, agent.label, agent.fileName]));
       } else {
-        emitNotice(tf("已清除 {0} ({1}) 中的 Codex++ 托管区块", [agent.label, agent.fileName]));
+        emitNotice(tf("已清除 {0} ({1}) 中的 LinkBridge Connect 托管区块", [agent.label, agent.fileName]));
       }
     });
 
@@ -741,7 +741,7 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
     items.push({
       value: CLEAR_MANAGED_VALUE,
       label: t("清除托管段"),
-      hint: t("仅移除 Codex++ 托管区块，保留你手写的全部内容"),
+      hint: t("仅移除 LinkBridge Connect 托管区块，保留你手写的全部内容"),
     });
     return items;
   }, [presets]);
@@ -791,7 +791,7 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
       {/* 第一节：各 Agent 当前提示词 */}
       <CxSection count={agents.length} title={t("各 Agent 当前提示词")}>
         <p className="cx-prompts-subtitle">
-          {t("仅更新文件内的 Codex++ 托管区块，保留你手写的全部提示词与拓展指令，改写前自动备份")}
+          {t("仅更新 LinkBridge Connect 托管区块，保留手写提示词和拓展指令，改写前自动备份")}
         </p>
         <CxCard>
           {loading && !agents.length ? (
@@ -897,8 +897,8 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
                       title={
                         canCommit
                           ? isSelectingClear
-                            ? t("点击清除该文件的 Codex++ 托管区块（改写前自动备份）")
-                            : t("点击将所选预设写入该文件的 Codex++ 托管区块（改写前自动备份）")
+                            ? t("清除该文件的 LinkBridge Connect 托管区块（改写前自动备份）")
+                            : t("将所选预设写入该文件的 LinkBridge Connect 托管区块（改写前自动备份）")
                           : t("先在左侧选择预设或「清除托管段」，再点击应用")
                       }
                     >
@@ -1152,7 +1152,7 @@ export function PromptsPage({ notify }: { notify?: (message: string) => void }) 
                   editor.content.length,
                 ])}
               </span>
-              <span>{t("应用时将自动包裹在 Codex++ 托管区块内")}</span>
+              <span>{t("应用时将自动包裹在 LinkBridge Connect 托管区块内")}</span>
             </div>
           </section>
 

@@ -12,6 +12,7 @@ const data = {
   apiEndpoint: "https://api.linkbridgecloud.com", providerName: "LinkBridge Cloud",
   apiKey: "demo-only-no-real-access-000", model: models[0].model, transport: "http", models
 }
+function packet(stem, data) {
 const secret = crypto.randomBytes(64)
 const mask = crypto.randomBytes(64)
 const iv = crypto.randomBytes(16)
@@ -20,9 +21,19 @@ const body = Buffer.concat([iv, encrypt.update(JSON.stringify(data), "utf8"), en
 const mac = crypto.createHmac("sha256", secret.subarray(32)).update("LBC1").update(body).digest()
 const content = "LBC1." + Buffer.concat([body, mac]).toString("base64")
 const share = mask.map((b, i) => b ^ secret[i]).toString("base64url")
-write("synthetic.quick", "linkbridgeconnect://import/v1/" + share + "\nLBCQ1." + mask.toString("base64url") + "." + content + "\n")
-write("synthetic.lbc", content)
-write("synthetic.fixture-code", "LBC1-" + secret.toString("base64url"))
+write(stem+".quick", "linkbridgeconnect://import/v1/" + share + "\nLBCQ1." + mask.toString("base64url") + "." + content + "\n")
+write(stem+".lbc", content)
+write(stem+".fixture-code", "LBC1-" + secret.toString("base64url"))
+}
+packet("synthetic",data)
+const ids=["claude-sonnet-4-6","claude-opus-4-7","claude-haiku-4-5-20251001"]
+const desktop={...data, version:2,target:"claude-desktop",model:ids[1],models:ids.map(model=>({model}))}
+packet("desktop",desktop)
+packet("wrong-target",{...data,target:"claude-desktop"})
+packet("wrong-origin",{...desktop,apiEndpoint:"https://invalid.example"})
+packet("wrong-id",{...desktop,models:[...desktop.models,{model:"other-alias"}]})
+packet("wrong-transport",{...desktop,transport:"websocket"})
+write("desktop-models.json",JSON.stringify({object:"list",data:[...ids,"other-alias","claude-opus-","claude-sonnet-4-6[1m]",ids[0]].map(id=>({id}))}))
 write("test-manifest.json", JSON.stringify({
   models: models.map((m, index) => ({
     slug: m.model, display_name: m.model, visibility: "list", supported_in_api: true,

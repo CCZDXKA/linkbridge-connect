@@ -77,7 +77,7 @@ function GroupAgentSelect({ group, agent, busy, operations, count, prepareSkill,
 }
 /** 每组先显示的行数；其余点「再显示」展开，长目录（发现页、搜索结果）不必一次画出全部行。 */
 const SKILL_GROUP_PAGE = 50;
-const SYNC_COPIES_HINT = "把各 Agent 中内容一致的 Skill 同步到 Codex++ 保存的副本中。旧副本会先备份，不会从 GitHub 下载更新。";
+const SYNC_COPIES_HINT = "把各 Agent 中内容一致的 Skill 同步到 LinkBridge Connect 保存的副本中。旧副本会先备份，不会从 GitHub 下载更新。";
 
 /** 行里的操作；页面传进来的对象引用不变，行组件只在自己的数据变化时重画。 */
 type SkillRowActions = {

@@ -237,7 +237,7 @@
     const draft = { ...codexPlusGatewayModel.draftFromBinding(previous), ...(model ? { model } : {}) };
     const issue = codexPlusGatewayModel.validateDraft(draft, payload);
     if (issue) {
-      codexPlusGatewaySetStatus(`${issue}（请先在共享供应商里添加可用的供应商，或在 Codex++「Agent 接入」里调整默认模型）`, "error");
+      codexPlusGatewaySetStatus(`${issue}（请先在共享供应商里添加可用的供应商，或在 LinkBridge Connect「Agent 接入」里调整默认模型）`, "error");
       return renderCodexPlusProviderPage();
     }
     const binding = { ...codexPlusGatewayModel.bindingFromDraft(draft, previous), enabled: true };
@@ -334,8 +334,8 @@
     const button = (mode, label, title, active, enabled) => `<button type="button" role="radio" aria-checked="${active}" aria-selected="${active}" data-codex-gateway-action="mode-${mode}" title="${escapeHtml(title)}" ${busy || !enabled ? "disabled" : ""}>${escapeHtml(label)}</button>`;
     return `<div class="codex-plus-provider-tabs codex-plus-provider-mode-switch">
       <div class="codex-plus-provider-tab-group" role="radiogroup" aria-label="Codex 的连接方式">
-        ${button("aggregate", "聚合", canSwitch ? "聚合：Codex 经 Codex++ 本地服务，下面打开的供应商合在一起，模型都列进 Codex 的模型选择器，不用切换；需要 Codex++ 在后台运行" : "先在 Codex++「连接与供应商」的「更多设置」里打开供应商配置切换", aggregate, canSwitch)}
-        ${button("direct", "直连", gatewayMode ? "查看直连供应商列表，点任一家「使用」即可直接切换过去" : "直连：Codex 直接连一家供应商，关掉 Codex++ 也能用（需协议转换的除外）；换供应商点「使用」", !aggregate, true)}
+        ${button("aggregate", "聚合", canSwitch ? "已启用的供应商共用一个模型列表。请保持 LinkBridge Connect 运行。" : "先在 LinkBridge Connect「连接与供应商」的「更多设置」里打开供应商配置切换", aggregate, canSwitch)}
+        ${button("direct", "直连", gatewayMode ? "查看直连供应商列表，点任一家「使用」即可直接切换过去" : "直连使用一个供应商。需要协议转换时，请保持 LinkBridge Connect 运行。", !aggregate, true)}
       </div>
     </div>`;
   }
@@ -346,8 +346,8 @@
     return connecting
       ? "正在切换…"
       : gatewayMode
-        ? "打开的供应商合在一起给 Codex 用，模型都列进模型选择器。需要 Codex++ 在后台运行。"
-        : "Codex 直接连一家，关掉 Codex++ 也能用（需协议转换的除外）；换一家点「使用」。";
+        ? "已启用的供应商共用一个模型列表。请保持 LinkBridge Connect 运行。"
+        : "Codex 直连当前供应商。要切换，请点击目标供应商旁的「使用」。";
   }
 
   /** 当前连接方式的一句说明；聚合时上面再放「默认模型」。 */
@@ -429,10 +429,10 @@
     const addLine = accounts
       ? codexPlusProviderActionLine("添加账号", codexPlusGatewayBrowserLogins[entry.account]
         ? "再登录一个账号加进这一家，轮着用各个账号的额度。会打开浏览器登录。"
-        : "这种账号要在 Codex++ 管理器里登录（验证码或选登录方式），登录后加进这一家。",
+        : "这种账号要在 LinkBridge Connect里登录（验证码或选登录方式），登录后加进这一家。",
         loggingIn
           ? '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="cancel-login">取消登录</button>'
-          : `<button type="button" class="codex-plus-action-button" data-codex-gateway-action="add-account" ${busy ? "disabled" : ""}>${codexPlusGatewayBrowserLogins[entry.account] ? "添加账号" : "在 Codex++ 中添加"}</button>`)
+          : `<button type="button" class="codex-plus-action-button" data-codex-gateway-action="add-account" ${busy ? "disabled" : ""}>${codexPlusGatewayBrowserLogins[entry.account] ? "添加账号" : "在 LinkBridge Connect 中添加"}</button>`)
       : "";
     const rotationLine = credentials.length > 1
       ? codexPlusProviderActionLine("分配方式", model.credentialRotationDescription(rotation || globalRotation) + "；同一个对话固定用一个，它答不了才换。",
@@ -440,8 +440,8 @@
       : "";
     return codexPlusProviderCard(accounts ? "账号" : "Key 分配", `${rotationLine}${rows}${addLine}`,
       credentials.length < 2 ? "" : accounts
-        ? "权重、只给哪些模型、额度用到多少先不用，在 Codex++ 管理器的「分配方式」里设。"
-        : "权重、只给哪些模型，在 Codex++ 管理器的「分配方式」里设。");
+        ? "权重、只给哪些模型、额度用到多少先不用，在 LinkBridge Connect的「分配方式」里设。"
+        : "权重、只给哪些模型，在 LinkBridge Connect的「分配方式」里设。");
   }
 
   async function codexPlusGatewayAddAccount(entry) {
@@ -483,7 +483,7 @@
         codexPlusProviderMenu("gw-test-model", "", [["", "默认"], ...(entry.models || []).map((model) => [model, model])], "测试用模型", 'data-codex-gateway-test-model="true"'))
       : "";
     const managerRow = (title, help) => codexPlusProviderCard("更多设置", codexPlusProviderActionLine(title, help,
-      '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="open-manager">在 Codex++ 中打开</button>'));
+      '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="open-manager">在 LinkBridge Connect 中打开</button>'));
     if (!editable) {
       return `${header}${statusBanner}
         ${codexPlusGatewayCredentialsCard(entry)}
@@ -491,9 +491,9 @@
           codexPlusProviderActionLine("模型列表", (entry.models || []).join("、") || "（无）", ""),
           testRow,
         ].join(""), entry.account
-          ? "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 Codex++ 管理器里改。"
+          ? "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 LinkBridge Connect里改。"
           : "这一项由 Codex 原生登录或拓展提供，在 Codex 里只能启停、排序和测试。")}
-        ${managerRow("账号与订阅", "登录、额度和刷新在 Codex++ 管理器里管理。")}
+        ${managerRow("账号与订阅", "登录、额度和刷新在 LinkBridge Connect里管理。")}
         ${dangerCard}`;
     }
     const draft = state.draft;
@@ -531,7 +531,7 @@
             `<button type="button" class="codex-plus-action-button" aria-label="${escapeHtml(`编辑 ${model} 的上下文窗口`)}"
                  data-codex-gateway-action="edit-window" data-model="${escapeHtml(model)}" ${busy ? "disabled" : ""}>编辑</button>`);
         }).join("")}</details>` : ""}
-      ${managerRow("价格、代理、限速、模型组", "这些高级项和订阅登录在 Codex++ 管理器里设置。")}
+      ${managerRow("价格、代理、限速、模型组", "这些高级项和订阅登录在 LinkBridge Connect里设置。")}
       ${dangerCard}`;
   }
 
@@ -744,7 +744,7 @@
       ["none", "不登录"],
     ];
     const help = value === "local"
-      ? `代码审查、图像、资料库等入口已解锁，模型仍走所选供应商。${login.localLoginLaunchHint ? "直接打开 Codex 前，先在 Codex++ 首页打开「自动接管官方 App」。" : ""}<button type="button" class="codex-plus-provider-link" data-codex-gateway-action="edit-local-profile">编辑资料</button>`
+      ? `代码审查、图像、资料库等入口已解锁，模型仍走所选供应商。${login.localLoginLaunchHint ? "直接打开 Codex 前，先在 LinkBridge Connect 首页打开「自动接管官方 App」。" : ""}<button type="button" class="codex-plus-provider-link" data-codex-gateway-action="edit-local-profile">编辑资料</button>`
       : escapeHtml(login.drift || login.restartBlockedReason || (blocked ? `虚拟账号暂不可用：${blocked}` : "选「虚拟账号」可以用 API Key 解锁 ChatGPT 专属入口。"));
     return `<div class="codex-plus-provider-login">
       <div class="codex-plus-provider-sidebar-header"><span>Codex 登录身份</span></div>

@@ -193,7 +193,7 @@ export function ComputerUsePreview() {
       <div className="cu-card-head">
         <div>
           <h2 id="cu-preview-title">{t("窗口预览")}</h2>
-          <p>{t("实时看 Codex 正在操作的目标窗口。画面由 Codex++ 自己抓取，和官方窗口镜像同源，只是不经官方通道。")}</p>
+          <p>{t("实时看 Codex 正在操作的目标窗口。画面由 LinkBridge Connect 自己抓取，和官方窗口镜像同源，只是不经官方通道。")}</p>
         </div>
         {permitted ? (
           <button className="cx-secondary" type="button" disabled={locked} onClick={() => void loadWindows()}>

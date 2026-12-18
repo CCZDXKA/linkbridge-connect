@@ -768,8 +768,8 @@ export function RelayScreen({
       {!normalized.relayProfilesEnabled ? (
         <CxBanner
           detail={takenOverByGateway
-            ? t("Codex++ 无法重新接入 Codex。重新开启只恢复配置写入能力，不会切换直连供应商或断开当前本地服务。")
-            : t("Codex++ 不会写入 Codex 的 config.toml / auth.json，直连供应商列表已隐藏。")}
+            ? t("LinkBridge Connect 无法重新接入 Codex。重新开启只恢复配置写入能力，不会切换直连供应商或断开当前本地服务。")
+            : t("LinkBridge Connect 不会写入 Codex 的 config.toml / auth.json，直连供应商列表已隐藏。")}
           icon={<PowerOff />}
           title={t("供应商配置切换已关闭")}
           tone="warn"
@@ -889,7 +889,7 @@ export function RelayScreen({
                 className="cx-preserve-row"
                 detail={t("切换供应商或重启 Codex 时，保留你在 config.toml 里改过的 MCP、项目信任和通知设置。")}
                 // 完整规则放悬停：哪些按实时文件保留、哪些始终按目标重写。
-                tooltip={`${t("打开后，切换供应商、接入或重写本地服务、重启 Codex 时：实时 config.toml 里改过的 MCP 服务器（命令、参数、env、超时）以实时文件为准，缺失的项目信任设置和通知命令从实时文件补回。直连和本地服务都适用。")}\n\n${t("始终按目标重写的供应商设置：model_provider、model、供应商地址与凭据、模型目录。不论开关都保留：Codex++ 没有托管的 MCP / 插件条目、[[skills.config]] 技能启停；用共享供应商时 developer_instructions 等根级个人设置也会跟着走。")}`}
+                tooltip={`${t("打开后，切换供应商、接入或重写本地服务、重启 Codex 时：实时 config.toml 里改过的 MCP 服务器（命令、参数、env、超时）以实时文件为准，缺失的项目信任设置和通知命令从实时文件补回。直连和本地服务都适用。")}\n\n${t("始终按目标重写的供应商设置：model_provider、model、供应商地址与凭据、模型目录。不论开关都保留：LinkBridge Connect 没有托管的 MCP / 插件条目、[[skills.config]] 技能启停；用共享供应商时 developer_instructions 等根级个人设置也会跟着走。")}`}
                 title={t("切换时保留实时配置里的改动")}
               >
                 <Switch
@@ -905,9 +905,9 @@ export function RelayScreen({
             {takenOverByGateway && normalized.relayProfilesEnabled ? null : (
               <>
                 <CxRow
-                  detail={t("关闭后 Codex++ 不再写入 Codex 的 config.toml / auth.json；启动 Codex 时始终不会自动改这些文件。")}
+                  detail={t("关闭后 LinkBridge Connect 不再写入 Codex 的 config.toml / auth.json；启动 Codex 时始终不会自动改这些文件。")}
                   title={t("供应商配置切换")}
-                  tooltip={takenOverByGateway ? t("重新开启配置切换只恢复 Codex++ 写入 Codex 配置的能力，不会切换直连供应商或断开当前本地服务。") : undefined}
+                  tooltip={takenOverByGateway ? t("重新开启配置切换只恢复 LinkBridge Connect 写入 Codex 配置的能力，不会切换直连供应商或断开当前本地服务。") : undefined}
                 >
                   <Switch
                     label={t("启用供应商配置切换")}
@@ -994,7 +994,7 @@ function SshRemoteLoopbackNotice({ notice }: { notice: SshRemoteLoopbackNoticeDa
       </div>
       <div className="env-conflict-body">
         <strong>{t("SSH 远端连不上本机中转地址")}</strong>
-        <p>{t("当前中转地址是本机回环地址，在 SSH 服务器上它指向服务器自己。Codex++ 不会往远端写配置；如果远端 Codex 用的也是这个地址，连接时需要把端口反向转发回本机（本机 Codex++ 要保持运行），或在远端单独配置可访问的上游地址。")}</p>
+        <p>{t("当前中转地址是本机回环地址，在 SSH 服务器上它指向服务器自己。LinkBridge Connect 不会往远端写配置；如果远端 Codex 用的也是这个地址，连接时需要把端口反向转发回本机（本机 LinkBridge Connect 要保持运行），或在远端单独配置可访问的上游地址。")}</p>
         <div className="env-conflict-tags">
           {notice.loopbackEndpoints.map((endpoint) => (
             <span key={endpoint.key}>
@@ -1174,7 +1174,7 @@ function SortableRelayProfileCard({
             ) : null}
             {/* 直连时只有「无需转换」的能脱离 Codex++：协议转换、模型路由、直连聚合都靠 Codex++ 的本地代理。 */}
             {!gatewayManaged && relayProviderView(profile) !== "direct" ? (
-              <CxBadge title={t("这家要经 LinkBridge Connect 的本地代理（协议转换、模型路由或聚合），关掉 LinkBridge Connect 就连不上")}>{t("需 Codex++")}</CxBadge>
+              <CxBadge title={t("这家要经 LinkBridge Connect 的本地代理（协议转换、模型路由或聚合），关掉 LinkBridge Connect 就连不上")}>{t("需 LinkBridge Connect")}</CxBadge>
             ) : null}
             {!billing.probe && billing.settled ? (
               <RelayBillingRetry failure={billing.failure} loading={billing.loading} onRefresh={billing.refresh} />

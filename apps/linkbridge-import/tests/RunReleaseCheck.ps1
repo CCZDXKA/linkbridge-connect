@@ -1,6 +1,6 @@
 param(
     [string]$FixtureDir,
-    [ValidateSet('candidate','live')][string]$Prefix = 'candidate'
+    [ValidateSet('candidate','live','browser')][string]$Prefix = 'candidate'
 )
 $ErrorActionPreference = 'Stop'
 $source = Split-Path -Parent $PSScriptRoot
@@ -20,7 +20,22 @@ Push-Location $evidence
 try {
     & "$framework\csc.exe" /nologo /utf8output /langversion:5 /platform:anycpu /codepage:65001 /optimize+ /warnaserror+ /target:exe "/out:$driver" /r:System.Net.Http.dll /r:System.Xaml.dll "/r:$framework\WPF\PresentationCore.dll" "/r:$framework\WPF\PresentationFramework.dll" "/r:$framework\WPF\WindowsBase.dll" "$PSScriptRoot\ReleaseCheck.cs"
     if ($LASTEXITCODE) { throw 'Release driver failed to compile' }
-    if ($FixtureDir) {
+    if ($Prefix -eq 'browser') {
+        if (!$FixtureDir) { throw 'Expected isolated web UI fixtures' }
+        node "$PSScriptRoot\Fixture.cjs"
+        if ($LASTEXITCODE) { throw 'Fixture generator failed' }
+        Copy-Item -LiteralPath 'test-manifest.json' -Destination 'example-manifest.json'
+        foreach ($file in Get-ChildItem -LiteralPath $FixtureDir -Filter '*.quick' -File) {
+            if ($file.BaseName -cnotmatch '^(zh|en)-(1420|390)-(claude|codex)-(keys|dashboard)$') { continue }
+            $pair = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            $stem = "browser-$($file.BaseName)"
+            [IO.File]::WriteAllLines("$evidence\$stem.quick",@("linkbridgeconnect://import/v1/$($pair.share)",$pair.clipboard),[Text.Encoding]::ASCII)
+            foreach ($ext in 'fixture-code','lbc') {
+                Copy-Item -LiteralPath ([IO.Path]::ChangeExtension($file.FullName,$ext)) -Destination "$stem.$ext"
+            }
+        }
+        Write-Output 'Browser desktop matrix with synthetic metadata only'
+    } elseif ($FixtureDir) {
         Copy-Item -LiteralPath (Join-Path $FixtureDir 'example-manifest.json') -Destination $evidence
         $samples = @(Get-ChildItem -LiteralPath $FixtureDir -Filter "$Prefix-*.quick" -File)
         if ($samples.Count -ne 8) { throw 'Expected eight synthetic site handoffs' }

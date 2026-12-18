@@ -175,7 +175,7 @@ export function DshPluginsPanel({ search = "" }: { search?: string } = {}) {
         <CxBanner icon={<Plug />} title={t("没有找到 Node 运行时")} tone="warn" detail={t("没有找到 Node 运行时：请安装 Codex App（自带 Node）或 Node.js 后再导入。")} />
       ) : integration && !integration.registered ? (
         <CxBanner
-          detail={integration.status === "conflict" ? integration.message : t("工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 Codex++ 托管的一条 MCP 配置）。")}
+          detail={integration.status === "conflict" ? integration.message : t("工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 LinkBridge Connect 托管的一条 MCP 配置）。")}
           icon={<Plug />}
           title={t("dsh 插件 MCP 未接入 Codex")}
           tone="warn"
@@ -301,7 +301,7 @@ function DshPluginCard({ plugin, busy, onRun }: { plugin: DshPlugin; busy: strin
   const remove = async () => {
     const confirmed = await appConfirm(
       plugin.managed
-        ? tf("移除 {0}？下载的包会移入 Codex++ 的备份目录。", [plugin.name])
+        ? tf("移除 {0}？下载的包会移入 LinkBridge Connect 的备份目录。", [plugin.name])
         : tf("移除 {0}？只解除登记，不会删除你的本地目录。", [plugin.name]),
       { title: t("移除 dsh 插件"), confirmText: t("移除"), danger: true },
     );

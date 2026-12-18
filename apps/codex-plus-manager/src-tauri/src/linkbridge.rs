@@ -7,6 +7,10 @@ pub struct ImportStatus {
     web_enabled: bool,
     active: bool,
     can_undo: bool,
+    #[serde(default)]
+    claude_active: bool,
+    #[serde(default)]
+    can_undo_claude: bool,
     available: bool,
 }
 
@@ -16,6 +20,7 @@ fn argument(action: &str) -> Result<&'static str, String> {
         "key" => Ok("--key"),
         "file" => Ok("--file"),
         "restore" => Ok("--restore"),
+        "restore-claude" => Ok("--restore-claude"),
         "profiles" => Ok("--profiles"),
         "disable" => Ok("--disable"),
         _ => Err("不支持此导入操作。".into()),
@@ -116,7 +121,13 @@ mod windows {
     #[test]
     fn only_exact_embedded_component_can_run() {
         let root=tempfile::tempdir().unwrap();
+        let runtime=root.path().join("LinkBridgeCloud/Connect/runtime");
+        let previous=runtime.join("2.1.2").join(NAME);
+        fs::create_dir_all(previous.parent().unwrap()).unwrap();
+        fs::write(&previous,b"previous runtime").unwrap();
         let (path,handle)=stage(root.path()).unwrap();
+        assert_eq!(path,runtime.join(env!("CARGO_PKG_VERSION")).join(NAME));
+        assert_eq!(fs::read(previous).unwrap(),b"previous runtime");
         assert_eq!(fs::read(&path).unwrap(),PAYLOAD);
         drop(handle);
         fs::write(path.with_extension("exe.config"),b"unexpected").unwrap();
@@ -204,7 +215,7 @@ pub async fn linkbridge_status() -> Result<ImportStatus, String> {
         serde_json::from_slice::<ImportStatus>(&data).map_err(|_|"无法核对导入状态。".to_owned())
     }).await.map_err(|_|"读取状态失败。".to_owned())?;
     #[cfg(not(any(windows, target_os = "macos")))]
-    Ok(ImportStatus { available: false, can_undo: false, web_enabled: false, active: false })
+    Ok(ImportStatus { available: false, can_undo: false, web_enabled: false, active: false, claude_active: false, can_undo_claude: false })
 }
 
 #[tauri::command]
@@ -236,8 +247,8 @@ pub fn download_update() -> Result<(),String> { perform_update() }
 mod tests {
     use super::*;
     #[test]
-    fn accepts_only_the_six_fixed_actions() {
-        for op in ["web","disable","profiles","key","restore","file"] {
+    fn accepts_only_fixed_import_actions() {
+        for op in ["web","disable","profiles","key","restore","restore-claude","file"] {
             assert_eq!(argument(op).unwrap(),format!("--{op}"));
         }
         for bad in ["status","--web","web --key","","C:\\app.exe","https://example.invalid","restore\n"] {
@@ -246,13 +257,18 @@ mod tests {
     }
     #[test]
     fn status_has_no_credential_fields_and_upstream_updates_are_disabled() {
-        let state=serde_json::json!({"available":true,"active":false,"canUndo":true,"webEnabled":true});
+        let mut state=serde_json::json!({"available":true,"active":false,"canUndo":true,"webEnabled":true});
+        let old=serde_json::from_value::<ImportStatus>(state.clone()).unwrap();
+        assert!(!old.claude_active && !old.can_undo_claude);
+        state["claudeActive"]=serde_json::json!(true);
+        state["canUndoClaude"]=serde_json::json!(true);
         let parsed=serde_json::from_value::<ImportStatus>(state.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(),state);
         let mut bad=state;
         bad["key"]=serde_json::json!("fixture");
         assert!(serde_json::from_value::<ImportStatus>(bad).is_err());
         assert_eq!(check_update()["payload"]["updateAvailable"], false);
+        assert_eq!(check_update()["payload"]["currentVersion"], env!("CARGO_PKG_VERSION"));
         assert!(perform_update().is_err() && download_update().is_err());
     }
 }

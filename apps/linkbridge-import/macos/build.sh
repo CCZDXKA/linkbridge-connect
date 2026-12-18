@@ -38,7 +38,7 @@ for arch in "${archs[@]}"; do
   xcrun swiftc -parse-as-library -swift-version 5 -O -target "$arch-apple-macosx12.0" \
     -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
     -framework AppKit -framework Security -framework CoreServices \
-    "$src/Import.swift" "$src/Storage.swift" "$src/Application.swift" \
+    "$src/Import.swift" "$src/Storage.swift" "$src/ClaudeDesktop.swift" "$src/Application.swift" \
     -o "$work/LinkBridgeImport-$arch"
   bins+=("$work/LinkBridgeImport-$arch")
 done

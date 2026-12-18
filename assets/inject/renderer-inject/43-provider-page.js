@@ -790,7 +790,7 @@
     const editable = codexPlusProviderEditable(draft);
     const canEdit = codexPlusProviderCanEdit(draft);
     const header = `<div class="codex-plus-provider-detail-header">
-      <div><div class="codex-plus-provider-title">${escapeHtml(draft.name || "新供应商")}</div>
+      <div><div class="codex-plus-provider-title">${escapeHtml(codexPlusProviderDisplayName(draft.name, draft.baseUrl) || "新供应商")}</div>
         <div class="codex-plus-provider-subtitle">${escapeHtml(codexPlusProviderModeLabel(draft))}${isActive ? " · 使用中" : ""}<span data-codex-provider-dirty ${state.dirty ? "" : "hidden"}> · 有未保存的修改</span></div></div>
       <div class="codex-plus-provider-actions">
         ${isActive || state.isNew ? "" : `<button type="button" class="codex-plus-action-button" data-codex-provider-action="use" ${busy ? "disabled" : ""}>${state.busy === "switch" ? "切换中…" : "使用"}</button>`}
@@ -807,8 +807,8 @@
       `<button type="button" class="codex-plus-action-button" data-codex-provider-action="delete" data-danger="true" ${busy || isActive ? "disabled" : ""}>删除</button>`));
     if (!canEdit) {
       return `${header}${statusBanner}${codexPlusProviderCard("编辑", codexPlusProviderActionLine("由本地服务维护",
-        "这是 Codex++ 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。",
-        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 Codex++ 中打开</button>'))}`;
+        "这是 LinkBridge Connect 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。",
+        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 LinkBridge Connect 中打开</button>'))}`;
     }
     if (!editable) return `${header}${statusBanner}${renderCodexPlusProviderAggregateDetail(draft)}${dangerCard}`;
     const mode = codexPlusProviderModeKey(draft);
@@ -856,8 +856,8 @@
           ${codexPlusProviderLine("auth.json", `<textarea class="codex-plus-provider-input codex-plus-provider-code" rows="4" data-codex-provider-file="auth" spellcheck="false">${escapeHtml(draft.authContents || "")}</textarea>`, "", true)}
         </div>
       </details>
-      ${codexPlusProviderCard("更多设置", codexPlusProviderActionLine("模型路由、请求头、兼容选项", "这些高级项在 Codex++ 管理器里编辑。",
-        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 Codex++ 中打开</button>'))}
+      ${codexPlusProviderCard("更多设置", codexPlusProviderActionLine("模型路由、请求头、兼容选项", "这些高级项在 LinkBridge Connect里编辑。",
+        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 LinkBridge Connect 中打开</button>'))}
       ${dangerCard}`;
   }
 
@@ -997,7 +997,7 @@
       ].join("") : "";
       memory = codexPlusProviderCard("记忆", [
         codexPlusProviderActionLine("记忆成员",
-          "指定后，Codex++ 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。",
+          "指定后，LinkBridge Connect 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。",
           codexPlusProviderMenu("agg-memory", memRelayId, [["", "不单独指定"], ...memberOptions], "记忆成员")),
         stageLines,
       ].join(""));
@@ -1126,6 +1126,14 @@
   }
 
   /** 直连供应商的一句配置摘要（同管理器 relayProfileConfigBrief）。 */
+  // “系统默认”用于识别已迁移的配置，不能直接改写持久化名称。
+  function codexPlusProviderDisplayName(name, baseUrl) {
+    if (name !== "系统默认" && name !== "系统默认配置") return name;
+    return /^https:\/\/(?:api\.)?linkbridgecloud\.com(?:\/v1)?\/?$/i.test(String(baseUrl || "").trim())
+      ? "LinkBridge Cloud"
+      : name;
+  }
+
   function codexPlusProviderConfigBrief(profile) {
     if (codexPlusProviderIsAggregate(profile)) {
       const members = profile.aggregate?.members?.length || 0;
@@ -1277,7 +1285,7 @@
     const directActive = profile
       ? !gatewayMode && state.settings?.activeRelayId === profile.id
       : isChatgpt && active.officialDirect && active.accountRef === entry.id;
-    const name = gw.maskAccountName(item.name);
+    const name = gw.maskAccountName(codexPlusProviderDisplayName(item.name, entry?.baseUrl || profile?.baseUrl));
     const detail = entry && (entry.account || !entry.linkedCodexRelay || String(entry.baseUrl || "").trim())
       ? [entry.account ? "官方订阅" : gw.protocolLabel(entry.protocol), codexPlusProviderEditingApi.unified.codexProviderPlan(entry),
         gw.presetHost(entry.baseUrl || ""), `${entry.models?.length || 0} 个模型`, codexPlusProviderCredentialSummary(entry)].filter(Boolean).join(" · ")
@@ -1292,7 +1300,7 @@
       !enabled && (mode === "aggregate" || !isChatgpt) ? '<span class="codex-plus-provider-badge" data-tone="off">已停用</span>' : "",
       folded ? `<span class="codex-plus-provider-badge">${mode === "direct" ? "仅聚合" : "仅直连"}</span>` : "",
       !folded && mode === "direct" && profile && codexPlusProviderEditingApi.relayProviderView(profile) !== "direct"
-        ? '<span class="codex-plus-provider-badge" data-tone="warn" title="这一家需要 Codex++ 转发或转换协议，关掉 Codex++ 后无法直连">需 Codex++</span>' : "",
+        ? '<span class="codex-plus-provider-badge" data-tone="warn" title="此供应商需要本地转发或协议转换，请保持 LinkBridge Connect 运行。">需本地服务</span>' : "",
       entry?.owner && entry.owner !== "codex" ? `<span class="codex-plus-provider-badge">来自 ${escapeHtml(entry.owner === "claude" ? "Claude" : entry.owner)}</span>` : "",
     ].join("");
     const muted = folded || (mode === "aggregate" ? !aggOn : (!isChatgpt && !enabled));
@@ -1319,7 +1327,7 @@
         : [];
     const asideHtml = `${codexPlusProviderQuotaSummary(entry)}${codexPlusProviderApiSummary(item)}`;
     return `<div class="codex-plus-provider-item" role="button" tabindex="0" data-muted="${muted}" data-codex-provider-open="${escapeHtml(item.key)}">
-        <span class="codex-plus-provider-avatar" aria-hidden="true">${escapeHtml(codexPlusProviderEditingApi.providerAvatarText(item.name, "P"))}</span>
+        <span class="codex-plus-provider-avatar" aria-hidden="true">${escapeHtml(codexPlusProviderEditingApi.providerAvatarText(name, "P"))}</span>
         <div class="codex-plus-provider-item-main">
           <div class="codex-plus-provider-item-name">${escapeHtml(name)}</div>
           <div class="codex-plus-provider-item-meta">${badges}</div>
@@ -1487,7 +1495,7 @@
       // 断开时完整切换已经切到了这一家，就不用再切一次。
       if (state.settings.activeRelayId === id) {
         const chosen = state.settings.relayProfiles.find((profile) => profile.id === id);
-        codexPlusProviderSetStatus(`已切换到「${chosen?.name || id}」。`, "ok");
+        codexPlusProviderSetStatus(`已切换到「${codexPlusProviderDisplayName(chosen?.name, chosen?.baseUrl) || id}」。`, "ok");
         return renderCodexPlusProviderPage();
       }
     }

@@ -532,7 +532,7 @@
         const normalized = codexPlusDshNormalizeBinding(binding, mac);
         return { keys: codexPlusDshBindingKeys(normalized, mac), aria: normalized && !normalized.secondCode ? codexPlusDshShortcutKey(binding) : undefined };
       },
-      edit: async () => ({ ok: false, reason: "Codex++ 里快捷键在拓展里改" }),
+      edit: async () => ({ ok: false, reason: "LinkBridge Connect 里快捷键在拓展里改" }),
       recording: async () => {},
       closeWindow: async () => {},
     };
@@ -594,7 +594,7 @@
     // dsh 的 / 与 @ 菜单在 Codex 里归 Codex 自己：输入触发源注册不进去，记一条说明但不挡插件加载。
     const inputTriggers = new Proxy({}, {
       get: (_target, key) => (key === "then" ? undefined : (...args) => {
-        if (key === "register" || key === "registerSource") fail(`输入触发源 ${args[0]?.trigger || ""}${args[0]?.name || ""} 用的是 Codex 自己的 / 或 @ 菜单，Codex++ 不接管，不会出现`);
+        if (key === "register" || key === "registerSource") fail(`输入触发源 ${args[0]?.trigger || ""}${args[0]?.name || ""} 用的是 Codex 自己的 / 或 @ 菜单，LinkBridge Connect 不接管，不会出现`);
         return () => {};
       }),
     });
@@ -1017,7 +1017,7 @@
     };
     const require = (name) => {
       if (name in builtinModules && builtinModules[name]) return builtinModules[name];
-      throw new Error(`dsh 前端插件 require 了 ${name}，Codex++ 只提供 React 与 ReactDOM`);
+      throw new Error(`dsh 前端插件 require 了 ${name}，LinkBridge Connect 只提供 React 与 ReactDOM`);
     };
     // 先求出各模块的插件对象：要用 remote 的话先向宿主半边要一次 typert 描述，remote.<namespace> 才能被 inject。
     const loaded = [];

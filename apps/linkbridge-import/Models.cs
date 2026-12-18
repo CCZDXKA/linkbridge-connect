@@ -31,6 +31,7 @@ namespace LinkBridgeConnect
     {
         private const string Invalid = "模型目录不完整。请确认使用本站 Codex 分组的密钥，稍后再试。";
         internal const string Url = Package.ApiOrigin + "/v1/models?format=codex";
+        internal const string ClaudeUrl = Package.ApiOrigin + "/v1/models";
         internal const int Limit = 64;
         private const int MaxBytes = 16 * 1024 * 1024;
         private readonly HttpClient http;
@@ -49,10 +50,10 @@ namespace LinkBridgeConnect
                 throw new InvalidOperationException("请粘贴在 LinkBridge Cloud 创建的完整 API 密钥。");
         }
 
-        internal async Task<List<Choice>> Fetch(string key, CancellationToken cancel)
+        internal async Task<List<Choice>> Fetch(string key, CancellationToken cancel, bool claude = false)
         {
             CheckKey(key);
-            using (var request = new HttpRequestMessage(HttpMethod.Get, Url))
+            using (var request = new HttpRequestMessage(HttpMethod.Get, claude ? ClaudeUrl : Url))
             {
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
@@ -65,12 +66,26 @@ namespace LinkBridgeConnect
                         throw new InvalidOperationException("暂时无法获取模型。请稍后再试（HTTP " + (int)result.StatusCode + "）。");
                     byte[] data = await result.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                     cancel.ThrowIfCancellationRequested();
-                    return Parse(new UTF8Encoding(false, true).GetString(data), key);
+                    string json = new UTF8Encoding(false, true).GetString(data);
+                    return claude ? ParseClaude(json, key) : Parse(json, key);
                 }
             }
         }
 
         private static JavaScriptSerializer Json() { return new JavaScriptSerializer { MaxJsonLength = MaxBytes, RecursionLimit = 64 }; }
+        internal static List<Choice> ParseClaude(string data, string key)
+        {
+            const string message = "没有可直连的 Claude 桌面模型。请确认密钥分组，使用模型别名时可在工作台选择 CC Switch。";
+            object[] records;
+            try { records = Get(Json().DeserializeObject(data) as Row, "data") as object[]; }
+            catch (Exception) { throw new InvalidOperationException(message); }
+            if (records == null || records.Length > 1024) throw new InvalidOperationException(message);
+            var names = records.OfType<Row>().Select(row => Get(row,"id") as string)
+                .Where(id => Package.IsClaudeModel(id) && !id.Contains(key)).Distinct(StringComparer.Ordinal);
+            var choices = names.Select(id => new Choice { Name = id, Levels = new string[0], Effort = "" }).ToList();
+            if (choices.Count == 0) throw new InvalidOperationException(message);
+            return choices;
+        }
         private static object Get(Row row, string name)
         {
             object result;

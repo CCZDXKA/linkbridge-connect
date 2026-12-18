@@ -35,6 +35,18 @@ function rendererSource(...names: string[]) {
   return [...new Set(nodes)].sort((a, b) => a.pos - b.pos).map((node) => node.getText()).join("\n");
 }
 
+it("only labels imported system defaults on LinkBridge endpoints as LinkBridge Cloud", () => {
+  const display = new Function(`${rendererSource("codexPlusProviderDisplayName")}\nreturn codexPlusProviderDisplayName;`)();
+  for (const url of ["https://api.linkbridgecloud.com/v1", "https://linkbridgecloud.com/"]) {
+    assert.equal(display("系统默认", url), "LinkBridge Cloud");
+    assert.equal(display("系统默认配置", url), "LinkBridge Cloud");
+    assert.equal(display("工作项目", url), "工作项目");
+  }
+  for (const url of ["", "https://api.linkbridgecloud.com.example.org/v1", "https://api.linkbridgecloud.com@other.test/v1", "http://linkbridgecloud.com"]) {
+    assert.equal(display("系统默认", url), "系统默认");
+  }
+});
+
 describe("session more menu lifecycle", () => {
   async function runtime() {
     const source = await readFile(
@@ -938,7 +950,7 @@ describe("renderer injection header compatibility", () => {
     assert.equal(closes, 1);
   });
 
-  it("mounts one Codex++ entry in either sidebar and exposes tasks and extensions inside it", () => {
+  it("mounts one LinkBridge Connect entry in either sidebar and exposes tasks and extensions inside it", () => {
     const entries = new Map<string, NavNode>();
     class NavNode {
       id = "";
@@ -992,6 +1004,7 @@ describe("renderer injection header compatibility", () => {
       const window = { __codexPlusBackendGeneration: 1 };
       const codexPlusBackendGeneration = 1, codexPlusBackendStatus = {}, codexPlusSettingsCatalog = {}, codexPlusUserScriptsLoaded = true, codexPlusVersion = "test";
       const codexPlusRailTemplateButton = () => template, codexPlusRailPrimaryAnchor = () => null, codexPlusActiveEntry = () => null;
+      const selectCodexPlusDirectoryPage = () => {};
       const syncCodexPlusRailNativeSelection = () => {}, refreshCodexPlusPagePosition = () => {}, attachCodexPlusRailTooltip = () => {};
       const installCodexPlusNavPeek = () => events.push("peek"), refreshCodexPlusRailNavigation = () => events.push("extensions");
       const openCodexPlusPage = () => events.push("home"), openCodexPlusTaskBoardPage = () => events.push("tasks"),
@@ -1009,7 +1022,7 @@ describe("renderer injection header compatibility", () => {
     const click = (node: NavNode) => node.child!.click!({ preventDefault() {}, stopPropagation() {} });
     for (const id of ids) {
       const entry = entries.get(id)!;
-      assert.equal(entry.child!.getAttribute("aria-label"), "Codex++");
+      assert.equal(entry.child!.getAttribute("aria-label"), "LinkBridge Connect");
       for (const key of plugin.attrs.keys()) if (key !== "aria-label") assert.equal(entry.child!.hasAttribute(key), false, key);
       assert.ok(entry.child!.innerHTML.includes('class="codex-plus-rail-icon"'));
       assert.doesNotMatch(entry.child!.innerHTML, /class="truncate"/);
@@ -1038,7 +1051,7 @@ describe("renderer injection header compatibility", () => {
       assert.deepEqual([...entries.keys()], ["codex-plus-sidebar-nav"]);
       const legacy = entries.get("codex-plus-sidebar-nav")!;
       assert.equal(legacy.parentElement, plugin.parentElement, label);
-      assert.deepEqual(legacy.children.map(button => button.getAttribute("aria-label")), ["Codex++"]);
+      assert.deepEqual(legacy.children.map(button => button.getAttribute("aria-label")), ["LinkBridge Connect"]);
       click(legacy);
       assert.equal(events.at(-1), "home");
       if (label !== "unlabelled") legacy.remove();
@@ -1584,20 +1597,22 @@ return { changed: window.__codexPlusUserScripts.inventoryChanged, published: win
   it("keeps the 拓展 page nav when extension hosts refresh it without a tab", async () => {
     const pageNav = (activeTab: string) => new Function("activeTab", `
 const codexPlusExtensionsTab = "extensions";
-const title = { textContent: "拓展" }, body = { innerHTML: "" };
+const title = { textContent: "拓展" }, body = { innerHTML: "", closest: selector =>
+  selector === ".codex-plus-page-nav" ? { querySelector: child => child === ".codex-plus-page-nav-title" ? title : null } : null };
 const document = { querySelector: (selector) => ({
   "[data-codex-plus-page-nav-body]": body,
-  ".codex-plus-page-nav-title": title,
+  ".codex-plus-page-nav-title": { textContent: "LinkBridge Connect" },
   ".codex-plus-modal-content": { dataset: { codexPlusActiveTab: activeTab } },
 })[selector] };
 const renderCodexPlusPageNavItems = (tab) => "items:" + tab;
+${rendererSource("codexPlusPageTitle")}
 ${segment(renderer, "  function codexPlusModalTab(", "  // ── 设置项清单")}
 ${segment(renderer, "  function refreshCodexPlusPageNav(", "  /**\n   * 脚本清单变化后同步左面板")}
 refreshCodexPlusPageNav();
 return { title: title.textContent, body: body.innerHTML };`)(activeTab) as { title: string; body: string };
     // 拓展注册 / 撤销后统一刷新不带 tab：拓展页仍是拓展列表，不能换成 Codex++ 主页导航。
     assert.deepEqual(pageNav("extensions"), { title: "拓展", body: "items:extensions" });
-    assert.deepEqual(pageNav("home"), { title: "Codex++", body: "items:home" });
+    assert.deepEqual(pageNav("home"), { title: "LinkBridge Connect", body: "items:home" });
     // 统一刷新确实是无参调用，这条默认值才有意义。
     assert.match(renderer, /for \(const refresh of \[\s*refreshCodexPlusPageNav,/);
   });
@@ -1837,7 +1852,7 @@ return codexPlusNavEntryReusable(node);`)({ __codexPlusBackendGeneration: latest
     assert.deepEqual(names, ["mine", "done", "high", "sus", "low", "old"]);
     assert.ok(html.includes("bob/high &lt;desc&gt;"));
     assert.match(html, /data-tone="danger" title="名字仿冒官方">可疑/);
-    assert.match(html, />需要更新 Codex\+\+</);
+    assert.match(html, />需要更新 LinkBridge Connect</);
     assert.match(html, /后台进程/);
     assert.match(html, /本机源码/);
     assert.match(html, /class="ext-cover-version">· v0\.3\.1/);
@@ -2120,7 +2135,7 @@ return {
     runtime.responses["/extension-market/dsh:reinspect"] = { status: "failed", message: "Unknown bridge path" };
     runtime.click(fakeTarget({ "data-codex-dsh-action": "reinspect", "data-codex-dsh-id": "word" }));
     await settle(); await settle();
-    assert.match(runtime.sources.dsh.notice.text, /需要新版 Codex\+\+ 管理工具/);
+    assert.match(runtime.sources.dsh.notice.text, /需要新版 LinkBridge Connect/);
   });
 
   it("installs curated packages through prepare → confirm → install and discards on cancel", async () => {
@@ -3353,6 +3368,7 @@ describe("拓展菜单与设置页挂载", () => {
         renderBackendStatus = noop, loadUserScripts = noop, loadCodexAmbientSuggestionsSetting = noop, observeCodexPlusPageLayout = noop,
         syncCodexPlusSettingsGroups = noop, handleExtensionIconError = noop, handleExtensionIconLoad = noop,
         mountCodexPlusExtensionDetail = noop;
+      const codexPlusUiIsEnglish = () => false, installCodexPlusEmbeddedNav = node => events.push("directory");
       const codexPlusVersion = "test", codexPlusBuild = "test", codexPlusExtensionsQuery = "", codexPlusSettingsActiveGroup = "tools",
         codexPlusSettingsCatalog = {}, codexPlusDiscoveryIcons = {}, codexPlusSettingsSectionsFingerprint = empty,
         renderCodexPlusExtensionsDetail = empty, renderCodexPlusSettingsCatalogSections = () => sections,
@@ -3389,7 +3405,11 @@ describe("拓展菜单与设置页挂载", () => {
     const { html } = modal("home", page.sections());
     assert.match(html, /<input[^>]*data-codex-extensions-search="true"/);
     assert.match(html, /data-codex-plus-extensions-detail="true"/);
-    assert.match(html, /data-addon.*data-codex-plus-settings-group="ext-menu".*data-codex-plus-ext-menu-host="true".*data-codex-plus-settings-group="tools".*提出问题/s);
+    assert.match(html, /data-addon.*data-codex-plus-settings-group="ext-menu".*data-codex-plus-ext-menu-host="true".*data-codex-plus-settings-group="tools".*关于 LinkBridge Connect/s);
+    assert.ok(html.includes("https://linkbridgecloud.com/docs/zh-cn/clients/codex/#connect"));
+    assert.ok(html.includes("https://github.com/CCZDXKA/linkbridge-connect"));
+    assert.ok(html.includes("https://github.com/BigPizzaV3/CodexPlusPlus"));
+    assert.doesNotMatch(html, /discord\.gg|t\.me\/CodexPlusPlus/);
     // 每个分组一个容器，左栏一项对应一个；标签就是分组标题。
     const groups = Array.from(html.matchAll(/<div class="codex-plus-settings-group" data-codex-plus-settings-group="([^"]+)" data-codex-plus-settings-label="([^"]+)"/g), ([, id, label]) => ({ id, label }));
     const expectedGroupEntries = catalog.groups
@@ -3425,7 +3445,8 @@ describe("拓展菜单与设置页挂载", () => {
       assert.ok(nav, `${active} 缺少左栏`);
       assert.ok(nav.innerHTML.includes('data-codex-plus-page-nav-body="true"'));
       assert.ok(nav.innerHTML.includes(active === "home" ? "groups" : "scripts"));
-      assert.deepEqual(h.events.slice(-3), ["layout", active, [true, active]]);
+      const beforeTab = active === "extensions" ? ["layout", "directory"] : ["layout"];
+      assert.deepEqual(h.events.slice(-beforeTab.length - 2), [...beforeTab, active, [true, active]]);
       if (active === "home") assert.deepEqual(h.events.slice(1, 3), ["header", ["data-codex-plus-settings-paged", "true"]]);
       assert.doesNotMatch(h.html, /class="codex-plus-modal-close"/);
     }

@@ -7,6 +7,8 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -40,7 +42,7 @@ namespace LinkBridgeConnect
         }
     }
 
-    internal sealed class DirectStore
+    internal sealed partial class DirectStore
     {
         private const int MaxToml = 2 * 1024 * 1024;
         private const int MaxCatalog = 16 * 1024 * 1024;
@@ -440,13 +442,23 @@ namespace LinkBridgeConnect
             }
         }
 
-        private static void Write(string path, byte[] content, string expected)
+        private static FileStream CreatePrivate(string temp)
+        {
+            var acl = new FileSecurity();
+            acl.SetAccessRuleProtection(true, false);
+            using (var user = WindowsIdentity.GetCurrent())
+                acl.AddAccessRule(new FileSystemAccessRule(user.User, FileSystemRights.FullControl, AccessControlType.Allow));
+            return new FileStream(temp, FileMode.CreateNew, FileSystemRights.FullControl,
+                                  FileShare.None, 4096, FileOptions.None, acl);
+        }
+
+        private static void Write(string path, byte[] content, string expected, bool restricted = false)
         {
             CheckPath(path);
-            string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            string temp = Path.Combine(Path.GetDirectoryName(path), ".lb-" + Guid.NewGuid().ToString("N") + ".tmp");
             bool created = false;
             try {
-                using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var stream = restricted ? CreatePrivate(temp) : new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     created = true;
                     stream.Write(content, 0, content.Length);

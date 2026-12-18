@@ -101,11 +101,15 @@
     const writeManagedLocale = (value) => {
       try {
         if (value) {
-          window.localStorage.setItem(managedLocaleStorageKey, JSON.stringify(value));
+          const serialized = JSON.stringify(value);
+          window.localStorage.setItem(managedLocaleStorageKey, serialized);
+          return window.localStorage.getItem(managedLocaleStorageKey) === serialized;
         } else {
           window.localStorage.removeItem(managedLocaleStorageKey);
+          return true;
         }
       } catch {
+        return false;
       }
     };
 
@@ -225,9 +229,9 @@
           }
           return;
         }
-        if (!managed) {
-          writeManagedLocale({ appliedLocale: locale, previousValue: currentValue });
-        }
+        // 用户可能在未注入的原生客户端里改过语言。保存最近的选择，并在
+        // 读回恢复记录成功后才覆盖原生值，避免存储不可用时丢失原设置。
+        if (!writeManagedLocale({ appliedLocale: locale, previousValue: currentValue })) return;
         await writeLocaleOverride(locale);
         reloadAfterLocaleChange(locale);
         return;
@@ -629,21 +633,26 @@
 
   /**
    * 注入端界面语言判断：
-   * 1. 管理器显式切到英文（settings.uiLanguage === "en"）时返回 true；
-   * 2. Codex 宿主显式声明英文（<html lang="en...">）时返回 true；
-   * 3. 中文界面及未声明 lang 的单测环境默认走中文，避免影响既有断言。
+   * 内置界面和拓展共享同一优先级。强制中文读取启动时实际生效的开关，
+   * 避免用户修改待重启的设置后出现局部切换。保留宿主的地区代码供拓展选词条。
    */
-  function codexPlusUiIsEnglish() {
+  function codexPlusEffectiveUiLocale() {
     try {
+      if (typeof window !== "undefined" && window.__CODEX_PLUS_FORCE_CHINESE_LOCALE__?.enabled === true) return "zh-CN";
       const pref = typeof codexPlusBackendSettings === "object" && codexPlusBackendSettings
         ? String(codexPlusBackendSettings.uiLanguage || "").trim().toLowerCase()
         : "";
-      if (pref === "en") return true;
-      const lang = String(document?.documentElement?.lang || "").trim();
-      return /^en(?:\b|[-_])/i.test(lang);
+      if (pref === "zh") return "zh-CN";
+      if (pref === "en") return "en-US";
+      return String(globalThis.document?.documentElement?.lang || "").trim()
+        || String(globalThis.navigator?.language || "").trim() || "zh-CN";
     } catch (_) {
-      return false;
+      return "zh-CN";
     }
+  }
+
+  function codexPlusUiIsEnglish() {
+    return /^en(?:\b|[-_])/i.test(codexPlusEffectiveUiLocale());
   }
 
   /** 注入端轻量双语文本选择：英文 Codex 下显示英文，中文下显示中文。 */
@@ -953,13 +962,17 @@
     "Codex 没有返回授权地址": "Codex did not return an authorization URL",
     "Codex 现在经本地服务聚合。点任一家「使用」就直接切过去（自动断开本地服务）。": "Codex is currently aggregated via Local Service. Click Use on any provider to switch directly (Local Service will disconnect automatically).",
     "Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 Codex++ 设置里，": "Codex UI and built-in Plugin availability is mostly controlled by Statsig remote flags. Overrides here affect only local UI and local Plugin capabilities; server-side features (Cloud tasks, real quotas) are unchanged. Selections are saved in Codex++ settings and ",
+    "Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 LinkBridge Connect 设置里，": "Codex UI and built-in Plugin availability is mostly controlled by Statsig remote flags. Overrides here affect only local UI and local Plugin capabilities; server-side features (Cloud tasks, real quotas) are unchanged. Selections are saved in LinkBridge Connect settings and ",
     "Codex 界面还没准备好，稍后再试": "Codex UI is not ready yet. Try again shortly",
     "Codex 登录身份": "Codex sign-in identity",
     "Codex 的实时配置被改过": "Live Codex config was modified",
     "Codex 的连接方式": "Codex connection method",
     "Codex 直接连一家，关掉 Codex++ 也能用（需协议转换的除外）；换一家点「使用」。": "Codex connects directly to one provider and keeps working even when Codex++ is closed (unless protocol conversion is needed). Click Use to switch.",
+    "Codex 直接连一家，关掉 LinkBridge Connect 也能用（需协议转换的除外）；换一家点「使用」。": "Codex connects directly to one provider and keeps working even when LinkBridge Connect is closed (unless protocol conversion is needed). Click Use to switch.",
+    "Codex 直连当前供应商。要切换，请点击目标供应商旁的「使用」。": "Codex connects directly to the active provider. Select “Use” next to another provider to switch.",
     "Codex 窗口的皮肤与壁纸": "Skins and wallpapers for the Codex window",
     "Codex 自带、但设置里没有入口的几项。保存后新会话立即生效，已打开的会话保持原样；同时写进 Codex++ 通用配置，切换供应商不会丢。": "Built-in Codex options without native settings UI. Takes effect immediately for new chats while open chats stay unchanged; saved to Codex++ common config so switching providers won't lose them.",
+    "Codex 自带、但设置里没有入口的几项。保存后新会话立即生效，已打开的会话保持原样；同时写进 LinkBridge Connect 通用配置，切换供应商不会丢。": "Built-in Codex options without native settings UI. Takes effect immediately for new chats while open chats stay unchanged; saved to LinkBridge Connect common config so switching providers won't lose them.",
     "Codex 请求使用 macOS / Windows 的系统代理设置。": "Route Codex requests through macOS / Windows system proxy settings.",
     "Codex 跑任务时让电脑不进入睡眠。": "Keep your computer awake while Codex is running tasks.",
     "Codex 配置里新增了「Codex++ 拓展钩子」，请在 Codex 的 Hooks 设置里信任一次，新开对话生效": "Added \"Codex++ Extension Hooks\" to Codex config. Trust it once in Codex Hooks settings; it takes effect in new chats.",
@@ -1009,6 +1022,14 @@
     "LaTeX 编辑时自动编译": "Auto-Compile LaTeX on Edit",
     "LaTeX、阅读与内置浏览器": "LaTeX, Reading & Built-in Browser",
     "LaTeX（内置 Tectonic 编译）": "LaTeX (Built-in Tectonic)",
+    "LinkBridge Cloud 专用连接工具，启动时加载增强功能，保留 Codex 原始安装文件。": "A connection tool for LinkBridge Cloud. Enhancements load at startup and leave the original Codex installation intact.",
+    "LinkBridge Connect 后端没有响应": "LinkBridge Connect backend did not respond",
+    "LinkBridge Connect 后端还没就绪": "LinkBridge Connect backend is not ready yet",
+    "LinkBridge Connect 拓展中间件超时": "LinkBridge Connect extension middleware timed out",
+    "LinkBridge Connect 是通过外部 launcher 注入的增强菜单，不修改 Codex App 原始安装文件。": "LinkBridge Connect is an enhancement menu injected by an external launcher without modifying the original Codex app files.",
+    "LinkBridge Connect 设置分组": "LinkBridge Connect settings sections",
+    "LinkBridge Connect 设置还没就绪": "LinkBridge Connect settings are not ready yet",
+    "LinkBridge Connect 里快捷键在拓展里改": "Customize LinkBridge Connect shortcuts in Extensions",
     "Linux 上改用 bubblewrap 做沙箱。": "Use bubblewrap (bwrap) as the Sandbox on Linux.",
     "Linux 用 bwrap 沙箱": "Linux Bubblewrap Sandbox",
     "MCP JSON 已复制": "MCP JSON copied",
@@ -1030,10 +1051,15 @@
     "OpenAI 会话身份仅支持 Responses API；Chat Completions 不支持 ChatGPT Remote 的远程压缩。请切换协议或改回 Custom。": "OpenAI session identity only supports the Responses API; Chat Completions does not support ChatGPT Remote remote compaction. Switch protocol or return to Custom.",
     "OpenAI 兼容": "OpenAI compatible",
     "OpenAI插件1(Codex++)": "OpenAI Plugin 1 (Codex++)",
+    "OpenAI插件1(LinkBridge Connect)": "OpenAI Plugin 1 (LinkBridge Connect)",
     "OpenAI插件2(Codex++)": "OpenAI Plugin 2 (Codex++)",
+    "OpenAI插件2(LinkBridge Connect)": "OpenAI Plugin 2 (LinkBridge Connect)",
     "OpenAI插件3(Codex++)": "OpenAI Plugin 3 (Codex++)",
+    "OpenAI插件3(LinkBridge Connect)": "OpenAI Plugin 3 (LinkBridge Connect)",
     "OpenAI插件4(Codex++)": "OpenAI Plugin 4 (Codex++)",
+    "OpenAI插件4(LinkBridge Connect)": "OpenAI Plugin 4 (LinkBridge Connect)",
     "OpenAI插件5(Codex++)": "OpenAI Plugin 5 (Codex++)",
+    "OpenAI插件5(LinkBridge Connect)": "OpenAI Plugin 5 (LinkBridge Connect)",
     "OpenAI（兼容 ChatGPT Remote）": "OpenAI (ChatGPT Remote compatible)",
     "PR 合并或触发彩蛋时在窗口内播放彩带炮动效。": "Play confetti effects in the window when a PR merges or an Easter egg triggers.",
     "Plan 等协作模式。": "Collaboration modes such as Plan.",
@@ -1137,7 +1163,6 @@
     "一键安装链接已复制": "One-click install link copied",
     "一键解锁全部套件": "Unlock all bundles",
     "一键解锁内置插件套件": "Unlock Bundled Plugin Suite",
-    "万物皆拓展": "Everything is an extension",
     "上一张": "Previous",
     "上下文与压缩": "Context & compaction",
     "上下文微调": "Context Tuning",
@@ -1185,7 +1210,6 @@
     "不附带（never）": "Never attach (never)",
     "与本地服务配置一致": "Matches local service config",
     "与本地服务配置不符": "Does not match the local service configuration",
-    "两台设备可加入同一个 Tailscale 网络，或在 Codex++ 管理器的「远程控制」中选择手机 App 或浏览器跨网连接。": "Join the same Tailscale network on both devices, or choose remote access for the mobile app or browser under Remote Control in the Codex++ manager.",
     "个人微信连接": "Personal WeChat connection",
     "中": "Medium",
     "中断": "Interrupt",
@@ -1394,6 +1418,7 @@
     "先发一条普通消息开始会话，再用 ! 运行命令": "Send a regular message to start the conversation before running ! commands",
     "先启用远程控制": "Enable Remote Control first",
     "先在 Codex++「连接与供应商」的「更多设置」里打开供应商配置切换": "First enable provider switching under Codex++ → Connection & providers → More settings.",
+    "先在 LinkBridge Connect「连接与供应商」的「更多设置」里打开供应商配置切换": "First enable provider switching under LinkBridge Connect → Connection & providers → More settings.",
     "先填允许的微信用户 ID（不能是 *）并填好工作目录，才能打开。": "Enter allowed WeChat user IDs (cannot be *) and a working directory before enabling.",
     "先添加至少 1 个可用的 API 供应商或官方登录账号，再把它加为成员。": "Add at least one available API provider or official signed-in account before adding it as a member.",
     "免费": "Free",
@@ -1413,7 +1438,7 @@
     "共享供应商是空的，先在「共享供应商」里添加供应商": "The shared providers is empty. Add a provider under Shared providers first",
     "共享供应商里没有这个模型": "No provider in the pool offers this model",
     "关": "Off",
-    "关于 Codex++": "About Codex++",
+    "关于 LinkBridge Connect": "About LinkBridge Connect",
     "关掉的内置网关环节": "Disabled built-in gateway stages",
     "关掉皮肤并清掉当前窗口里的皮肤，主题库不受影响。": "Turn off Dream Skin and clear it from the current window. Your theme library is unaffected.",
     "关键路径计时": "Critical Path Timing",
@@ -1487,6 +1512,7 @@
     "刷新中…": "Refreshing…",
     "刷新拓展": "Refresh extensions",
     "刷新状态": "Refresh state",
+    "刷新界面配置": "Refresh UI settings",
     "前往配对": "Go to pairing",
     "前端请求路由": "Front-end request routes",
     "剩余": "Remaining",
@@ -1553,6 +1579,7 @@
     "取消选中（Esc）": "Deselect (Esc)",
     "取许可证文本": "Fetch license text",
     "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / Codex++ 才能完成验收，不会自动重启。": "Target sites in controlled tabs may receive an x-browser-agent header containing a session identifier. The native extension retains its enabled state; turning off this compatibility option or restoring service files does not disable the extension's saved setting.\n\nThis option does not replace site authorization, enterprise policies, or browser action approvals. It only applies to stable Edge / Chrome extensions on supported Windows native runtimes.\n\nAfter saving, manually quit and restart Codex / Codex++ to verify—it will not restart automatically.",
+    "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / LinkBridge Connect 才能完成验收，不会自动重启。": "Target sites in controlled tabs may receive an x-browser-agent header containing a session identifier. The native extension retains its enabled state; turning off this compatibility option or restoring service files does not disable the extension's saved setting.\n\nThis option does not replace site authorization, enterprise policies, or browser action approvals. It only applies to stable Edge / Chrome extensions on supported Windows native runtimes.\n\nAfter saving, manually quit and restart Codex / LinkBridge Connect to verify—it will not restart automatically.",
     "受管理": "Managed",
     "受管理的 hook 不能在这里切换": "Managed hooks cannot be toggled here",
     "只保留 code mode，不再暴露逐个工具调用。需先开 code_mode。": "Keep only Code mode and hide individual tool calls. Requires code_mode.",
@@ -1649,6 +1676,7 @@
     "回答大纲": "Answer outline",
     "回车保存；⌘/Ctrl+回车保存并打开详情": "Enter to save; ⌘/Ctrl+Enter to save and open details",
     "回退到本轮之前 · Codex++": "Roll back before this turn · Codex++",
+    "回退到本轮之前 · LinkBridge Connect": "Roll back before this turn · LinkBridge Connect",
     "回退响应的会话不匹配。": "Rollback response conversation mismatch.",
     "回退完成": "Rollback complete",
     "回退已停止。已经撤销的操作不会自动重做，原对话保留。": "Rollback stopped. Already undone actions will not be redone, and the original conversation is kept.",
@@ -1671,6 +1699,10 @@
     "在 Codex++ 中打开": "Open in Codex++",
     "在 Codex++ 中添加": "Add in Codex++",
     "在 Codex++ 设置页选择新任务模式、新项目目录和可见侧栏项目，收藏消息以便回看": "Choose the mode for new tasks, the folder for new projects and visible sidebar entries in Codex++ settings, and bookmark messages to revisit them.",
+    "在 LinkBridge Connect 中打开": "Open in LinkBridge Connect",
+    "在 LinkBridge Connect 中添加": "Add in LinkBridge Connect",
+    "在 LinkBridge Connect 中管理供应商、检查本地服务和维护会话。": "Manage providers, local services and sessions in LinkBridge Connect.",
+    "在 LinkBridge Connect 设置页选择新任务模式、新项目目录和可见侧栏项目，收藏消息以便回看": "Choose the mode for new tasks, the folder for new projects and visible sidebar entries in LinkBridge Connect settings, and bookmark messages to revisit them.",
     "在 Mini 浮窗控制条上方展示原生智能伙伴形象。": "Display the native companion avatar above the Mini overlay control bar.",
     "在 TUI 中启用完整工作区视图与项目导航。": "Enable full workspace view and project navigation in TUI.",
     "在 TUI 中支持 /statusline 自定义底部状态栏（Beta，需重启 TUI）。": "Enable /statusline to customize the TUI bottom status bar (Beta; requires restarting TUI).",
@@ -1688,6 +1720,7 @@
     "在对话内直接生成可交互图表（折线/柱状/热力/桑基/火焰图/瀑布图）、地图、3D 模型与 UI 预览。": "Generate interactive charts (line, bar, heatmap, Sankey, flame, waterfall), maps, 3D models, and UI previews directly in chat.",
     "在工具结果中附带执行耗时与来源元数据。": "Attach execution duration and source metadata to tool results.",
     "在工具调用、会话开始结束等节点挂脚本。": "Run custom scripts on hooks such as tool calls and session start/end.",
+    "在左侧查看已安装的拓展，或在下方浏览和安装新拓展。": "See installed extensions on the left or browse and install extensions below.",
     "在左边列表里点一个任务，或用 ↑ ↓ 切换。": "Click a task in the left list, or use ↑ ↓ to navigate.",
     "在手机上用": "Use on mobile",
     "在本地实时语音/视觉会话中推送本地画面帧。": "Stream local video frames in Local realtime Voice/vision sessions.",
@@ -1707,6 +1740,7 @@
     "地址缺失": "Endpoint missing",
     "地址要以 http:// 或 https:// 开头": "The URL must start with http:// or https://",
     "垂直偏移": "Vertical offset",
+    "基于开源项目": "Based on",
     "基本": "Basic",
     "基本信息": "Details",
     "填的仓库名不一致，没有删除。": "Repository name did not match; nothing was deleted.",
@@ -1793,6 +1827,7 @@
     "实验": "Labs",
     "实验中的审批助手第三代实现。": "Experimental third-generation approval guardian.",
     "实验中的权限策略包。": "Experimental permission policy bundles.",
+    "实验功能": "Feature Lab",
     "审批": "Review",
     "审批与提问": "Approvals and questions",
     "审批信任编排器连接器": "Trust Orchestrator Connectors",
@@ -1818,6 +1853,7 @@
     "容量错误自动重试": "Auto-retry on capacity errors",
     "密钥库存储": "Keychain Storage",
     "密钥改存系统密钥库，而不是明文配置文件。": "Store secrets in the OS keychain instead of plaintext config files.",
+    "密钥管理": "API keys",
     "对 Code mode 中重复的 MCP 工具返回做去重，省 token。": "Deduplicate repeated MCP tool responses in Code mode to save tokens.",
     "对 Code mode 内的命令输出做缓冲批处理。": "Buffer and batch command output inside Code mode.",
     "对已开放网络的沙箱会话施加代理限制。": "Enforce proxy restrictions on network-enabled Sandbox sessions.",
@@ -1828,7 +1864,7 @@
     "对话最大宽度（像素）": "Max conversation width (px)",
     "导入": "Import",
     "导入 dsh 插件": "Import dsh plugin",
-    "导入 dsh（deepseek-harness）插件：工具插件经 Codex++ 托管的 MCP 在 Codex 里调用，skill 导入 Codex Skills，MCP 配置可一键复制导入；系统提示词与工具前后、回合前后的事件经自动生成的配套拓展转成网关 instructions 与 Codex 钩子。依赖 dsh agent 循环、会话或模型服务的插件无法在 Codex 里运行，会逐项说明原因。": "Import dsh (deepseek-harness) plugins: tool plugins run in Codex through an MCP server managed by Codex++, skills go into Codex Skills, and MCP configs can be copied and imported; system prompts and tool/turn events become gateway instructions and Codex hooks through a generated companion extension. Plugins that need the dsh agent loop, sessions or model services cannot run in Codex; the reason is shown for each one.",
+    "导入 dsh（deepseek-harness）插件：工具插件经 LinkBridge Connect 托管的 MCP 在 Codex 里调用，skill 导入 Codex Skills，MCP 配置可一键复制导入；系统提示词与工具前后、回合前后的事件经自动生成的配套拓展转成网关 instructions 与 Codex 钩子。依赖 dsh agent 循环、会话或模型服务的插件无法在 Codex 里运行，会逐项说明原因。": "Import dsh (deepseek-harness) plugins: tool plugins run in Codex through an MCP server managed by LinkBridge Connect, skills go into Codex Skills, and MCP configs can be copied and imported; system prompts and tool/turn events become gateway instructions and Codex hooks through a generated companion extension. Plugins that need the dsh agent loop, sessions or model services cannot run in Codex; the reason is shown for each one.",
     "导入 skill": "Import skills",
     "导入为新供应商": "Import as new provider",
     "导入主题包": "Import theme pack",
@@ -1860,13 +1896,14 @@
     "工作区依赖": "Workspace Dependencies",
     "工作区用量提醒": "Workspace Usage Alerts",
     "工作区附件回传": "Workspace attachment replies",
+    "工作台": "Dashboard",
     "工作目录": "Working directory",
     "工作目录、shell、日期等，约 900 字": "Working directory, shell, date, etc. (~900 chars)",
     "工具与关于": "Tools & About",
     "工具产出的音频通过本地临时文件传递而非内联 base64。": "Pass tool-generated audio via local temp files instead of inline base64.",
     "工具多时先检索再调用，压缩提示词里的工具清单。": "Search tools before calling when many exist, shrinking the prompt tool list.",
     "工具建议": "Tool Suggestions",
-    "工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 Codex++ 托管的一条 MCP 配置）。": "Tool plugins need the dsh plugins MCP connected to Codex first (writes one MCP entry managed by Codex++).",
+    "工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 LinkBridge Connect 托管的一条 MCP 配置）。": "Tool plugins need the dsh plugins MCP connected to Codex first (writes one MCP entry managed by LinkBridge Connect).",
     "工具数量超过阈值时改为按需检索，而不是全部塞进上下文。": "Discover tools on demand once their count exceeds a threshold instead of loading all into context.",
     "工具检索": "Tool Search",
     "工具清单与结果按增量下发，减少整包重传。": "Stream tool lists and results incrementally to reduce full payload resends.",
@@ -1906,6 +1943,7 @@
     "已取消切换，未改动任何文件。": "Switch canceled; no files were modified.",
     "已取消导出，恢复记录仍保留在本机。": "Export canceled. The recovery log is still saved locally.",
     "已启用": "Enabled",
+    "已启用的供应商共用一个模型列表。请保持 LinkBridge Connect 运行。": "Enabled providers share a single model list. Keep LinkBridge Connect running.",
     "已启用的拓展注册的开关与操作。": "Toggles and actions registered by enabled extensions.",
     "已在浏览器打开登录页，登录完成后回到这里。": "Sign-in page opened in your browser. Return here after signing in.",
     "已处理消息": "Processed messages",
@@ -1922,6 +1960,7 @@
     "已扫码，请在手机上确认": "Scanned. Confirm on your phone",
     "已按 prompt 展开参数，按回车发送": "Arguments expanded from prompt; press Enter to send",
     "已收藏（在 Codex++ 里收藏的模型）": "Starred (models starred in Codex++)",
+    "已收藏（在 LinkBridge Connect 里收藏的模型）": "Starred (models starred in LinkBridge Connect)",
     "已断开本地服务，Codex 改回直连。": "Disconnected from Local Service; Codex switched back to Direct.",
     "已添加消息书签": "Message bookmarked",
     "已添加的项目目录": "Added project directories",
@@ -1968,6 +2007,7 @@
     "开": "On",
     "开发中": "In Development",
     "开发中 / 已弃用的 feature 可能让会话异常或丢失数据；已移除的写入后不一定生效，面板会回读并如实提示。中文说明由 Codex++ 补充，服务端带了说明时以服务端为准。服务端校验的能力（云端任务、真实配额）不受这里影响。": "In-development or deprecated features may destabilize sessions or cause data loss; removed ones may have no effect when written—the panel reads back and reports actual status. Descriptions are supplemented by Codex++, with server-provided descriptions taking priority. Server-enforced capabilities (Cloud tasks, real quotas) are unaffected.",
+    "开发者工具": "Developer tools",
     "开启": "On",
     "开启后切换到本聚合时，会把默认成员的 ChatGPT 凭据一并写进 Codex（代理 Key 保留），账号在 Codex 里就是登录态。": "When enabled, switching to this pool also writes the default member's ChatGPT credentials into Codex (keeping the proxy key) so the account stays signed in.",
     "开启远程控制会中断正在独立后台运行的微信专注轮次。": "Enabling remote control interrupts WeChat Focus turns running independently in the background.",
@@ -2037,6 +2077,7 @@
     "微信连接操作失败": "WeChat connection action failed",
     "微信连接未启动。": "WeChat connection is not running.",
     "微信连接由 Codex++ 管理工具托管：Codex 没开着也能在微信里发消息给 Codex。": "WeChat connection is hosted by Codex++ Manager: you can message Codex from WeChat even when Codex is closed.",
+    "微信连接由 LinkBridge Connect托管：Codex 没开着也能在微信里发消息给 Codex。": "WeChat connection is hosted by LinkBridge Connect: you can message Codex from WeChat even when Codex is closed.",
     "微信里发起的会话及时出现在 Codex 桌面会话列表，并归到对应项目": "Makes sessions started from WeChat show up in the Codex desktop session list under the right project",
     "微信里的新会话用这个模型；推理强度跟着模型走。": "New WeChat sessions use this model; reasoning effort follows the model.",
     "微信项目的实例归属不唯一": "Ambiguous instance ownership for WeChat project",
@@ -2078,13 +2119,16 @@
     "打开 DevTools": "Open DevTools",
     "打开 Discord": "Open Discord",
     "打开 GitHub Issues 反馈问题或建议。": "Open GitHub Issues to report bugs or share suggestions.",
+    "打开 LinkBridge Connect失败": "Failed to open LinkBridge Connect",
     "打开 MCP 设置": "Open MCP settings",
     "打开 Telegram": "Open Telegram",
     "打开会话维护": "Open session maintenance",
     "打开历史会话时提前预热上下文与缓存，降低首轮等待。": "Pre-warm context and cache when reopening a past session to cut first-turn latency.",
+    "打开开发者工具": "Open developer tools",
     "打开当前 Codex 页面开发者工具，方便查看用户拓展报错。": "Open DevTools for the current Codex page to inspect user extension errors.",
     "打开登录链接": "Open login link",
     "打开的供应商合在一起给 Codex 用，模型都列进模型选择器。需要 Codex++ 在后台运行。": "Enabled providers are pooled together for Codex and listed in the model picker. Requires Codex++ running in the background.",
+    "打开的供应商合在一起给 Codex 用，模型都列进模型选择器。需要 LinkBridge Connect 在后台运行。": "Enabled providers are pooled together for Codex and listed in the model picker. Requires LinkBridge Connect running in the background.",
     "打开管理器失败": "Failed to open manager",
     "打开管理工具": "Open Manager",
     "打开管理工具失败": "Failed to open Manager",
@@ -2135,7 +2179,7 @@
     "拦截危险命令": "Block dangerous commands",
     "拿不到远程开关时补开「替我审批」": "Restore \"Approve for me\" when remote flags are unavailable",
     "指定后，Codex 自动命名、重新命名会话的请求固定发给该成员，普通对话不受影响；若该成员不可用会直接报错，避免静默转给其他成员。": "When set, Codex's requests to title or retitle conversations always go to this member; regular conversations are unaffected. If the member is unavailable, it returns an explicit error instead of falling back to another member.",
-    "指定后，Codex++ 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。": "When set, Codex++ manages extract_model and consolidation_model under [memories] in config.toml and routes them exclusively to this member; if unavailable, it returns an explicit error instead of falling back to another member.",
+    "指定后，LinkBridge Connect 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。": "When set, LinkBridge Connect manages extract_model and consolidation_model under [memories] in config.toml and routes them exclusively to this member; if unavailable, it returns an explicit error instead of falling back to another member.",
     "按 skill 导入": "Imported as skill",
     "按一次开始录音，再按一次停止并插入文字。热键冲突会在保存时报告。": "Press once to start recording, and again to stop and insert text. Hotkey conflicts are reported on save.",
     "按上报用量判断压缩": "Compact Using Reported Usage",
@@ -2166,6 +2210,7 @@
     "换个关键词试试，编号写 T-12 或 12 都行。": "Try another keyword—IDs work as T-12 or 12.",
     "授权后读取和发送本机 macOS 信息（需要电脑操控前置开关）。": "Read and send local macOS Messages after granting permission (requires Computer Use).",
     "接入 Codex": "Connect to Codex",
+    "接入指南": "Setup guide",
     "接口地址": "API base URL",
     "接近配额时提示工作区管理员。": "Notify workspace admins when approaching quota limits.",
     "控制下一步建议与回答大纲。": "Configure next-step suggestions and the answer outline.",
@@ -2185,7 +2230,7 @@
     "提及 v2": "Mentions v2",
     "提示词": "Prompts",
     "提示词 → instructions": "Prompt → instructions",
-    "提示词只对经 Codex++ 本地代理 / 网关发出的请求生效。": "The prompt only applies to requests sent through the Codex++ local proxy / gateway.",
+    "提示词只对经 LinkBridge Connect 本地代理 / 网关发出的请求生效。": "The prompt only applies to requests sent through the LinkBridge Connect local proxy / gateway.",
     "提示词组装 → 网关": "Prompt assembly → gateway",
     "提醒": "Alerts",
     "插件": "Plugins",
@@ -2296,6 +2341,7 @@
     "无法确定会话主机归属，请使用 Codex 原生会话管理": "Unable to determine the host for this conversation. Please use native Codex session management",
     "无法结束录音，请重录": "Unable to stop recording. Please record again",
     "无法获取此聊天的原生回退接口，未执行回退。请确认通过最新 Codex++ 测试版启动客户端。": "Unable to access the native rollback API for this chat; rollback skipped. Make sure the client was launched via the latest Codex++ beta.",
+    "无法获取此聊天的原生回退接口，未执行回退。请确认通过最新版 LinkBridge Connect启动客户端。": "Unable to access the native rollback API for this chat; rollback skipped. Make sure the client was launched via the latest LinkBridge Connect beta.",
     "无法获取还原预览": "Unable to load restore preview",
     "无法解析": "Cannot parse",
     "无法读取": "Unable to read",
@@ -2438,6 +2484,7 @@
     "本机源码": "Local source",
     "本机用量历史": "Local usage history",
     "本机访问链接": "Link on this computer",
+    "本版源码": "Source code",
     "机器人": "Bot",
     "机器人 Webhook": "Robot webhook",
     "机器人操作失败": "Bot action failed",
@@ -2445,7 +2492,9 @@
     "机器人配置": "Robot settings",
     "权重": "Weight",
     "权重、只给哪些模型、额度用到多少先不用，在 Codex++ 管理器的「分配方式」里设。": "Weights, model restrictions, and quota thresholds are configured under Distribution in Codex++ Manager.",
+    "权重、只给哪些模型、额度用到多少先不用，在 LinkBridge Connect的「分配方式」里设。": "Weights, model restrictions, and quota thresholds are configured under Distribution in LinkBridge Connect.",
     "权重、只给哪些模型，在 Codex++ 管理器的「分配方式」里设。": "Weights and model restrictions are configured under Distribution in Codex++ Manager.",
+    "权重、只给哪些模型，在 LinkBridge Connect的「分配方式」里设。": "Weights and model restrictions are configured under Distribution in LinkBridge Connect.",
     "权重轮转": "Weighted round-robin",
     "权重轮转会读取每个成员的权重值，权重越高的成员获得更多请求。": "Weighted round-robin reads each member's weight; members with higher weight receive more requests.",
     "权限": "Permissions",
@@ -2457,6 +2506,7 @@
     "极致": "Ultra",
     "极高": "Extra high",
     "柔和背景壁纸，减少对代码阅读的干扰（0–24px），仅作用于壁纸层不影响文字。": "Soften the background wallpaper to reduce distraction while reading code (0–24px). Applies only to the wallpaper layer.",
+    "查看当前 Codex 页面的报错，排查拓展问题。": "Inspect errors on this Codex page to troubleshoot extensions.",
     "查看检查详情": "View check details",
     "查看直连供应商列表，点任一家「使用」即可直接切换过去": "View direct providers and click Use on any provider to switch directly",
     "标签": "Tags",
@@ -2565,6 +2615,7 @@
     "此会话仍使用旧供应商连接，请重新启动 Codex 后重试": "This session is still using the previous provider connection. Restart Codex and try again.",
     "此会话格式不支持可靠截断，未执行回滚。": "This conversation format does not support reliable truncation; rollback skipped.",
     "此会话正在检查连接，请稍后重新发送": "This session is checking its connection. Please resend shortly.",
+    "此供应商需要本地转发或协议转换，请保持 LinkBridge Connect 运行。": "This provider requires local forwarding or protocol conversion. Keep LinkBridge Connect running.",
     "此平台不支持浏览器连接检测": "Browser connection check is not supported on this platform",
     "此平台未提供 Edge / Chrome 请求标识兼容补丁": "Edge / Chrome request header compatibility patch is not available on this platform",
     "此按钮目前只支持本地 Codex 聊天。": "This button currently only supports local Codex chats.",
@@ -2609,6 +2660,7 @@
     "没有找到 git": "Git was not found.",
     "没有找到可用的网络地址，检查一下是否连着 Wi-Fi。": "No usable network address found. Check that this computer is on Wi-Fi.",
     "没有拿到开关清单（Codex++ 注入配置缺失）。": "Could not load flag catalog (Codex++ inject config missing).",
+    "没有拿到开关清单（LinkBridge Connect 注入配置缺失）。": "Could not load flag catalog (LinkBridge Connect inject config missing).",
     "没有选中任务": "No task selected",
     "没有需要改写的配置文件。": "No configuration files need to be changed.",
     "没装连接器时本来就很短": "Already short when no connectors are installed",
@@ -2663,6 +2715,7 @@
     "版本升级时自动同步更新本地守护进程。": "Automatically update the Local daemon when upgrading versions.",
     "状态": "Status",
     "状态已过期；需启动本版本 Codex++ 后重新检查": "Status expired; launch this version of Codex++ and check again",
+    "状态已过期；需启动本版本 LinkBridge Connect 后重新检查": "Status expired; launch this version of LinkBridge Connect and check again",
     "状态待确认": "Status pending",
     "状态文字": "Status text",
     "独立模式": "Standalone mode",
@@ -2705,9 +2758,12 @@
     "登录": "Sign in",
     "登录 shell 重置 PATH 时仍保留 ripgrep 等内置工具。": "Keep bundled tools like ripgrep available even when a login shell resets PATH.",
     "登录、额度和刷新在 Codex++ 管理器里管理。": "Sign-in, quota, and refresh are managed in Codex++ Manager.",
+    "登录、额度和刷新在 LinkBridge Connect里管理。": "Sign-in, quota, and refresh are managed in LinkBridge Connect.",
     "登录凭据、连接参数、Codex CLI 路径": "Credentials, connection settings, Codex CLI path",
     "登录凭据和账号扫码后自动填好，一般不用改；要手动改它们、iLink 地址或 Codex CLI 路径，到 Codex++ 管理工具的微信连接页。": "Credentials and account info are filled automatically after QR sign-in. To edit them, the iLink URL, or the Codex CLI path manually, go to WeChat connection in Codex++ Manager.",
+    "登录凭据和账号扫码后自动填好，一般不用改；要手动改它们、iLink 地址或 Codex CLI 路径，到 LinkBridge Connect的微信连接页。": "Credentials and account info are filled automatically after QR sign-in. To edit them, the iLink URL, or the Codex CLI path manually, go to WeChat connection in LinkBridge Connect.",
     "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 Codex++ 管理器里改。": "Signed-in account (subscription quota and token refresh are managed by Local Service). Edit the model list in Codex++ Manager.",
+    "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 LinkBridge Connect里改。": "Signed-in account (subscription quota and token refresh are managed by Local Service). Edit the model list in LinkBridge Connect.",
     "登录身份已保存，重启 Codex 后生效": "Sign-in identity saved. Restart Codex to take effect.",
     "皮肤": "Skin",
     "皮肤主题": "Skin theme",
@@ -2722,10 +2778,11 @@
     "目标成员": "Target member",
     "直接复用本机已登录状态的 Chrome 标签页、Cookie 与扩展执行网页任务。": "Reuse your local signed-in Chrome tabs, cookies, and extensions to run web tasks.",
     "直接打开 Codex 前，先在 Codex++ 首页打开「自动接管官方 App」。": "Before opening Codex directly, enable \"Auto-takeover of the official app\" on the Codex++ home page.",
+    "直接打开 Codex 前，先在 LinkBridge Connect 首页打开「自动接管官方 App」。": "Before opening Codex directly, enable \"Auto-takeover of the official app\" on the LinkBridge Connect home page.",
     "直接编辑这个供应商的 config.toml / auth.json 快照；上面的字段会同步回读。": "Edit this provider's config.toml / auth.json snapshot directly; the fields above sync back automatically.",
     "直接调用主进程": "Calls main process",
     "直连": "Direct",
-    "直连：Codex 直接连一家供应商，关掉 Codex++ 也能用（需协议转换的除外）；换供应商点「使用」": "Direct: Codex talks to one provider directly and keeps working with Codex++ closed (except providers that need protocol conversion); click Use to change provider",
+    "直连使用一个供应商。需要协议转换时，请保持 LinkBridge Connect 运行。": "Connect to one provider. Keep LinkBridge Connect running if protocol conversion is required.",
     "省略技能描述": "Omit Skill Descriptions",
     "看图工具": "Image Viewer Tool",
     "确定": "OK",
@@ -2760,6 +2817,7 @@
     "第三方 MCP 工具也必须在 code mode 内调用。": "Require third-party MCP tools to be called inside Code mode as well.",
     "第三方模型回答完自动折叠过程": "Collapse third-party model work after the answer",
     "等待下次启动 Codex++；保存设置不会自动重启": "Waiting for next Codex++ launch; saving settings does not auto-restart",
+    "等待下次启动 LinkBridge Connect；保存设置不会自动重启": "Waiting for next LinkBridge Connect launch; saving settings does not auto-restart",
     "等待会话供应商准备超时，请重试": "Timed out waiting for the session provider to get ready. Please try again.",
     "等待原生插件生成运行时": "Waiting for native plugin to generate runtime",
     "等待请求验证": "Waiting for a request",
@@ -2825,7 +2883,6 @@
     "聚合供应商连接暂不可用，本次操作将交由原生会话处理，可能仍使用旧供应商。": "Aggregated provider connection is temporarily unavailable. This action will be handled by the native session and may still use the previous provider.",
     "聚合策略": "Aggregate strategy",
     "聚合请求仍由本地 Responses 代理轮转成员；OpenAI 身份用于让 ChatGPT Remote 识别会话。": "Aggregate requests still rotate members through the local Responses proxy; OpenAI identity lets ChatGPT Remote recognize the session.",
-    "聚合：Codex 经 Codex++ 本地服务，下面打开的供应商合在一起，模型都列进 Codex 的模型选择器，不用切换；需要 Codex++ 在后台运行": "Combined: Codex goes through the Codex++ local service, every provider turned on below is combined and all their models show up in Codex's model picker, with no switching; needs Codex++ running in the background",
     "背景色": "Background",
     "脚本": "Script",
     "自动": "Auto",
@@ -2888,6 +2945,7 @@
     "设置面板需要 render({ container, config, saveConfig })": "Settings panel requires render({ container, config, saveConfig })",
     "设置项": "Settings",
     "设置项清单由 Codex++ 后端提供，读取完成后显示。": "The settings manifest is provided by the Codex++ backend and will appear once loaded.",
+    "设置项清单由 LinkBridge Connect 后端提供，读取完成后显示。": "The settings manifest is provided by the LinkBridge Connect backend and will appear once loaded.",
     "设置项读取失败": "Failed to load settings",
     "访问地址": "Addresses",
     "访问设置": "Access settings",
@@ -2915,6 +2973,7 @@
     "请从原主机打开此会话，再打开书签以定位消息": "Open this conversation on its original host, then open the bookmark to jump to the message",
     "请先停止当前回复，再恢复连接": "Stop the current reply before restoring the connection.",
     "请先在 Codex++ 设置中开启轮次回退。": "Enable turn rollback in Codex++ settings first.",
+    "请先在 LinkBridge Connect 设置中开启轮次回退。": "Enable turn rollback in LinkBridge Connect settings first.",
     "请先在管理工具中配置并启用语音服务": "Configure and enable Dictation service in the manager first",
     "请先安装 GitHub CLI，再运行 gh auth login 登录": "Install GitHub CLI, then run gh auth login.",
     "请先开启实验性轮次回退，原对话保留。": "Enable experimental turn rollback first; original conversation kept.",
@@ -3046,9 +3105,9 @@
     "还没有记录。": "No records yet.",
     "还没有读取。": "Not loaded yet.",
     "还没有连上 Codex 的 app-server": "Not connected to Codex App Server yet",
-    "这一家需要 Codex++ 转发或转换协议，关掉 Codex++ 后无法直连": "This provider requires Codex++ to forward or translate the protocol and cannot connect directly when Codex++ is closed",
     "这一项由 Codex 原生登录或拓展提供，在 Codex 里只能启停、排序和测试。": "Provided by native Codex sign-in or an extension; in Codex you can only enable/disable, reorder, and test it.",
     "这个功能需要新版 Codex++ 管理工具在运行": "This feature requires a newer version of Codex++ Manager to be running.",
+    "这个功能需要新版 LinkBridge Connect在运行": "This feature requires a newer version of LinkBridge Connect to be running.",
     "这个拓展加载后，这里会显示它自己的设置界面。": "This extension's custom settings UI will appear here once loaded.",
     "这个拓展没有提供 README。": "This extension has no README.",
     "这个拓展没有提供 README。在拓展包目录里放一个 README.md，就会显示在这里。": "This extension has no README. Place a README.md in the extension package directory to display it here.",
@@ -3057,18 +3116,22 @@
     "这个项目没有在 Codex 里被信任，项目层 hooks.json 不会加载。在 Codex 里打开该项目并选择信任后才生效。": "This project is not trusted in Codex, so project-level hooks.json won't load. Open the project in Codex and trust it to activate.",
     "这个项目还没被 Codex 信任，hooks 不会加载。": "This project is not trusted in Codex yet, so hooks will not load.",
     "这些高级项和订阅登录在 Codex++ 管理器里设置。": "Configure these advanced options and subscription sign-ins in Codex++ Manager.",
+    "这些高级项和订阅登录在 LinkBridge Connect里设置。": "Configure these advanced options and subscription sign-ins in LinkBridge Connect.",
     "这些高级项在 Codex++ 管理器里编辑。": "Edit these advanced options in Codex++ Manager.",
+    "这些高级项在 LinkBridge Connect里编辑。": "Edit these advanced options in LinkBridge Connect.",
     "这会清空该联系人当前关联的 Codex 会话上下文，下次发消息将开启新会话。": "This clears the Codex session context linked to this contact; their next message will start a new session.",
     "这台设备": "This device",
     "这将关闭尚未创建成功的会话，无法撤销。": "This will close the unsaved conversation and cannot be undone.",
     "这将永久删除远端任务及其子任务，无法撤销。": "This will permanently delete the remote task and its subtasks and cannot be undone.",
     "这是 Codex++ 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。": "This entry was created when Codex++ Local Service took over Codex. It is managed by Local Service and can only be switched here.",
+    "这是 LinkBridge Connect 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。": "This entry was created when LinkBridge Connect Local Service took over Codex. It is managed by Local Service and can only be switched here.",
     "这是高风险开关。": "This is a high-risk flag.",
     "这条 hook 和同组的其他 hook 共用 matcher，改了 matcher 会把它拆成单独一组。": "This hook shares a matcher with others in its group; changing it splits it into its own group.",
     "这条旁支没有创建时的主历史副本，请开启功能后新建旁支": "This branch has no snapshot of the main history at creation. Enable the feature and create a new branch",
     "这条旧旁支创建后主历史已有变化，无法准确恢复原分叉位置；原旁支未改动": "The main history changed after this branch was created, so the exact fork point cannot be restored; original branch kept unchanged",
     "这条消息尚无可定位的会话或消息编号": "This message does not yet have a locatable session or message ID",
     "这种账号要在 Codex++ 管理器里登录（验证码或选登录方式），登录后加进这一家。": "This account type must be signed in through Codex++ Manager (verification code or sign-in method selection) before being added here.",
+    "这种账号要在 LinkBridge Connect里登录（验证码或选登录方式），登录后加进这一家。": "This account type must be signed in through LinkBridge Connect (verification code or sign-in method selection) before being added here.",
     "这里列出 GitHub 上打了 codexpp-extension 标签的拓展包仓库。作者可以在新版本里加入任意代码，只安装你信任的作者的拓展。安装时锁定到作者发布的版本，并在安装前列出它要的权限。": "Extension repositories on GitHub with the codexpp-extension topic. Authors can add any code in a new version, so only install extensions from authors you trust. Installs are pinned to the version the author released, and the permissions are listed before installing.",
     "这里没有 Codex 自己的供应商：其他 Agent 的供应商已隐藏，「+ 新建」菜单里可以显示。": "No Codex-specific providers here. Providers for other agents are hidden—show them from the \"+ New\" menu.",
     "这里还没有主题。": "No themes here yet.",
@@ -3150,6 +3213,7 @@
     "重新导入 skill": "Re-import skills",
     "重新显示所有被隐藏的侧栏项目。": "Show all hidden sidebar items again.",
     "重新检查": "Check again",
+    "重新检查 Codex 的语言支持。要使用简体中文，请在「外观与阅读」中开启中文选项，再从 LinkBridge Connect 重启 Codex。": "Check language support in Codex. To use Simplified Chinese, turn on “Force Chinese UI” under Appearance & Reading, then restart Codex from LinkBridge Connect.",
     "重新生成": "Regenerate",
     "重新登录": "Sign in again",
     "重新读取": "Reload",
@@ -3181,9 +3245,9 @@
     "隐藏": "Hide",
     "隐藏其他 Agent 的供应商": "Hide other agents' providers",
     "隐藏（never）": "Hidden (never)",
-    "需 Codex++": "Needs Codex++",
     "需在「Statsig 开关」开启 Toys 彩蛋套件（1485025891）后生效。": "Requires enabling the Toys Easter Egg suite (1485025891) in Statsig Flags.",
-    "需要更新 Codex++": "Needs a newer Codex++",
+    "需本地服务": "Local service required",
+    "需要更新 LinkBridge Connect": "Needs a newer LinkBridge Connect",
     "需要重新登录时在会话里直接追问。": "Prompt directly in-thread when re-authentication is needed.",
     "需要重置的联系人 ID": "Contact ID to reset",
     "需重启": "Restart",
@@ -3368,7 +3432,7 @@
     "正在发布…": "Publishing…",
     "用 AI 改造「{0}」": "Remix \"{0}\" with AI",
     "用到 {0}% 先不用": "set aside at {0}%",
-    "移除 {0}？下载的包会移入 Codex++ 的备份目录。": "Remove {0}? The downloaded package moves to the Codex++ backup directory.",
+    "移除 {0}？下载的包会移入 LinkBridge Connect 的备份目录。": "Remove {0}? The downloaded package moves to the LinkBridge Connect backup directory.",
     "移除 {0}？只解除登记，不会删除你的本地目录。": "Remove {0}? This only unregisters it; your local directory is kept.",
     "端口 {0}": "Port {0}",
     "精选": "Featured",
@@ -6305,6 +6369,17 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
        * 远程控制、微信连接的分组缩进挂在左栏那一项下面；那一项本身不再整行高亮，选中的是分组。
        */
       .codex-plus-embedded-nav-title { display: flex; align-items: center; gap: 8px; }
+      .${codexPlusPageClass} .codex-plus-page-nav-header [data-codex-plus-version] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+      }
+      .${codexPlusPageClass} .codex-plus-about a {
+        color: var(--codex-plus-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .${codexPlusPageClass} .codex-plus-about > div + div { margin-top: 7px; }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-children { display: flex; flex-direction: column; gap: 1px; }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-item.codex-plus-page-nav-subitem { padding-left: 32px; color: var(--codex-plus-text-secondary); }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-item.codex-plus-page-nav-subitem[data-active="true"] { color: var(--codex-plus-text); }
@@ -6997,7 +7072,10 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
         background: var(--codex-plus-settings-page-bg, var(--codex-plus-bg-primary)) !important;
         container: codex-plus-discovery-page / inline-size;
       }
-      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] > .codex-plus-modal-header { display: none; }
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-header { display: none; }
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] > .codex-plus-page-layout > .codex-plus-page-main {
+        container: codex-plus-discovery-page / inline-size;
+      }
       .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-body {
         box-sizing: border-box;
         padding: 32px 32px 56px;
@@ -12028,7 +12106,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     if (codexPlusBackendStatus.version) {
       codexPlusVersion = codexPlusBackendStatus.version;
       document.querySelectorAll("[data-codex-plus-version]").forEach((node) => {
-        node.textContent = `Codex++ ${codexPlusVersion}`;
+        node.textContent = `LinkBridge Connect ${codexPlusVersion}`;
       });
     }
     const labelFallback = status === "ok" ? "后端已连接" : status === "degraded" ? "桥接降级，自动修复中" : status === "checking" ? "正在检查后端…" : "未连接";
@@ -12823,7 +12901,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     } else if (tab === "home") {
       const nav = document.createElement("nav");
       nav.className = "codex-plus-page-nav";
-      nav.setAttribute("aria-label", "Codex++ 设置分组");
+      nav.setAttribute("aria-label", "LinkBridge Connect 设置分组");
       nav.innerHTML = `
         <div class="codex-plus-page-nav-header" data-codex-plus-settings-nav-header="true"></div>
         <div class="codex-plus-page-nav-body" data-codex-plus-page-nav-body="true">${renderCodexPlusPageNavItems(tab, overlay)}</div>
@@ -12855,7 +12933,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
   /** 页面标题与 Codex++ 内部导航保持一致。 */
   function codexPlusPageTitle(tab) {
     if (tab === codexPlusExtensionsTab) return "拓展";
-    return "Codex++";
+    return "LinkBridge Connect";
   }
 
   /**
@@ -12866,8 +12944,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
   function refreshCodexPlusPageNav(tab = codexPlusModalTab(document.querySelector(".codex-plus-modal-content")?.dataset.codexPlusActiveTab)) {
     const body = document.querySelector("[data-codex-plus-page-nav-body]");
     if (!body) return;
-    const title = document.querySelector(".codex-plus-page-nav-title");
-    if (title) title.textContent = tab === codexPlusExtensionsTab ? "拓展" : "Codex++";
+    const title = body.closest(".codex-plus-page-nav")?.querySelector(".codex-plus-page-nav-title");
+    if (title) title.textContent = codexPlusPageTitle(tab);
     body.innerHTML = renderCodexPlusPageNavItems(tab);
     if (tab === "home" && typeof syncCodexPlusSettingsGroups === "function") syncCodexPlusSettingsGroups();
   }
@@ -13531,7 +13609,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       overlay.dataset.codexPlusSidebar = "open";
       const sidebarWidth = backingRect.left - left;
       overlay.style.setProperty("--codex-plus-native-sidebar-width", `${zoom === 1 ? sidebarWidth : sidebarWidth / zoom}px`);
-    } else if (underTitlebar && hasNavigationRail) {
+    } else if (underTitlebar && hasNavigationRail &&
+        !["home", "extensions", "provider", "tasks", "remote", "weixin"].includes(overlay.dataset.codexPlusRoute)) {
       // 侧栏收起时原生侧栏是悬浮的：鼠标移到图标栏入口上才浮出一张卡片，宽 = 侧栏宽 − 左边 4px 的缝。
       // 收起后原生侧栏仍按原宽排着（只是被裁掉），量它；左栏照着浮（installCodexPlusNavPeek）。
       overlay.dataset.codexPlusSidebar = "floating";
@@ -13540,8 +13619,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       if (navWidth > 4) overlay.style.setProperty("--codex-plus-native-peek-width", `${(zoom === 1 ? navWidth : navWidth / zoom) - 4}px`);
       else overlay.style.removeProperty("--codex-plus-native-peek-width");
     } else if (underTitlebar) {
-      // 降级外壳没有图标栏：overlay 已在原生侧栏右边，Codex++ 左栏作为页面内部一列，
-      // 不能隐藏原生侧栏，也不能误用 floating（那会把整列导航藏起来）。
+      // 无图标栏时保留宿主侧栏。宿主收起侧栏时，Connect 的分组目录仍作为页面内
+      // 独立的一列常驻，不能依赖鼠标移入触发，页面切换和缩放后也一样。
       overlay.dataset.codexPlusSidebar = "detached";
       overlay.style.removeProperty("--codex-plus-native-sidebar-width");
       overlay.style.removeProperty("--codex-plus-native-peek-width");
@@ -13664,7 +13743,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
         const railButton = target?.closest("[data-codex-plus-rail] > button");
         if (railButton) {
           // 收进 Codex++ 的页面（供应商等）最左边也是 Codex++ 的分组栏，所以和设置页一样浮它自己的左栏。
-          if (codexPlusSidebarFloating()) next = page && railButton.getAttribute("aria-current") === "page" ? "page" : railButton.parentElement.id;
+          const current = railButton.getAttribute("aria-current") === "page";
+          if (codexPlusSidebarFloating() && (page || !current)) next = page && current ? "page" : railButton.parentElement.id;
         } else if (page?.card.contains(target)) next = "page";
         else if (peek?.dataset.open === "true" && peek.contains(target)) next = shown;
         else if (page && event.clientX <= 4) next = "page";
@@ -13713,8 +13793,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     if (railId === codexPlusRailNavId) {
       if (!codexPlusSettingsCatalog) refreshAfter(loadCodexPlusSettingsCatalog);
       return {
-        label: "Codex++ 设置分组",
-        titleHtml: `Codex++ ${escapeHtml(codexPlusVersion)}`,
+        label: "LinkBridge Connect 设置分组",
+        titleHtml: `LinkBridge Connect ${escapeHtml(codexPlusVersion)}`,
         attrs: ' data-codex-plus-active-tab="home" data-codex-plus-section-nav="true"',
         items: codexPlusSettingsPeekNavItems(),
         pick(button) {
@@ -13722,6 +13802,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
           if (link) return openCodexPlusFoldedPage(link);
           const id = button.getAttribute("data-codex-plus-settings-nav");
           if (!id) return;
+          selectCodexPlusDirectoryPage("home");
           openCodexPlusPage();
           selectCodexPlusSettingsGroup(id);
         },
@@ -13769,8 +13850,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     main.append(...content.childNodes);
     const nav = document.createElement("nav");
     nav.className = "codex-plus-page-nav";
-    nav.setAttribute("aria-label", "Codex++ 设置分组");
-    nav.innerHTML = `<div class="codex-plus-page-nav-header"><div class="codex-plus-page-nav-title codex-plus-embedded-nav-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="${escapeHtml(codexPlusBackendStatus.status || "checking")}"></span><span>Codex++ ${escapeHtml(codexPlusVersion)}</span></div></div>
+    nav.setAttribute("aria-label", "LinkBridge Connect 设置分组");
+    nav.innerHTML = `<div class="codex-plus-page-nav-header"><div class="codex-plus-page-nav-title codex-plus-embedded-nav-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="${escapeHtml(codexPlusBackendStatus.status || "checking")}"></span><span data-codex-plus-version="true">LinkBridge Connect ${escapeHtml(codexPlusVersion)}</span></div></div>
       <div class="codex-plus-page-nav-body" data-codex-plus-embedded-nav-body="true"></div>`;
     layout.append(nav, main);
     content.appendChild(layout);
@@ -13828,6 +13909,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       if (link) return openCodexPlusFoldedPage(link);
       const group = button.getAttribute("data-codex-plus-settings-nav");
       if (!group) return;
+      selectCodexPlusDirectoryPage("home");
       openCodexPlusPage();
       selectCodexPlusSettingsGroup(group);
     });
@@ -14229,8 +14311,17 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     root.querySelectorAll("[data-codex-plus-settings-nav]").forEach((button) => {
       const current = button.getAttribute("data-codex-plus-settings-nav") === active;
       if (button.dataset.active !== String(current)) button.dataset.active = String(current);
-      if (current) button.setAttribute("aria-current", "page");
-      else button.removeAttribute("aria-current");
+      if (current) {
+        button.setAttribute("aria-current", "page");
+        // 从其他页面切回靠下的设置项时，目录会重建。只滚动目录。
+        const list = button.closest?.("[data-codex-plus-page-nav-body]");
+        if (list && list.clientHeight && list.scrollHeight > list.clientHeight) {
+          const bounds = list.getBoundingClientRect();
+          const target = button.getBoundingClientRect();
+          if (target.top < bounds.top) list.scrollTop -= bounds.top - target.top;
+          else if (target.bottom > bounds.bottom) list.scrollTop += target.bottom - bounds.bottom;
+        }
+      } else button.removeAttribute("aria-current");
     });
     syncCodexPlusSettingsSectionMounts(root);
   }
@@ -14676,12 +14767,12 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       const state = failed
         ? `
                 <div class="codex-plus-row" data-codex-plus-settings-catalog-state="failed" role="alert">
-                  <div><div class="codex-plus-row-title">设置项读取失败</div><div class="codex-plus-row-description">无法从 Codex++ 后端读取设置项清单${message ? `：${escapeHtml(message)}` : ""}。确认后端已连接后重试。</div></div>
+                  <div><div class="codex-plus-row-title">设置项读取失败</div><div class="codex-plus-row-description">无法从 LinkBridge Connect 后端读取设置项清单${message ? `：${escapeHtml(message)}` : ""}。确认后端已连接后重试。</div></div>
                   <button type="button" class="codex-plus-action-button" data-codex-plus-settings-catalog-retry="true">重试</button>
                 </div>`
         : `
                 <div class="codex-plus-row" data-codex-plus-settings-catalog-state="loading" role="status">
-                  <div><div class="codex-plus-row-title">正在读取设置项…</div><div class="codex-plus-row-description">设置项清单由 Codex++ 后端提供，读取完成后显示。</div></div>
+                  <div><div class="codex-plus-row-title">正在读取设置项…</div><div class="codex-plus-row-description">设置项清单由 LinkBridge Connect 后端提供，读取完成后显示。</div></div>
                 </div>`;
       return renderCodexPlusSettingsGroup("core", "常规", renderCodexPlusSettingsSection("设置", renderCodexPlusBackendStatusRow() + state),
         ' data-codex-plus-settings-catalog="group"');
@@ -14748,9 +14839,9 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     applyCodexPlusZoom(overlay);
     // 下拉箭头与勾选图标使用已安装的 Lucide ChevronDown / Check（ISC）路径。
     overlay.innerHTML = `
-      <div class="codex-plus-modal-content" ${pageMode ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="Codex++">
+      <div class="codex-plus-modal-content" ${pageMode ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="LinkBridge Connect">
         <div class="codex-plus-modal-header">
-          <div class="codex-plus-modal-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="checking"></span><span data-codex-plus-version="true">Codex++ ${codexPlusVersion}</span></div>
+          <div class="codex-plus-modal-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="checking"></span><span data-codex-plus-version="true">LinkBridge Connect ${codexPlusVersion}</span></div>
           ${pageMode ? "" : `<button type="button" class="codex-plus-modal-close" aria-label="关闭">×</button>`}
         </div>
         <div class="codex-plus-modal-body">
@@ -14769,31 +14860,25 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
               <h2 class="codex-plus-settings-section-title">工具与关于</h2>
               <div class="codex-plus-settings-card">
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">管理工具</div><div class="codex-plus-row-description">增强总开关、供应商、本地服务与会话维护在管理工具里设置。</div></div>
+                  <div><div class="codex-plus-row-title">管理工具</div><div class="codex-plus-row-description">在 LinkBridge Connect 中管理供应商、检查本地服务和维护会话。</div></div>
                   <button type="button" class="codex-plus-action-button" data-codex-open-manager="true">打开管理工具</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">刷新 UI 配置</div><div class="codex-plus-row-description">手动请求当前 Statsig 客户端重新评估远程配置，并显示 enable_i18n 的结果。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-refresh-statsig="true">刷新 UI 配置</button>
+                  <div><div class="codex-plus-row-title">刷新界面配置</div><div class="codex-plus-row-description">重新检查 Codex 的语言支持。要使用简体中文，请在「外观与阅读」中开启中文选项，再从 LinkBridge Connect 重启 Codex。</div></div>
+                  <button type="button" class="codex-plus-action-button" data-codex-refresh-statsig="true">刷新界面配置</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">打开 DevTools</div><div class="codex-plus-row-description">打开当前 Codex 页面开发者工具，方便查看用户拓展报错。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-open-devtools="true">打开 DevTools</button>
+                  <div><div class="codex-plus-row-title">开发者工具</div><div class="codex-plus-row-description">查看当前 Codex 页面的报错，排查拓展问题。</div></div>
+                  <button type="button" class="codex-plus-action-button" data-codex-open-devtools="true">打开开发者工具</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">关于 Codex++</div><div class="codex-plus-about">Codex++ 是通过外部 launcher 注入的增强菜单，不修改 Codex App 原始安装文件。<br>版本: <span data-codex-plus-build="${escapeHtml(codexPlusBuild)}">${escapeHtml(codexPlusVersion)}</span><br>GitHub: <a href="https://github.com/BigPizzaV3/CodexPlusPlus" target="_blank" rel="noreferrer">https://github.com/BigPizzaV3/CodexPlusPlus</a><br>Discord: <a href="https://discord.gg/y96kX7A76v" target="_blank" rel="noreferrer">https://discord.gg/y96kX7A76v</a><br>Telegram: <a href="https://t.me/CodexPlusPlus" target="_blank" rel="noreferrer">https://t.me/CodexPlusPlus</a></div></div>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">Discord 社区</div><div class="codex-plus-row-description">加入 Discord 获取更新消息、反馈问题或交流使用体验。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-plus-discord="true">打开 Discord</button>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">Telegram 频道</div><div class="codex-plus-row-description">加入 Telegram 获取更新消息和交流使用体验。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-plus-telegram="true">打开 Telegram</button>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">提出问题</div><div class="codex-plus-row-description">打开 GitHub Issues 反馈问题或建议。</div></div>
-                  <button type="button" class="codex-plus-issue-button" data-codex-plus-issue="true">提出问题</button>
+                  <div><div class="codex-plus-row-title">关于 LinkBridge Connect <span data-codex-plus-build="${escapeHtml(codexPlusBuild)}">${escapeHtml(codexPlusVersion)}</span></div>
+                    <div class="codex-plus-about">
+                      <div>LinkBridge Cloud 专用连接工具，启动时加载增强功能，保留 Codex 原始安装文件。</div>
+                      <div><a href="https://linkbridgecloud.com/dashboard" target="_blank" rel="noopener noreferrer">工作台</a> · <a href="https://linkbridgecloud.com/keys" target="_blank" rel="noopener noreferrer">密钥管理</a> · <a href="https://linkbridgecloud.com/docs/${codexPlusUiIsEnglish() ? "en" : "zh-cn"}/clients/codex/#connect" target="_blank" rel="noopener noreferrer">接入指南</a></div>
+                      <div><a href="https://github.com/CCZDXKA/linkbridge-connect" target="_blank" rel="noopener noreferrer">本版源码</a> · <span>基于开源项目</span> <a href="https://github.com/BigPizzaV3/CodexPlusPlus" target="_blank" rel="noopener noreferrer">Codex++</a> · AGPL-3.0-only</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -14802,7 +14887,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
           <div class="codex-plus-panel" data-codex-plus-panel="${codexPlusExtensionsTab}" hidden>
             <div class="codex-plus-discovery codex-plus-extensions-page">
               <div class="codex-plus-discovery-header">
-                <div><h1 class="codex-plus-discovery-title">拓展</h1><p class="codex-plus-discovery-description"><strong>万物皆拓展</strong>：界面、命令、模型工具、钩子、网关与后台都能由拓展接管，在对话里说一句就能造一个。</p></div>
+                <div><h1 class="codex-plus-discovery-title">拓展</h1><p class="codex-plus-discovery-description">在左侧查看已安装的拓展，或在下方浏览和安装新拓展。</p></div>
                 <div class="codex-plus-discovery-toolbar">
                   <label class="codex-plus-discovery-search">${codexPlusDiscoveryIcons.search}<input type="search" data-codex-extensions-search="true" aria-label="搜索拓展" placeholder="搜索拓展" value="${escapeHtml(codexPlusExtensionsQuery)}" spellcheck="false" /></label>
                   <button type="button" class="codex-plus-discovery-icon-button" data-codex-market-refresh="true" title="刷新拓展" aria-label="刷新拓展">${codexPlusDiscoveryIcons.refresh}</button>
@@ -14981,22 +15066,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
           .catch((error) => showToast(`UI 配置刷新失败：${error?.message || String(error)}`, { type: "error" }))
           .finally(() => {
             button.dataset.pending = "false";
-            button.textContent = originalLabel || "刷新 UI 配置";
+            button.textContent = originalLabel || "刷新界面配置";
           });
-        return;
-      }
-      if (target?.closest("[data-codex-plus-discord]")) {
-        window.open("https://discord.gg/y96kX7A76v", "_blank");
-        return;
-      }
-      if (target?.closest("[data-codex-plus-telegram]")) {
-        window.open("https://t.me/CodexPlusPlus", "_blank");
-        return;
-      }
-      const issueButton = target?.closest("[data-codex-plus-issue]");
-      if (issueButton) {
-        const issueUrl = "https://github.com/BigPizzaV3/CodexPlusPlus/issues";
-        window.open(issueUrl, "_blank");
         return;
       }
       const builtinToggle = target?.closest("[data-codex-builtin-extension]");
@@ -15085,7 +15156,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
         if (next && key === "codexAppNativeBrowserRequireIdentification") {
           void Promise.resolve(codexPlusAsk({
             title: "启用原生 Edge / Chrome 请求标识兼容？",
-            message: "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / Codex++ 才能完成验收，不会自动重启。",
+            message: "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / LinkBridge Connect 才能完成验收，不会自动重启。",
             options: [{ value: "enable", label: "启用" }],
           })).then((answer) => {
             if (answer === "enable") setBackendSetting(key, true);
@@ -15103,6 +15174,8 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       mountCodexPlusPage(overlay, initialTab);
       // 必须在 selectCodexPlusTab 之前建好两栏，否则刷新左面板时找不到容器。
       installCodexPlusPageLayout(overlay, initialTab);
+      // 脚本列表属于拓展页自身，外侧仍保留站点目录。
+      if (initialTab === codexPlusExtensionsTab) installCodexPlusEmbeddedNav(overlay);
     } else document.body.appendChild(overlay);
     selectCodexPlusTab(initialTab);
     // 必须在 selectCodexPlusTab 之后：激活态要靠 data-codex-plus-active-tab
@@ -15155,10 +15228,22 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
 
   // 借用首页工作区，靠查询参数区分功能页；插件路径会让宿主把原会话记到「插件」入口。
   const codexPlusPagePath = "/";
+  const codexPlusDirectoryVisit = { key: null, search: null, entry: null };
+
+  // 宿主可能合并同一路径下仅查询参数不同的导航。目录内换页只更新当前
+  // 访问的子页面，不依赖第二次原生跳转，也不改变宿主的返回/前进历史。
+  function selectCodexPlusDirectoryPage(entry) {
+    const { location } = codexPlusNativePageContext();
+    if (!location?.key || !codexPlusPageRoute(location) || !codexPlusActiveEntry()) return;
+    Object.assign(codexPlusDirectoryVisit, { key: location.key, search: location.search, entry });
+  }
 
   function codexPlusPageRoute(location) {
-    return location?.pathname === codexPlusPagePath
-      ? new URLSearchParams(location.search).get("codexPlusPage") : null;
+    if (location?.pathname !== codexPlusPagePath) return null;
+    if (location.key && location.key === codexPlusDirectoryVisit.key && location.search === codexPlusDirectoryVisit.search) {
+      return codexPlusDirectoryVisit.entry;
+    }
+    return new URLSearchParams(location.search).get("codexPlusPage");
   }
 
   function installCodexPlusRailHistory(history) {
@@ -15339,7 +15424,10 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
   function codexPlusNavEntrySpecs() {
     const icons = codexPlusPageIcons();
     return [
-      { id: codexPlusRailNavId, label: "Codex++", iconMarkup: icons.home, withStatus: true, onActivate: openCodexPlusPage },
+      { id: codexPlusRailNavId, label: "LinkBridge Connect", iconMarkup: icons.home, withStatus: true, onActivate() {
+        selectCodexPlusDirectoryPage("home");
+        openCodexPlusPage();
+      } },
     ];
   }
 
@@ -15685,7 +15773,10 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
   }
 
   function openCodexPlusFoldedPage(entry) {
-    codexPlusFoldedPages().find((page) => page.entry === entry)?.open();
+    const page = codexPlusFoldedPages().find((item) => item.entry === entry);
+    if (!page) return;
+    selectCodexPlusDirectoryPage(entry);
+    page.open();
   }
 
   /**
@@ -16335,7 +16426,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     const result = await postJson(codexPlusExtensionSourceRoutes[source], { action, payload });
     if (!result || result.status === "failed") {
       const message = result?.message || "未知错误";
-      throw new Error(message === "Unknown bridge path" ? "这个功能需要新版 Codex++ 管理工具在运行" : message);
+      throw new Error(message === "Unknown bridge path" ? "这个功能需要新版 LinkBridge Connect在运行" : message);
     }
     return result;
   }
@@ -16895,7 +16986,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       codexPlusExtensionBadge("社区", "neutral", "来自 GitHub 社区，未经 Codex++ 审核"),
       `<span class="codex-plus-extension-badge" data-tone="neutral" title="GitHub 星数">${codexPlusExtensionSourceIcons.star}${escapeHtml(String(entry.stars || 0))}</span>`,
       entry.warnings?.length ? codexPlusExtensionBadge("可疑", "danger", entry.warnings.join("\n")) : "",
-      !entry.compatible ? codexPlusExtensionBadge("需要更新 Codex++", "warn", facts) : "",
+      !entry.compatible ? codexPlusExtensionBadge("需要更新 LinkBridge Connect", "warn", facts) : "",
       local ? codexPlusExtensionBadge("本机源码") : "",
     ].join("");
     const safetyLevel = entry.safetyProfile?.level || "";
@@ -17165,7 +17256,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     const answer = await codexPlusAsk({
       title: "移除 dsh 插件",
       message: plugin.managed
-        ? `移除 ${plugin.name}？下载的包会移入 Codex++ 的备份目录。`
+        ? `移除 ${plugin.name}？下载的包会移入 LinkBridge Connect 的备份目录。`
         : `移除 ${plugin.name}？只解除登记，不会删除你的本地目录。`,
       options: [{ value: "remove", label: "移除" }],
     });
@@ -17232,7 +17323,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
       : !companion.scriptsEnabled ? "拓展总开关已关闭，配套拓展包不会运行。"
       : !companion.enabled ? "配套拓展包已停用。" : "";
     const notes = [
-      companion.instructions ? "提示词只对经 Codex++ 本地代理 / 网关发出的请求生效。" : "",
+      companion.instructions ? "提示词只对经 LinkBridge Connect 本地代理 / 网关发出的请求生效。" : "",
       companion.hooks?.length ? "钩子需在 Codex 的 Hooks 设置里信任「Codex++ 拓展钩子」；插件在常驻进程里运行，内存状态跨事件保留。" : "",
     ].join("");
     return `<div class="codex-plus-dsh-companion">配套拓展「${escapeHtml(companion.id)}」：${escapeHtml(parts.join("；"))}。${escapeHtml(notes)}${state ? `<div class="codex-plus-dsh-warning">${escapeHtml(state)}</div>` : ""}</div>`;
@@ -17334,7 +17425,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     if (snapshot && !snapshot.toolchain?.node) {
       banner = '<div class="codex-plus-extensions-banner" data-tone="warn"><div class="codex-plus-extensions-banner-text"><strong>没有找到 Node 运行时</strong><span>请安装 Codex App（自带 Node）或 Node.js 后再导入。</span></div></div>';
     } else if (integration && !integration.registered) {
-      banner = `<div class="codex-plus-extensions-banner" data-tone="warn"><div class="codex-plus-extensions-banner-text"><strong>dsh 插件 MCP 未接入 Codex</strong><span>${escapeHtml(integration.status === "conflict" ? integration.message : "工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 Codex++ 托管的一条 MCP 配置）。")}</span></div><button type="button" class="codex-plus-extensions-detail-button" data-codex-dsh-action="connect_codex"${busy || integration.status === "conflict" ? " disabled" : ""}>${state.busy === "connect_codex" ? "正在接入…" : "接入 Codex"}</button></div>`;
+      banner = `<div class="codex-plus-extensions-banner" data-tone="warn"><div class="codex-plus-extensions-banner-text"><strong>dsh 插件 MCP 未接入 Codex</strong><span>${escapeHtml(integration.status === "conflict" ? integration.message : "工具插件需要先把 dsh 插件 MCP 接入 Codex（只写入 LinkBridge Connect 托管的一条 MCP 配置）。")}</span></div><button type="button" class="codex-plus-extensions-detail-button" data-codex-dsh-action="connect_codex"${busy || integration.status === "conflict" ? " disabled" : ""}>${state.busy === "connect_codex" ? "正在接入…" : "接入 Codex"}</button></div>`;
     }
     const shown = plugins.filter((plugin) => codexPlusExtensionSourceMatches([plugin.name, plugin.id, plugin.report?.title, plugin.report?.description]));
     const toolTotal = plugins.filter((plugin) => plugin.enabled).reduce((sum, plugin) => sum + (plugin.toolCount || 0), 0);
@@ -17342,7 +17433,7 @@ function buildExtensionShareMarkdown({ name, repo, description, version }, engli
     const list = shown.length
       ? `<div class="codex-plus-dsh-list">${shown.map(renderCodexPlusDshPlugin).join("")}</div>`
       : renderCodexPlusExtensionSourceEmpty(state.loading || !state.loaded ? "正在读取 dsh 插件…" : plugins.length ? "没有匹配的插件。" : "还没有导入 dsh 插件。在下面填 npm 包名、git 地址或本地目录。");
-    const intro = "导入 dsh（deepseek-harness）插件：工具插件经 Codex++ 托管的 MCP 在 Codex 里调用，skill 导入 Codex Skills，MCP 配置可一键复制导入；系统提示词与工具前后、回合前后的事件经自动生成的配套拓展转成网关 instructions 与 Codex 钩子。依赖 dsh agent 循环、会话或模型服务的插件无法在 Codex 里运行，会逐项说明原因。";
+    const intro = "导入 dsh（deepseek-harness）插件：工具插件经 LinkBridge Connect 托管的 MCP 在 Codex 里调用，skill 导入 Codex Skills，MCP 配置可一键复制导入；系统提示词与工具前后、回合前后的事件经自动生成的配套拓展转成网关 instructions 与 Codex 钩子。依赖 dsh agent 循环、会话或模型服务的插件无法在 Codex 里运行，会逐项说明原因。";
     const market = state.market?.length
       ? `<ul class="codex-plus-dsh-tools codex-plus-dsh-market">${state.market.map((entry, index) => `<li><code>${escapeHtml(entry.title || entry.name)}${entry.version ? ` ${escapeHtml(entry.version)}` : ""}</code><span>${escapeHtml(entry.description || "")}${entry.note ? `（${escapeHtml(entry.note)}）` : ""}</span><button type="button" class="codex-plus-extensions-text-button" data-codex-dsh-import-index="${index}"${busy}>导入</button></li>`).join("")}</ul>`
       : "";
@@ -22463,7 +22554,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const editable = codexPlusProviderEditable(draft);
     const canEdit = codexPlusProviderCanEdit(draft);
     const header = `<div class="codex-plus-provider-detail-header">
-      <div><div class="codex-plus-provider-title">${escapeHtml(draft.name || "新供应商")}</div>
+      <div><div class="codex-plus-provider-title">${escapeHtml(codexPlusProviderDisplayName(draft.name, draft.baseUrl) || "新供应商")}</div>
         <div class="codex-plus-provider-subtitle">${escapeHtml(codexPlusProviderModeLabel(draft))}${isActive ? " · 使用中" : ""}<span data-codex-provider-dirty ${state.dirty ? "" : "hidden"}> · 有未保存的修改</span></div></div>
       <div class="codex-plus-provider-actions">
         ${isActive || state.isNew ? "" : `<button type="button" class="codex-plus-action-button" data-codex-provider-action="use" ${busy ? "disabled" : ""}>${state.busy === "switch" ? "切换中…" : "使用"}</button>`}
@@ -22480,8 +22571,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       `<button type="button" class="codex-plus-action-button" data-codex-provider-action="delete" data-danger="true" ${busy || isActive ? "disabled" : ""}>删除</button>`));
     if (!canEdit) {
       return `${header}${statusBanner}${codexPlusProviderCard("编辑", codexPlusProviderActionLine("由本地服务维护",
-        "这是 Codex++ 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。",
-        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 Codex++ 中打开</button>'))}`;
+        "这是 LinkBridge Connect 本地服务接管 Codex 时生成的条目，由本地服务维护，这里只能切换。",
+        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 LinkBridge Connect 中打开</button>'))}`;
     }
     if (!editable) return `${header}${statusBanner}${renderCodexPlusProviderAggregateDetail(draft)}${dangerCard}`;
     const mode = codexPlusProviderModeKey(draft);
@@ -22529,8 +22620,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           ${codexPlusProviderLine("auth.json", `<textarea class="codex-plus-provider-input codex-plus-provider-code" rows="4" data-codex-provider-file="auth" spellcheck="false">${escapeHtml(draft.authContents || "")}</textarea>`, "", true)}
         </div>
       </details>
-      ${codexPlusProviderCard("更多设置", codexPlusProviderActionLine("模型路由、请求头、兼容选项", "这些高级项在 Codex++ 管理器里编辑。",
-        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 Codex++ 中打开</button>'))}
+      ${codexPlusProviderCard("更多设置", codexPlusProviderActionLine("模型路由、请求头、兼容选项", "这些高级项在 LinkBridge Connect里编辑。",
+        '<button type="button" class="codex-plus-action-button" data-codex-provider-action="open-manager">在 LinkBridge Connect 中打开</button>'))}
       ${dangerCard}`;
   }
 
@@ -22670,7 +22761,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       ].join("") : "";
       memory = codexPlusProviderCard("记忆", [
         codexPlusProviderActionLine("记忆成员",
-          "指定后，Codex++ 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。",
+          "指定后，LinkBridge Connect 会在 config.toml 的 [memories] 中管理 extract_model 与 consolidation_model，并固定发给该成员；若该成员不可用会直接报错，避免静默转给其他成员。",
           codexPlusProviderMenu("agg-memory", memRelayId, [["", "不单独指定"], ...memberOptions], "记忆成员")),
         stageLines,
       ].join(""));
@@ -22799,6 +22890,14 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   }
 
   /** 直连供应商的一句配置摘要（同管理器 relayProfileConfigBrief）。 */
+  // “系统默认”用于识别已迁移的配置，不能直接改写持久化名称。
+  function codexPlusProviderDisplayName(name, baseUrl) {
+    if (name !== "系统默认" && name !== "系统默认配置") return name;
+    return /^https:\/\/(?:api\.)?linkbridgecloud\.com(?:\/v1)?\/?$/i.test(String(baseUrl || "").trim())
+      ? "LinkBridge Cloud"
+      : name;
+  }
+
   function codexPlusProviderConfigBrief(profile) {
     if (codexPlusProviderIsAggregate(profile)) {
       const members = profile.aggregate?.members?.length || 0;
@@ -22950,7 +23049,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const directActive = profile
       ? !gatewayMode && state.settings?.activeRelayId === profile.id
       : isChatgpt && active.officialDirect && active.accountRef === entry.id;
-    const name = gw.maskAccountName(item.name);
+    const name = gw.maskAccountName(codexPlusProviderDisplayName(item.name, entry?.baseUrl || profile?.baseUrl));
     const detail = entry && (entry.account || !entry.linkedCodexRelay || String(entry.baseUrl || "").trim())
       ? [entry.account ? "官方订阅" : gw.protocolLabel(entry.protocol), codexPlusProviderEditingApi.unified.codexProviderPlan(entry),
         gw.presetHost(entry.baseUrl || ""), `${entry.models?.length || 0} 个模型`, codexPlusProviderCredentialSummary(entry)].filter(Boolean).join(" · ")
@@ -22965,7 +23064,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       !enabled && (mode === "aggregate" || !isChatgpt) ? '<span class="codex-plus-provider-badge" data-tone="off">已停用</span>' : "",
       folded ? `<span class="codex-plus-provider-badge">${mode === "direct" ? "仅聚合" : "仅直连"}</span>` : "",
       !folded && mode === "direct" && profile && codexPlusProviderEditingApi.relayProviderView(profile) !== "direct"
-        ? '<span class="codex-plus-provider-badge" data-tone="warn" title="这一家需要 Codex++ 转发或转换协议，关掉 Codex++ 后无法直连">需 Codex++</span>' : "",
+        ? '<span class="codex-plus-provider-badge" data-tone="warn" title="此供应商需要本地转发或协议转换，请保持 LinkBridge Connect 运行。">需本地服务</span>' : "",
       entry?.owner && entry.owner !== "codex" ? `<span class="codex-plus-provider-badge">来自 ${escapeHtml(entry.owner === "claude" ? "Claude" : entry.owner)}</span>` : "",
     ].join("");
     const muted = folded || (mode === "aggregate" ? !aggOn : (!isChatgpt && !enabled));
@@ -22992,7 +23091,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         : [];
     const asideHtml = `${codexPlusProviderQuotaSummary(entry)}${codexPlusProviderApiSummary(item)}`;
     return `<div class="codex-plus-provider-item" role="button" tabindex="0" data-muted="${muted}" data-codex-provider-open="${escapeHtml(item.key)}">
-        <span class="codex-plus-provider-avatar" aria-hidden="true">${escapeHtml(codexPlusProviderEditingApi.providerAvatarText(item.name, "P"))}</span>
+        <span class="codex-plus-provider-avatar" aria-hidden="true">${escapeHtml(codexPlusProviderEditingApi.providerAvatarText(name, "P"))}</span>
         <div class="codex-plus-provider-item-main">
           <div class="codex-plus-provider-item-name">${escapeHtml(name)}</div>
           <div class="codex-plus-provider-item-meta">${badges}</div>
@@ -23160,7 +23259,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       // 断开时完整切换已经切到了这一家，就不用再切一次。
       if (state.settings.activeRelayId === id) {
         const chosen = state.settings.relayProfiles.find((profile) => profile.id === id);
-        codexPlusProviderSetStatus(`已切换到「${chosen?.name || id}」。`, "ok");
+        codexPlusProviderSetStatus(`已切换到「${codexPlusProviderDisplayName(chosen?.name, chosen?.baseUrl) || id}」。`, "ok");
         return renderCodexPlusProviderPage();
       }
     }
@@ -23856,7 +23955,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const draft = { ...codexPlusGatewayModel.draftFromBinding(previous), ...(model ? { model } : {}) };
     const issue = codexPlusGatewayModel.validateDraft(draft, payload);
     if (issue) {
-      codexPlusGatewaySetStatus(`${issue}（请先在共享供应商里添加可用的供应商，或在 Codex++「Agent 接入」里调整默认模型）`, "error");
+      codexPlusGatewaySetStatus(`${issue}（请先在共享供应商里添加可用的供应商，或在 LinkBridge Connect「Agent 接入」里调整默认模型）`, "error");
       return renderCodexPlusProviderPage();
     }
     const binding = { ...codexPlusGatewayModel.bindingFromDraft(draft, previous), enabled: true };
@@ -23953,8 +24052,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const button = (mode, label, title, active, enabled) => `<button type="button" role="radio" aria-checked="${active}" aria-selected="${active}" data-codex-gateway-action="mode-${mode}" title="${escapeHtml(title)}" ${busy || !enabled ? "disabled" : ""}>${escapeHtml(label)}</button>`;
     return `<div class="codex-plus-provider-tabs codex-plus-provider-mode-switch">
       <div class="codex-plus-provider-tab-group" role="radiogroup" aria-label="Codex 的连接方式">
-        ${button("aggregate", "聚合", canSwitch ? "聚合：Codex 经 Codex++ 本地服务，下面打开的供应商合在一起，模型都列进 Codex 的模型选择器，不用切换；需要 Codex++ 在后台运行" : "先在 Codex++「连接与供应商」的「更多设置」里打开供应商配置切换", aggregate, canSwitch)}
-        ${button("direct", "直连", gatewayMode ? "查看直连供应商列表，点任一家「使用」即可直接切换过去" : "直连：Codex 直接连一家供应商，关掉 Codex++ 也能用（需协议转换的除外）；换供应商点「使用」", !aggregate, true)}
+        ${button("aggregate", "聚合", canSwitch ? "已启用的供应商共用一个模型列表。请保持 LinkBridge Connect 运行。" : "先在 LinkBridge Connect「连接与供应商」的「更多设置」里打开供应商配置切换", aggregate, canSwitch)}
+        ${button("direct", "直连", gatewayMode ? "查看直连供应商列表，点任一家「使用」即可直接切换过去" : "直连使用一个供应商。需要协议转换时，请保持 LinkBridge Connect 运行。", !aggregate, true)}
       </div>
     </div>`;
   }
@@ -23965,8 +24064,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     return connecting
       ? "正在切换…"
       : gatewayMode
-        ? "打开的供应商合在一起给 Codex 用，模型都列进模型选择器。需要 Codex++ 在后台运行。"
-        : "Codex 直接连一家，关掉 Codex++ 也能用（需协议转换的除外）；换一家点「使用」。";
+        ? "已启用的供应商共用一个模型列表。请保持 LinkBridge Connect 运行。"
+        : "Codex 直连当前供应商。要切换，请点击目标供应商旁的「使用」。";
   }
 
   /** 当前连接方式的一句说明；聚合时上面再放「默认模型」。 */
@@ -24048,10 +24147,10 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const addLine = accounts
       ? codexPlusProviderActionLine("添加账号", codexPlusGatewayBrowserLogins[entry.account]
         ? "再登录一个账号加进这一家，轮着用各个账号的额度。会打开浏览器登录。"
-        : "这种账号要在 Codex++ 管理器里登录（验证码或选登录方式），登录后加进这一家。",
+        : "这种账号要在 LinkBridge Connect里登录（验证码或选登录方式），登录后加进这一家。",
         loggingIn
           ? '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="cancel-login">取消登录</button>'
-          : `<button type="button" class="codex-plus-action-button" data-codex-gateway-action="add-account" ${busy ? "disabled" : ""}>${codexPlusGatewayBrowserLogins[entry.account] ? "添加账号" : "在 Codex++ 中添加"}</button>`)
+          : `<button type="button" class="codex-plus-action-button" data-codex-gateway-action="add-account" ${busy ? "disabled" : ""}>${codexPlusGatewayBrowserLogins[entry.account] ? "添加账号" : "在 LinkBridge Connect 中添加"}</button>`)
       : "";
     const rotationLine = credentials.length > 1
       ? codexPlusProviderActionLine("分配方式", model.credentialRotationDescription(rotation || globalRotation) + "；同一个对话固定用一个，它答不了才换。",
@@ -24059,8 +24158,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       : "";
     return codexPlusProviderCard(accounts ? "账号" : "Key 分配", `${rotationLine}${rows}${addLine}`,
       credentials.length < 2 ? "" : accounts
-        ? "权重、只给哪些模型、额度用到多少先不用，在 Codex++ 管理器的「分配方式」里设。"
-        : "权重、只给哪些模型，在 Codex++ 管理器的「分配方式」里设。");
+        ? "权重、只给哪些模型、额度用到多少先不用，在 LinkBridge Connect的「分配方式」里设。"
+        : "权重、只给哪些模型，在 LinkBridge Connect的「分配方式」里设。");
   }
 
   async function codexPlusGatewayAddAccount(entry) {
@@ -24102,7 +24201,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         codexPlusProviderMenu("gw-test-model", "", [["", "默认"], ...(entry.models || []).map((model) => [model, model])], "测试用模型", 'data-codex-gateway-test-model="true"'))
       : "";
     const managerRow = (title, help) => codexPlusProviderCard("更多设置", codexPlusProviderActionLine(title, help,
-      '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="open-manager">在 Codex++ 中打开</button>'));
+      '<button type="button" class="codex-plus-action-button" data-codex-gateway-action="open-manager">在 LinkBridge Connect 中打开</button>'));
     if (!editable) {
       return `${header}${statusBanner}
         ${codexPlusGatewayCredentialsCard(entry)}
@@ -24110,9 +24209,9 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           codexPlusProviderActionLine("模型列表", (entry.models || []).join("、") || "（无）", ""),
           testRow,
         ].join(""), entry.account
-          ? "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 Codex++ 管理器里改。"
+          ? "登录得到的账号（订阅额度、Token 刷新都由本地服务维护）；模型列表在 LinkBridge Connect里改。"
           : "这一项由 Codex 原生登录或拓展提供，在 Codex 里只能启停、排序和测试。")}
-        ${managerRow("账号与订阅", "登录、额度和刷新在 Codex++ 管理器里管理。")}
+        ${managerRow("账号与订阅", "登录、额度和刷新在 LinkBridge Connect里管理。")}
         ${dangerCard}`;
     }
     const draft = state.draft;
@@ -24150,7 +24249,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
             `<button type="button" class="codex-plus-action-button" aria-label="${escapeHtml(`编辑 ${model} 的上下文窗口`)}"
                  data-codex-gateway-action="edit-window" data-model="${escapeHtml(model)}" ${busy ? "disabled" : ""}>编辑</button>`);
         }).join("")}</details>` : ""}
-      ${managerRow("价格、代理、限速、模型组", "这些高级项和订阅登录在 Codex++ 管理器里设置。")}
+      ${managerRow("价格、代理、限速、模型组", "这些高级项和订阅登录在 LinkBridge Connect里设置。")}
       ${dangerCard}`;
   }
 
@@ -24363,7 +24462,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       ["none", "不登录"],
     ];
     const help = value === "local"
-      ? `代码审查、图像、资料库等入口已解锁，模型仍走所选供应商。${login.localLoginLaunchHint ? "直接打开 Codex 前，先在 Codex++ 首页打开「自动接管官方 App」。" : ""}<button type="button" class="codex-plus-provider-link" data-codex-gateway-action="edit-local-profile">编辑资料</button>`
+      ? `代码审查、图像、资料库等入口已解锁，模型仍走所选供应商。${login.localLoginLaunchHint ? "直接打开 Codex 前，先在 LinkBridge Connect 首页打开「自动接管官方 App」。" : ""}<button type="button" class="codex-plus-provider-link" data-codex-gateway-action="edit-local-profile">编辑资料</button>`
       : escapeHtml(login.drift || login.restartBlockedReason || (blocked ? `虚拟账号暂不可用：${blocked}` : "选「虚拟账号」可以用 API Key 解锁 ChatGPT 专属入口。"));
     return `<div class="codex-plus-provider-login">
       <div class="codex-plus-provider-sidebar-header"><span>Codex 登录身份</span></div>
@@ -24693,7 +24792,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       <div class="codex-plus-settings-card">
         ${codexPlusRemoteRow("会话在哪里运行", "远程操作在这台电脑上执行。桌面未连接时，可用的会话由后台进程处理。")}
         ${codexPlusRemoteRow("审批与提问", "命令审批、模型提问会同时出现在这里和手机上，任一端处理即可。")}
-        ${codexPlusRemoteRow("不在同一网络时", "两台设备可加入同一个 Tailscale 网络，或在 Codex++ 管理器的「远程控制」中选择手机 App 或浏览器跨网连接。")}
+        ${codexPlusRemoteRow("不在同一网络时", "两台设备可加入同一个 Tailscale 网络，或在 LinkBridge Connect的「远程控制」中选择手机 App 或浏览器跨网连接。")}
         ${codexPlusRemoteRow("提醒", "手机页面开着时，需要审批、模型提问或一轮跑完会用标题、振动和系统通知提醒；页面关掉后收不到。")}
       </div>
     </section>`;
@@ -25389,7 +25488,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           `<span class="codex-plus-weixin-ellipsis codex-plus-weixin-status-message" title="${escapeHtml(message)}">${escapeHtml(message)}</span>
           <span class="codex-plus-weixin-meta-line">${ellipsis("账号", account)}<span class="codex-plus-weixin-meta">已处理消息 <b>${Number(connection.processedMessages) || 0}</b></span>${ellipsis("最近联系人", peer)}</span>`,
           `<span class="codex-plus-provider-badge" data-tone="${tone}" data-codex-weixin-state="${escapeHtml(runtime)}">${escapeHtml(codexPlusWeixinStateLabels[runtime] || runtime)}</span>${primary}${relogin}`)}
-        ${codexPlusWeixinRow("在手机上用", "微信连接由 Codex++ 管理工具托管：Codex 没开着也能在微信里发消息给 Codex。")}
+        ${codexPlusWeixinRow("在手机上用", "微信连接由 LinkBridge Connect托管：Codex 没开着也能在微信里发消息给 Codex。")}
       </div>
     </section>`;
     const qr = state.qr;
@@ -25454,7 +25553,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const moreSection = `<section class="codex-plus-settings-section" aria-label="更多设置">
       <h2 class="codex-plus-settings-section-title">更多设置</h2>
       <div class="codex-plus-settings-card">
-        ${codexPlusWeixinRow("登录凭据、连接参数、Codex CLI 路径", "登录凭据和账号扫码后自动填好，一般不用改；要手动改它们、iLink 地址或 Codex CLI 路径，到 Codex++ 管理工具的微信连接页。",
+        ${codexPlusWeixinRow("登录凭据、连接参数、Codex CLI 路径", "登录凭据和账号扫码后自动填好，一般不用改；要手动改它们、iLink 地址或 Codex CLI 路径，到 LinkBridge Connect的微信连接页。",
           '<button type="button" class="codex-plus-action-button" data-codex-weixin-action="openManager">打开管理工具</button>')}
       </div>
     </section>`;
@@ -25588,11 +25687,11 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         try {
           const result = await postJson("/manager/open", { page: "weixin" });
           if (result?.status !== "ok") {
-            state.error = result?.message || "打开 Codex++ 管理工具失败";
+            state.error = result?.message || "打开 LinkBridge Connect失败";
             renderCodexPlusWeixinPage();
           }
         } catch (error) {
-          state.error = error?.message || "打开 Codex++ 管理工具失败";
+          state.error = error?.message || "打开 LinkBridge Connect失败";
           renderCodexPlusWeixinPage();
         }
         return;
@@ -26043,14 +26142,14 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   function codexPlusNativeBrowserPatchLabel(state) {
     switch (state) {
       case "disabled": return "兼容选项未启用";
-      case "not_started": return "等待下次启动 Codex++；保存设置不会自动重启";
+      case "not_started": return "等待下次启动 LinkBridge Connect；保存设置不会自动重启";
       case "waiting_for_runtime": return "等待原生插件生成运行时";
       case "prepared": return "兼容服务文件已准备，等待原生工作进程加载";
       case "restored": return "服务文件已恢复；扩展保留的请求标识不受此操作影响";
       case "runtime_unverified": return "未应用旧版兼容补丁：当前运行时版本不匹配";
       case "blocked": return "兼容补丁文件检查或恢复受阻，已保留文件";
       case "unsupported": return "此平台未提供 Edge / Chrome 请求标识兼容补丁";
-      case "stale": return "状态已过期；需启动本版本 Codex++ 后重新检查";
+      case "stale": return "状态已过期；需启动本版本 LinkBridge Connect 后重新检查";
       default: return "无法读取兼容补丁状态";
     }
   }
@@ -27397,6 +27496,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     codexPlusTaskInstallDrag(overlay);
     overlay.addEventListener("pointerdown", () => { state.pointerDown = true; }, true);
     mountCodexPlusPage(overlay, "tasks");
+    installCodexPlusEmbeddedNav(overlay);
     setCodexPlusSidebarNavActive(true, "tasks");
     // 松开（或拖拽结束、被取消）之后再补画：放到 setTimeout 里，排在这次 click 之后。
     window.removeEventListener("pointerup", state.onRelease, true);
@@ -27535,12 +27635,12 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   }
 
   function displayNameForPluginMarketplaceName(name, fallback) {
-    if (name === "openai-bundled") return "OpenAI插件1(Codex++)";
-    if (name === "openai-curated") return "OpenAI插件2(Codex++)";
-    if (name === "openai-primary-runtime") return "OpenAI插件3(Codex++)";
-    if (name === "openai-api-curated") return "OpenAI插件4(Codex++)";
+    if (name === "openai-bundled") return "OpenAI插件1(LinkBridge Connect)";
+    if (name === "openai-curated") return "OpenAI插件2(LinkBridge Connect)";
+    if (name === "openai-primary-runtime") return "OpenAI插件3(LinkBridge Connect)";
+    if (name === "openai-api-curated") return "OpenAI插件4(LinkBridge Connect)";
     // 兼容原生返回的既有旧配置名称；这里不会注入、缓存或注册插件市场。
-    if (name === "codex-plus-curated" || name === "openai-curated-remote") return "OpenAI插件5(Codex++)";
+    if (name === "codex-plus-curated" || name === "openai-curated-remote") return "OpenAI插件5(LinkBridge Connect)";
     return fallback;
   }
 
@@ -32917,7 +33017,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           modelCount: (count, members) => `${count} 个${members ? "成员" : "模型"}`,
           groupAria: (name, countText, current, isDefault) => `${name}${isDefault ? "（默认供应商）" : ""}，${countText}${current ? "，当前使用" : ""}`,
           groupTitle: (name, count) => `${name} · ${count}`,
-          favorite: "已收藏（在 Codex++ 里收藏的模型）",
+          favorite: "已收藏（在 LinkBridge Connect 里收藏的模型）",
           listView: "切换为列表视图",
           iconsView: "切换为图标视图",
           expandAll: "全部展开",
@@ -32954,7 +33054,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           modelCount: (count, members) => `${count} ${members ? "members" : "models"}`,
           groupAria: (name, countText, current, isDefault) => `${name}${isDefault ? " (default provider)" : ""}, ${countText}${current ? ", currently selected" : ""}`,
           groupTitle: (name, count) => `${name} · ${count}`,
-          favorite: "Favorite (starred in Codex++)",
+          favorite: "Favorite (starred in LinkBridge Connect)",
           listView: "Switch to list view",
           iconsView: "Switch to icon view",
           expandAll: "Expand all",
@@ -38087,7 +38187,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   });
 
   function turnRewindAvailability(branch, identityOnly = false) {
-    if (!codexPlusTurnRewindEnabled()) return { reason: "请先在 Codex++ 设置中开启轮次回退。" };
+    if (!codexPlusTurnRewindEnabled()) return { reason: "请先在 LinkBridge Connect 设置中开启轮次回退。" };
     const details = {};
     const target = turnRewindContextFromNode(branch, details, identityOnly);
     if (!target) {
@@ -38095,7 +38195,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         ? "消息结构超出当前支持的安全识别范围，未执行回退。"
         : details.identityCount !== 1
         ? "无法唯一识别此消息的聊天和轮次，未执行回退。请重新打开此聊天后重试。"
-        : "无法获取此聊天的原生回退接口，未执行回退。请确认通过最新 Codex++ 测试版启动客户端。";
+        : "无法获取此聊天的原生回退接口，未执行回退。请确认通过最新版 LinkBridge Connect启动客户端。";
       return { reason, details };
     }
     if (identityOnly) return codexPlusTurnRewind.getActive(target.threadId)
@@ -38122,7 +38222,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         button.className = `${branch.className || ""} codex-plus-turn-rewind-item`;
         button.setAttribute("data-codex-plus-ext", turnRewindMenuMark);
         button.setAttribute("role", "menuitem");
-        button.textContent = "回退到本轮之前 · Codex++";
+        button.textContent = "回退到本轮之前 · LinkBridge Connect";
         button.style.cssText = "width:100%;text-align:start;cursor:pointer;";
         button.addEventListener("click", async (event) => {
           event.preventDefault();
@@ -41415,10 +41515,8 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   const codexPlusFallbackLocale = "en";
 
   function codexPlusCurrentLocale() {
-    const pref = typeof codexPlusBackendSettings === "object" && codexPlusBackendSettings
-      ? String(codexPlusBackendSettings.uiLanguage || "").trim().toLowerCase()
-      : "";
-    if (pref === "en") return "en-US";
+    if (typeof codexPlusEffectiveUiLocale === "function") return codexPlusEffectiveUiLocale();
+    // 拓展内核也可单独加载，此时直接使用宿主语言。
     const raw = (typeof document !== "undefined" && document.documentElement?.lang) || globalThis.navigator?.language || codexPlusFallbackLocale;
     return String(raw).trim() || codexPlusFallbackLocale;
   }
@@ -42005,7 +42103,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const readyHandlers = new Set();
     let applied = false;
     const locale = Object.freeze({
-      /** 当前语言 id（取 Codex 页面的 lang，如 zh-CN）。 */
+      /** 当前生效的界面语言，如 zh-CN。 */
       get current() {
         return codexPlusCurrentLocale();
       },
@@ -44020,7 +44118,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         new Promise((resolve) => {
           timer = setTimeout(() => {
             timedOut = true;
-            controller.abort(new Error("Codex++ 拓展中间件超时"));
+            controller.abort(new Error("LinkBridge Connect 拓展中间件超时"));
             resolve(null);
           }, codexPlusRpcMiddlewareTimeoutMs);
         }),
@@ -44489,7 +44587,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       try {
         callback?.();
       } catch (error) {
-        console.error("Codex++ page cleanup failed", error);
+        console.error("LinkBridge Connect page cleanup failed", error);
       }
     }
     window.removeEventListener("resize", window.__codexPlusPageResizeHandler);
@@ -46278,7 +46376,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     const instanceId = options.instanceId ? String(options.instanceId) : "";
     const owner = instanceId ? codexPlusRegistry.settingsPanels.get(id)?.instanceId : "";
     if (owner && owner !== instanceId) {
-      console.info(`[Codex++] 拓展 ${scriptKey} 的设置面板每个拓展一个：已由实例 ${owner} 注册，实例 ${instanceId} 的 registerSettingsPanel 已忽略`);
+      console.info(`[LinkBridge Connect] 拓展 ${scriptKey} 的设置面板每个拓展一个：已由实例 ${owner} 注册，实例 ${instanceId} 的 registerSettingsPanel 已忽略`);
       return () => {};
     }
     const dispose = registerCodexPlusExtension("settingsPanel", codexPlusRegistry.settingsPanels, id, instanceId ? { ...definition, instanceId } : definition, scriptKey);
@@ -49086,7 +49184,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   }
 
   async function codexPlusStatsigLabSave(key, value) {
-    if (typeof setBackendSetting !== "function") throw new Error("Codex++ 设置还没就绪");
+    if (typeof setBackendSetting !== "function") throw new Error("LinkBridge Connect 设置还没就绪");
     await setBackendSetting(key, value);
   }
 
@@ -49097,7 +49195,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     root.className = "cpl-panel";
     root.setAttribute("data-codex-plus-ext", "feature-lab");
     root.innerHTML = `
-      <p class="cpl-sub">Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 Codex++ 设置里，<b>重新加载 Codex 页面后生效</b>。</p>
+      <p class="cpl-sub">Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 LinkBridge Connect 设置里，<b>重新加载 Codex 页面后生效</b>。</p>
       <div class="cpl-row cpl-master">
         <div class="cpl-main">
           <div class="cpl-title"><span>总开关：Statsig 界面增强</span></div>
@@ -49245,7 +49343,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       const entries = codexPlusStatsigLabFilterCatalog(allEntries, filterState.query, filterState.risk);
       knownCount.textContent = allEntries.length ? `${entries.length} / ${allEntries.length} 项` : "";
       if (!allEntries.length) {
-        knownList.innerHTML = '<div class="cpl-empty">没有拿到开关清单（Codex++ 注入配置缺失）。</div>';
+        knownList.innerHTML = '<div class="cpl-empty">没有拿到开关清单（LinkBridge Connect 注入配置缺失）。</div>';
         return;
       }
       if (!entries.length) {
@@ -49969,7 +50067,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   function codexPlusFeatureLabExtension(ctx) {
     ctx.registerSettingsSection({
       id: "feature-lab",
-      title: "Feature Lab",
+      title: "实验功能",
       order: 90,
       render: ({ container }) => codexPlusFeatureLabRender({ container, ctx }),
     });
@@ -50358,9 +50456,9 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   }
 
   async function codexPlusHooksEditorBackend(path, payload) {
-    if (typeof postJson !== "function") throw new Error("Codex++ 后端还没就绪");
+    if (typeof postJson !== "function") throw new Error("LinkBridge Connect 后端还没就绪");
     const result = await postJson(path, payload || {});
-    if (!result || result.status !== "ok") throw new Error(result?.message || "Codex++ 后端没有响应");
+    if (!result || result.status !== "ok") throw new Error(result?.message || "LinkBridge Connect 后端没有响应");
     return result;
   }
 
@@ -50466,11 +50564,11 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
    */
   function codexPlusHooksEditorHomeMismatchMessage(helperHome, count, wsl = false) {
     if (!wsl) {
-      return `Codex++ 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到（app-server 没有读到这份用户层文件）。`
+      return `LinkBridge Connect 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到（app-server 没有读到这份用户层文件）。`
         + ` 请检查 hook 配置是否合法、app-server 是否加载成功；app-server 若在使用另一份 CODEX_HOME，请直接在它使用的 CODEX_HOME 里配置 hooks。`;
     }
-    return `Codex++ 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到。`
-      + ` 工作位置为 WSL 时 app-server 使用 WSL 内的 ~/.codex，与 Codex++ 管理的 ${helperHome || "Windows 侧 CODEX_HOME"} 不是同一份 CODEX_HOME。`
+    return `LinkBridge Connect 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到。`
+      + ` 工作位置为 WSL 时 app-server 使用 WSL 内的 ~/.codex，与 LinkBridge Connect 管理的 ${helperHome || "Windows 侧 CODEX_HOME"} 不是同一份 CODEX_HOME。`
       + ` 可在 WSL 中把 ~/.codex 软链到共享目录（例如 /mnt/<盘>/Codex），或在此工作位置单独配置 hooks。`;
   }
 
@@ -51787,9 +51885,9 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
   }
 
   async function codexPlusContextTuningBackend(path, payload) {
-    if (typeof postJson !== "function") throw new Error("Codex++ 后端还没就绪");
+    if (typeof postJson !== "function") throw new Error("LinkBridge Connect 后端还没就绪");
     const result = await postJson(path, payload || {});
-    if (!result || result.status !== "ok") throw new Error(result?.message || "Codex++ 后端没有响应");
+    if (!result || result.status !== "ok") throw new Error(result?.message || "LinkBridge Connect 后端没有响应");
     return result;
   }
 
@@ -51987,7 +52085,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       { className: "codex-plus-context-tuning" },
       el("p", {
         className: "cct-sub",
-        text: "Codex 自带、但设置里没有入口的几项。保存后新会话立即生效，已打开的会话保持原样；同时写进 Codex++ 通用配置，切换供应商不会丢。",
+        text: "Codex 自带、但设置里没有入口的几项。保存后新会话立即生效，已打开的会话保持原样；同时写进 LinkBridge Connect 通用配置，切换供应商不会丢。",
       }),
       scopeNote,
       el("h3", { text: "压缩" }),
@@ -52064,7 +52162,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         try {
           showScope(await codexPlusContextTuningBackend("/session-tuning/read", {}));
         } catch (error) {
-          scopeNote.textContent = `读不到 Codex++ 通用配置（${error?.message || error}），保存后切换供应商可能丢失这些设置。`;
+          scopeNote.textContent = `读不到 LinkBridge Connect 通用配置（${error?.message || error}），保存后切换供应商可能丢失这些设置。`;
         }
       } catch (error) {
         setStatus(`读取 Codex 配置失败：${error?.message || error}`, "error");
@@ -52089,7 +52187,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           showScope(await codexPlusContextTuningBackend("/session-tuning/write", { edits }));
           setStatus("已保存。新会话立即生效，已打开的会话保持原样。", "ok");
         } catch (error) {
-          setStatus(`已对 Codex 生效，但没能同步进 Codex++ 通用配置（${error?.message || error}）：切换供应商后可能丢失。`, "warn");
+          setStatus(`已对 Codex 生效，但没能同步进 LinkBridge Connect 通用配置（${error?.message || error}）：切换供应商后可能丢失。`, "warn");
         }
       } catch (error) {
         setStatus(`没有保存：${error?.message || error}`, "error");
@@ -53343,7 +53441,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
       // Agent 桌宠（含大肥鱼）、用量状态栏、请求状态条已改成随 Codex++ 发布的官方拓展包（bundled:agent-pet、
       // bundled:usage-statusline、bundled:proxy-request-status），不再是内置拓展。
       { id: "dictation", name: "语音听写", apply: codexPlusDictationExtension },
-      { id: "feature-lab", name: "Feature Lab", apply: codexPlusFeatureLabExtension },
+      { id: "feature-lab", name: "实验功能", apply: codexPlusFeatureLabExtension },
       { id: "hooks-editor", name: "Hooks 编辑器", apply: codexPlusHooksEditorExtension },
       { id: "turn-rewind", name: "轮次回退", apply: codexPlusTurnRewindExtension },
       { id: "side-chat-save", name: "侧聊保存", apply: codexPlusSideChatSaveExtension },
@@ -53706,7 +53804,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         const node = document.createElement("div");
         node.id = "codex-plus-instance-identity";
         node.setAttribute("role", "status");
-        node.setAttribute("aria-label", `当前 Codex++ 多开身份：${label}`);
+        node.setAttribute("aria-label", `当前 LinkBridge Connect 多开身份：${label}`);
         node.style.cssText = [
           "position:fixed",
           "top:8px",
@@ -53728,7 +53826,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
           "letter-spacing:.02em",
           "opacity:.86",
         ].join(";");
-        node.textContent = `Codex++ 多开 · ${label}`;
+        node.textContent = `LinkBridge Connect 多开 · ${label}`;
         container.appendChild(node);
       },
     });
@@ -54921,7 +55019,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
         const normalized = codexPlusDshNormalizeBinding(binding, mac);
         return { keys: codexPlusDshBindingKeys(normalized, mac), aria: normalized && !normalized.secondCode ? codexPlusDshShortcutKey(binding) : undefined };
       },
-      edit: async () => ({ ok: false, reason: "Codex++ 里快捷键在拓展里改" }),
+      edit: async () => ({ ok: false, reason: "LinkBridge Connect 里快捷键在拓展里改" }),
       recording: async () => {},
       closeWindow: async () => {},
     };
@@ -54983,7 +55081,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     // dsh 的 / 与 @ 菜单在 Codex 里归 Codex 自己：输入触发源注册不进去，记一条说明但不挡插件加载。
     const inputTriggers = new Proxy({}, {
       get: (_target, key) => (key === "then" ? undefined : (...args) => {
-        if (key === "register" || key === "registerSource") fail(`输入触发源 ${args[0]?.trigger || ""}${args[0]?.name || ""} 用的是 Codex 自己的 / 或 @ 菜单，Codex++ 不接管，不会出现`);
+        if (key === "register" || key === "registerSource") fail(`输入触发源 ${args[0]?.trigger || ""}${args[0]?.name || ""} 用的是 Codex 自己的 / 或 @ 菜单，LinkBridge Connect 不接管，不会出现`);
         return () => {};
       }),
     });
@@ -55406,7 +55504,7 @@ ${entry.proxy ?? ""}${access}${active}`)}`;
     };
     const require = (name) => {
       if (name in builtinModules && builtinModules[name]) return builtinModules[name];
-      throw new Error(`dsh 前端插件 require 了 ${name}，Codex++ 只提供 React 与 ReactDOM`);
+      throw new Error(`dsh 前端插件 require 了 ${name}，LinkBridge Connect 只提供 React 与 ReactDOM`);
     };
     // 先求出各模块的插件对象：要用 remote 的话先向宿主半边要一次 typert 描述，remote.<namespace> 才能被 inject。
     const loaded = [];

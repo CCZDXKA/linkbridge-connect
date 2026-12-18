@@ -2,7 +2,7 @@
 
 # LinkBridge Connect
 
-**为 LinkBridge Cloud 用户维护的 Codex 桌面助手。** 用一个供应商导入多个模型，保留各自可用的推理档位，在 Codex 对话框中切换。安装 Codex 和 Connect 即可使用内置增强功能，无需另装 Codex++。
+**LinkBridge Cloud 的 Codex 与 Claude Desktop 连接工具。** 用一个供应商导入多个模型，保留各自可用的推理档位，在 Codex 对话框中切换。安装 Codex 和 Connect 即可使用内置增强功能，无需另装 Codex++。
 
 [下载安装包](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [第一次使用](https://linkbridgecloud.com/docs/zh-cn/#codex-start) · [从旧版升级](https://linkbridgecloud.com/docs/zh-cn/clients/codex/#connect-upgrade) · [构建与许可说明](../LINKBRIDGE.md)
 
@@ -12,7 +12,13 @@
 2. 在 Connect 首页点「启用并打开工作台」，完成系统关联。在网页选择本站 Codex 分组的密钥和模型，点「一键导入」。
 3. 在本机核对模型和推理档位，确认后应用。保存正在做的工作，从 Connect 重启 Codex，打开新对话，在输入框旁切换模型。
 
-从 2.1.1 或更早版本升级时，先完全退出旧版，再打开新版并重新启用网页导入。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+从 2.1.2 或更早版本升级时，先完全退出旧版，再打开新版并重新启用网页导入。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+
+## 2.1.3 的变化
+
+- 从 Connect 启动 Codex，点侧栏的 LinkBridge Connect。即使原生侧栏收起，页面内的分组目录仍可用。可以在供应商、常规、模型与插件、工具与关于等页面间切换。
+- 需要简体中文时，在「外观与阅读」打开「强制中文界面」，保存工作并从 Connect 重启 Codex。可用语言取决于所用版本和拓展。
+- 接入 Claude Desktop 时，在工作台选择支持第三方推理的 Anthropic 分组密钥和 Claude Desktop。先完全退出 Claude，核对 Connect 的导入预览后再应用。Claude 和 Codex 分开保存与恢复，旧版本不识别新的 Claude 配置。
 
 ## 2.1.2 的变化
 
@@ -28,11 +34,11 @@
 
 ## 源码和构建
 
-这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.2 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
+这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.3 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
 
 | 用途 | 入口 |
 | --- | --- |
-| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip.sha256) · [文件清单](../SOURCE-MANIFEST.sha256) |
+| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip.sha256) · [文件清单](../SOURCE-MANIFEST.sha256) |
 | 平台依赖和完整步骤 | [LINKBRIDGE.md](../LINKBRIDGE.md) · [依赖许可](../DEPENDENCY-NOTICES.txt) |
 | Windows | 在对应架构的 Developer PowerShell 中运行 `.\scripts\build-linkbridge.ps1` |
 | macOS | 按构建说明安装两种 Rust 目标，运行 `bash scripts/build-linkbridge-macos.sh` |

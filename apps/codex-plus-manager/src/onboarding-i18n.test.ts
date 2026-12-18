@@ -45,6 +45,19 @@ test("启动引导与界面导览的所有状态、按钮和错误均有英文",
   checkKeys(keys);
 });
 
+test("首页、关于、供应商和拓展提示里的 LinkBridge 文案有对应的英文和占位符", () => {
+  const sourceKeys = emptyKeys();
+  for (const file of ["./LinkBridgeHome.tsx", "./SettingsScreens.tsx", "./AppDialogs.tsx", "./ExtensionsPage.tsx", "./RelayScreen.tsx", "./RelayEditor.tsx", "./PromptsPage.tsx"]) {
+    collectCalls(source(file), sourceKeys);
+  }
+  const branded = emptyKeys();
+  for (const kind of ["plain", "template"] as const) {
+    for (const key of sourceKeys[kind]) if (key.includes("LinkBridge")) branded[kind].add(key);
+    assert.ok(branded[kind].size, kind);
+  }
+  checkKeys(branded);
+});
+
 test("导览每一步的标题和正文均有英文", () => {
   const keys = emptyKeys();
   for (const step of TOUR_STEPS) {

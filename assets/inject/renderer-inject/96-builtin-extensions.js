@@ -32,7 +32,7 @@
       // Agent 桌宠（含大肥鱼）、用量状态栏、请求状态条已改成随 Codex++ 发布的官方拓展包（bundled:agent-pet、
       // bundled:usage-statusline、bundled:proxy-request-status），不再是内置拓展。
       { id: "dictation", name: "语音听写", apply: codexPlusDictationExtension },
-      { id: "feature-lab", name: "Feature Lab", apply: codexPlusFeatureLabExtension },
+      { id: "feature-lab", name: "实验功能", apply: codexPlusFeatureLabExtension },
       { id: "hooks-editor", name: "Hooks 编辑器", apply: codexPlusHooksEditorExtension },
       { id: "turn-rewind", name: "轮次回退", apply: codexPlusTurnRewindExtension },
       { id: "side-chat-save", name: "侧聊保存", apply: codexPlusSideChatSaveExtension },
@@ -395,7 +395,7 @@
         const node = document.createElement("div");
         node.id = "codex-plus-instance-identity";
         node.setAttribute("role", "status");
-        node.setAttribute("aria-label", `当前 Codex++ 多开身份：${label}`);
+        node.setAttribute("aria-label", `当前 LinkBridge Connect 多开身份：${label}`);
         node.style.cssText = [
           "position:fixed",
           "top:8px",
@@ -417,7 +417,7 @@
           "letter-spacing:.02em",
           "opacity:.86",
         ].join(";");
-        node.textContent = `Codex++ 多开 · ${label}`;
+        node.textContent = `LinkBridge Connect 多开 · ${label}`;
         container.appendChild(node);
       },
     });

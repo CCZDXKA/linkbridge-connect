@@ -101,11 +101,15 @@
     const writeManagedLocale = (value) => {
       try {
         if (value) {
-          window.localStorage.setItem(managedLocaleStorageKey, JSON.stringify(value));
+          const serialized = JSON.stringify(value);
+          window.localStorage.setItem(managedLocaleStorageKey, serialized);
+          return window.localStorage.getItem(managedLocaleStorageKey) === serialized;
         } else {
           window.localStorage.removeItem(managedLocaleStorageKey);
+          return true;
         }
       } catch {
+        return false;
       }
     };
 
@@ -225,9 +229,9 @@
           }
           return;
         }
-        if (!managed) {
-          writeManagedLocale({ appliedLocale: locale, previousValue: currentValue });
-        }
+        // 用户可能在未注入的原生客户端里改过语言。保存最近的选择，并在
+        // 读回恢复记录成功后才覆盖原生值，避免存储不可用时丢失原设置。
+        if (!writeManagedLocale({ appliedLocale: locale, previousValue: currentValue })) return;
         await writeLocaleOverride(locale);
         reloadAfterLocaleChange(locale);
         return;
@@ -629,21 +633,26 @@
 
   /**
    * 注入端界面语言判断：
-   * 1. 管理器显式切到英文（settings.uiLanguage === "en"）时返回 true；
-   * 2. Codex 宿主显式声明英文（<html lang="en...">）时返回 true；
-   * 3. 中文界面及未声明 lang 的单测环境默认走中文，避免影响既有断言。
+   * 内置界面和拓展共享同一优先级。强制中文读取启动时实际生效的开关，
+   * 避免用户修改待重启的设置后出现局部切换。保留宿主的地区代码供拓展选词条。
    */
-  function codexPlusUiIsEnglish() {
+  function codexPlusEffectiveUiLocale() {
     try {
+      if (typeof window !== "undefined" && window.__CODEX_PLUS_FORCE_CHINESE_LOCALE__?.enabled === true) return "zh-CN";
       const pref = typeof codexPlusBackendSettings === "object" && codexPlusBackendSettings
         ? String(codexPlusBackendSettings.uiLanguage || "").trim().toLowerCase()
         : "";
-      if (pref === "en") return true;
-      const lang = String(document?.documentElement?.lang || "").trim();
-      return /^en(?:\b|[-_])/i.test(lang);
+      if (pref === "zh") return "zh-CN";
+      if (pref === "en") return "en-US";
+      return String(globalThis.document?.documentElement?.lang || "").trim()
+        || String(globalThis.navigator?.language || "").trim() || "zh-CN";
     } catch (_) {
-      return false;
+      return "zh-CN";
     }
+  }
+
+  function codexPlusUiIsEnglish() {
+    return /^en(?:\b|[-_])/i.test(codexPlusEffectiveUiLocale());
   }
 
   /** 注入端轻量双语文本选择：英文 Codex 下显示英文，中文下显示中文。 */

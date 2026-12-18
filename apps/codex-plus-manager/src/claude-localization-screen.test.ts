@@ -230,15 +230,15 @@ test("首次进入自动检测一次，再次进入沿用上次结果；手动�
   screen.calls[0].resolve({ ...ready, supported: false, prepared: false });
   await tick();
   page = screen.render();
-  assert.match(text(page), /未检测到 Claude，请先安装官方应用/);
+  assert.match(text(page), /未检测到 Claude。请先安装官方应用，或继续使用 LinkBridge Connect 的其他功能。/);
   assert.equal(buttons(page).find((button) => text(button) === "制作补丁版")!.props.disabled, true);
   screen.unmount();
 
-  // Codex++ 没退出，再次进入：直接显示上次结果，不再自动探测。
+  // LinkBridge Connect 没退出，再次进入：直接显示上次结果，不再自动探测。
   const again = harness(memo, {}, { mode: "patch" });
   page = again.render();
   assert.equal(again.calls.length, 0, "同一次运行内只自动检测一次");
-  assert.match(text(page), /未检测到 Claude，请先安装官方应用/);
+  assert.match(text(page), /未检测到 Claude。请先安装官方应用，或继续使用 LinkBridge Connect 的其他功能。/);
   buttons(page).find((button) => text(button) === "检测 Claude")!.props.onClick();
   assert.equal(again.calls.length, 1, "手动刷新仍然可用");
 });

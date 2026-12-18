@@ -1085,7 +1085,7 @@ export function App() {
     const result = await run(() => call<PendingProviderImportResult>("load_pending_provider_import"));
     if (result) {
       setPendingProviderImport(pendingProviderImportFromResult(result));
-      if (!silent && !isSuccessStatus(result.status)) showResultNotice(t("Codex++ 导入"), result, { silentSuccess: true });
+      if (!silent && !isSuccessStatus(result.status)) showResultNotice(t("LinkBridge Connect 导入"), result, { silentSuccess: true });
     }
     return result;
   };
@@ -1097,7 +1097,7 @@ export function App() {
     if (result) {
       setSettings(result);
       setSettingsForm(normalizeSettings(result.settings));
-      showResultNotice(t("Codex++ 导入"), result);
+      showResultNotice(t("LinkBridge Connect 导入"), result);
       if (isSuccessStatus(result.status)) setPendingProviderImport(null);
       else await refreshPendingProviderImport(true);
       await refreshCcsProviders(true);
@@ -1109,7 +1109,7 @@ export function App() {
     const result = await run(() => call<PendingProviderImportResult>("dismiss_pending_provider_import", { fingerprint }));
     if (result) {
       setPendingProviderImport(isSuccessStatus(result.status) ? pendingProviderImportFromResult(result) : null);
-      showResultNotice(t("Codex++ 导入"), result, { silentSuccess: true });
+      showResultNotice(t("LinkBridge Connect 导入"), result, { silentSuccess: true });
     }
   };
 
@@ -3979,7 +3979,7 @@ export function App() {
         activeTool={activeTool}
         route={route}
         theme={theme}
-        version={overview?.current_version ?? "2.1.2"}
+        version={overview?.current_version ?? "2.1.3"}
         onOpenAgent={(toolId, destination) => void switchTool(toolId, destination ?? agentEntryRoute(toolId))}
         onNavigate={(next) => void navigate(next)}
         extensionPages={extensionPages}

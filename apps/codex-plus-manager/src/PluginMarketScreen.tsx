@@ -321,7 +321,7 @@ export function PluginMarketScreen({ onOpenExtensions, configEntries, onSaveConf
         </p>
         {onOpenExtensions ? (
           <p className="cx-aggregate-note plugin-market-crosslink">
-            <span>{t("这里是 Codex 插件（官方目录）；Codex++ 自己的拓展在「万物皆拓展」里。")}</span>
+            <span>{t("这里是 Codex 插件（官方目录）；LinkBridge Connect 自己的拓展在「万物皆拓展」里。")}</span>
             <button className="cx-link" onClick={onOpenExtensions} type="button">{t("打开万物皆拓展")}</button>
           </p>
         ) : null}

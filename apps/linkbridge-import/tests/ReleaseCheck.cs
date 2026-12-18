@@ -26,9 +26,11 @@ class ReleaseCheck {
     static void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
     sealed class Handler: HttpMessageHandler {
         internal string Manifest=File.ReadAllText("example-manifest.json");
+        internal bool Claude;
+        internal string Key=Fake;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken c) {
-            Check(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri=="https://api.linkbridgecloud.com/v1/models?format=codex" &&
-                r.Headers.Authorization.ToString()=="Bearer "+Fake,"not a local fixture");
+            Check(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri=="https://api.linkbridgecloud.com/v1/models"+(Claude?"":"?format=codex") &&
+                r.Headers.Authorization.ToString()=="Bearer "+Key,"not a local fixture");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(Manifest)});
         }
     }
@@ -43,10 +45,60 @@ class ReleaseCheck {
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using(var output=new FileStream(name+".png", FileMode.CreateNew, FileAccess.Write))encoder.Save(output);
     }
+    static async Task DesktopBrowser(string dir) {
+        string[] files=Directory.GetFiles(".","browser-*.quick");
+        Check(files.Length==8 && files.Count(f=>f.Contains("-claude-"))==4,"expected eight mixed app fixtures");
+        int index=0;
+        foreach(string f in files.OrderBy(x=>x)) {
+            var lines=File.ReadAllLines(f);
+            Func<string> clip=()=>lines[1];
+            var input=Invoke(Part("QuickImport"),"Read",lines[0],clip);
+            var file=Invoke(Part("Package"),"Read",Path.GetFullPath(Path.ChangeExtension(f,".lbc")),File.ReadAllText(Path.ChangeExtension(f,".fixture-code")));
+            bool claude=f.Contains("-claude-");
+            var mock=new Handler {Claude=claude,Key="demo-only-do-not-use-fixture"};
+            if(claude)mock.Manifest=File.ReadAllText("desktop-models.json");
+            foreach(var item in new[]{input,file}) {
+                string run=Path.Combine(dir,(index++).ToString());
+                string home=Path.Combine(run,"home"),local=Path.Combine(run,"local");
+                string toml=Path.Combine(home,"config.toml"),library=Path.Combine(local,@"desktop\Claude-3p\configLibrary");
+                Check(mock.Key.Equals(Field(item,"Key")) && (bool)Field(item,"Claude")==claude,"wrong app/key");
+                Check((claude?"claude-opus-4-7":"gpt-6.2-astra").Equals(Field(item,"Model")) &&
+                      ((Array)Field(item,"Models")).Length==(claude?3:2),"wrong model selection");
+                var ui=New("Connect",home,local,New("Models",mock));
+                var view=(Window)Field(ui,"View");
+                if(item==input)await (Task)Invoke(ui,"Launch",lines[0],clip);
+                else await (Task)Invoke(ui,"Import",file);
+                Check(((FrameworkElement)view.FindName("Selection")).Visibility==Visibility.Visible &&
+                      !File.Exists(toml) && !Directory.Exists(library),"preview should not write files");
+                if(index<=4)Capture(view,"preview-"+index);
+                ((Button)view.FindName("Apply")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                for(int i=0;i<600&&!((Grid)view.FindName("Body")).IsEnabled;i++)await Task.Delay(50);
+                Check(((FrameworkElement)view.FindName("Done")).Visibility==Visibility.Visible,"failed to apply");
+                if(claude) {
+                    string body=File.ReadAllText(Directory.GetFiles(library,"*.json").Single(p=>!p.EndsWith("_meta.json")));
+                    Check(body.Contains(mock.Key)&&body.Contains("https://api.linkbridgecloud.com")&&body.Contains("\"inferenceProvider\":\"gateway\"") &&
+                          body.IndexOf("claude-opus")<body.IndexOf("claude-sonnet")&&
+                          File.ReadAllText(Path.Combine(library,"_meta.json")).Contains("LinkBridge Cloud")&&!File.Exists(toml),"Claude routing");
+                    var lazy=Field(ui,"desktop");
+                    var desktop=lazy.GetType().GetProperty("Value").GetValue(lazy,null);
+                    Invoke(desktop,"Undo");
+                    Check(Directory.GetFiles(library,"*.json").Length==0,"Claude restoration failed");
+                } else {
+                    string body=File.ReadAllText(toml);
+                    Check(body.Contains("name = \"LinkBridge Cloud\"")&&body.Contains("base_url = \"https://api.linkbridgecloud.com\"")&&
+                          !Directory.Exists(library),"Codex routing");
+                    Invoke(Field(ui,"store"),"Undo");
+                    Check(!File.Exists(toml),"Codex restoration failed");
+                }
+            }
+            Console.WriteLine("PASS "+Path.GetFileName(f)+" web and file preview, apply, isolation and restore");
+        }
+    }
     static async Task Exercise(string prefix) {
         string dir=Path.GetFullPath("sandbox");
         Check(!Directory.Exists(dir),"isolated folder expected");
         Directory.CreateDirectory(dir);
+        if(prefix=="browser") { await DesktopBrowser(dir); return; }
         string home=Path.Combine(dir,"home"),local=Path.Combine(dir,"local");
         var mock=new Handler();
         var ui=New("Connect",home,local,New("Models",mock));
@@ -91,9 +143,9 @@ class ReleaseCheck {
         Console.WriteLine("PASS release EXE metadata, XAML, model defaults, apply and restore");
     }
     [STAThread] static int Main(string[] args) {
-        if(args.Length!=2 || !new[]{"candidate","live"}.Contains(args[1]))return 2;
+        if(args.Length!=2 || !new[]{"candidate","live","browser"}.Contains(args[1]))return 2;
         app=Assembly.LoadFile(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version.ToString()=="2.1.2.0","unexpected packaged version");
+        Check(app.GetName().Version.ToString()=="2.1.3.0","unexpected packaged version");
         using(var hash=SHA256.Create())
         using(var payload=app.GetManifestResourceStream("LinkBridge.Toml.exe"))
         using(var original=File.OpenRead(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"LinkBridge.Toml.exe"))) {

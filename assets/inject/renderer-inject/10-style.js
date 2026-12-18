@@ -1774,6 +1774,17 @@
        * 远程控制、微信连接的分组缩进挂在左栏那一项下面；那一项本身不再整行高亮，选中的是分组。
        */
       .codex-plus-embedded-nav-title { display: flex; align-items: center; gap: 8px; }
+      .${codexPlusPageClass} .codex-plus-page-nav-header [data-codex-plus-version] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+      }
+      .${codexPlusPageClass} .codex-plus-about a {
+        color: var(--codex-plus-text);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .${codexPlusPageClass} .codex-plus-about > div + div { margin-top: 7px; }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-children { display: flex; flex-direction: column; gap: 1px; }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-item.codex-plus-page-nav-subitem { padding-left: 32px; color: var(--codex-plus-text-secondary); }
       :is(.${codexPlusPageClass} .codex-plus-modal-content, .codex-plus-rail-peek-content):is([data-codex-plus-active-tab="home"], [data-codex-plus-section-nav]) .codex-plus-page-nav-item.codex-plus-page-nav-subitem[data-active="true"] { color: var(--codex-plus-text); }
@@ -2466,7 +2477,10 @@
         background: var(--codex-plus-settings-page-bg, var(--codex-plus-bg-primary)) !important;
         container: codex-plus-discovery-page / inline-size;
       }
-      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] > .codex-plus-modal-header { display: none; }
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-header { display: none; }
+      .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] > .codex-plus-page-layout > .codex-plus-page-main {
+        container: codex-plus-discovery-page / inline-size;
+      }
       .${codexPlusPageClass} .codex-plus-modal-content[data-codex-plus-active-tab="extensions"] .codex-plus-modal-body {
         box-sizing: border-box;
         padding: 32px 32px 56px;

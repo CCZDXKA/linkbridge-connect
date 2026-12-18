@@ -39,6 +39,55 @@ struct NativeTests {
             tampered[16] = tampered[16] == 65 ? 66 : 65
             try reject { _ = try Package.file(tampered, code: code) }
 
+            stage = "Claude Desktop: distinct version, target, provider and authenticated model list"
+            let parts = try String(decoding: fixture("desktop.quick"), as: UTF8.self).split(separator: "\n").map(String.init)
+            let quick = try Package.quick(parts[0]) { parts[1] }
+            let detached = try Package.file(fixture("desktop.lbc"), code: String(decoding: fixture("desktop.fixture-code"), as: UTF8.self))
+            try require(quick.claude && detached.claude && quick.profile == detached.profile && !web.claude)
+            for bad in ["wrong-target", "wrong-origin", "wrong-id", "wrong-transport"] {
+                let bytes = try fixture(bad + ".lbc")
+                let pin = try String(decoding: fixture(bad + ".fixture-code"), as: UTF8.self)
+                try reject { _ = try Package.file(bytes, code: pin) }
+            }
+            let choices = try Catalog.desktop(fixture("desktop-models.json"), key: quick.apiKey, prior: quick.profile)
+            try require(choices.count == 3 && choices.allSatisfy { $0.selected })
+            try reject { _ = try Catalog.desktop(Data(#"{"data":[{"id":"other-alias"}]}"#.utf8), key: quick.apiKey, prior: nil) }
+            try reject { _ = try Catalog.desktop(Data(#"{"data":[{"id":"claude-haiku-4-5"}]}"#.utf8), key: quick.apiKey, prior: quick.profile) }
+            stage = "Claude Desktop: 3P rollback, profile preservation and isolated restore"
+            let desktop = ClaudeDesktop(support: root.appendingPathComponent("home/AppSupport"), vault: store.vault)
+            let oldMode = Data(#"{"deploymentMode":"1p","keep":true}"#.utf8)
+            let oldMeta = Data(#"{"appliedId":"other","entries":[{"id":"other","name":"Local gateway"}]}"#.utf8)
+            try Files.replace(desktop.paths[3], with: oldMode, expected: nil)
+            try Files.replace(desktop.paths[1], with: oldMeta, expected: nil)
+            let start = try desktop.preview(quick.profile)
+            desktop.failAt = 3
+            try reject { try desktop.apply(start) }
+            try require(try Files.read(desktop.paths[0]) == nil)
+            try require(try Files.read(desktop.paths[1]) == oldMeta)
+            try require(try Files.read(desktop.paths[2]) == nil)
+            try require(try Files.read(desktop.paths[3]) == oldMode)
+            desktop.failAt = nil
+            try desktop.apply(start)
+            guard let gateway = try Files.read(desktop.paths[0]), let metadata = try Files.read(desktop.paths[1]),
+                  let row = try JSONSerialization.jsonObject(with: gateway) as? Row,
+                  let desktopUndo = try desktop.status().undo else { throw Issue.invalid }
+            try require(try desktop.status().active)
+            try require(row["inferenceProvider"] as? String == "gateway" && row["inferenceGatewayApiKey"] as? String == quick.apiKey)
+            try require(row["inferenceGatewayBaseUrl"] as? String == apiOrigin && (row["inferenceModels"] as? [String])?.first == quick.model)
+            let names = String(decoding: metadata, as: UTF8.self)
+            try require(names.contains("Local gateway") && names.contains("LinkBridge Cloud"))
+            try require(try Files.read(store.config) == nil)
+            try require(try desktop.preview(quick.profile).unchanged)
+            try Files.replace(desktop.paths[0], with: oldMode, expected: gateway)
+            try reject { try desktop.undo(desktopUndo) }
+            try reject { _ = try desktop.preview(quick.profile) }
+            try Files.replace(desktop.paths[0], with: gateway, expected: oldMode)
+            try desktop.undo(desktopUndo)
+            try require(try Files.read(desktop.paths[0]) == nil)
+            try require(try Files.read(desktop.paths[1]) == oldMeta)
+            try require(try Files.read(desktop.paths[3]) == oldMode)
+            try require(try Files.read(desktop.history)?.range(of: Data(quick.apiKey.utf8)) == nil)
+
             stage = "authenticated manifest and reasoning levels"
             let catalog = try fixture("test-manifest.json")
             let p = web.profile

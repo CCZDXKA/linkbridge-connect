@@ -507,7 +507,7 @@ export function AgentCollaborationPage({ defaultCwd = "" }: { defaultCwd?: strin
             />
           </CxRow>
           <CxRow
-            detail="只影响经 Codex++ 委派工具启动的 Codex CLI 任务；按下方角色组选择模型。"
+            detail={t("仅影响通过 LinkBridge Connect 委派工具启动的 Codex CLI 任务。下方可按角色组选择模型。")}
             title="Codex CLI 子任务经 Gateway 路由"
           >
             <Switch
@@ -591,9 +591,9 @@ export function AgentCollaborationPage({ defaultCwd = "" }: { defaultCwd?: strin
                 <AppSelect ariaLabel={tf("{0} 同时执行任务数", [agent.name])} className="cx-set-select" disabled={!snapshot || busy === "save_config"} id={`agent-collaboration-concurrency-${agent.id}`} onChange={(next) => editAgent(agent.id, { maxConcurrentTasks: normalizeConcurrency(Number(next), concurrencyMax) }, true)} options={Array.from({ length: concurrencyMax }, (_, index) => ({ value: String(index + 1), label: index === 0 ? t("1（逐个执行，其余排队）") : String(index + 1) }))} size="sm" value={String(agent.maxConcurrentTasks)} />
               </CxRow>
               {agent.id === "deepseek" && <CxRow
-                detail={t("由 dsh 自行读取，Codex++ 不读取或保存")}
+                detail={t("由 dsh 自行读取，LinkBridge Connect 不读取或保存")}
                 title={t("复用 DSH 已保存的登录与密钥")}
-                tooltip={t("默认关闭。开启后由 dsh 自行读取已保存的认证，Codex++ 不读取或保存登录与密钥；不会自动选择桌面当前使用的模型。")}
+                tooltip={t("默认关闭。开启后由 dsh 自行读取已保存的认证，LinkBridge Connect 不读取或保存登录与密钥；不会自动选择桌面当前使用的模型。")}
               >
                 <Switch disabled={!snapshot || busy === "save_config"} label={t("复用 DSH 已保存的登录与密钥")} on={agent.reuseSavedAuth} onToggle={() => editAgent(agent.id, { reuseSavedAuth: !agent.reuseSavedAuth }, true)} />
               </CxRow>}

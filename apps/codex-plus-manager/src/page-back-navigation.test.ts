@@ -280,7 +280,23 @@ test("removing the entire workspace cleans detached sections once without a new 
 });
 
 const extract = (name: string) => source.match(new RegExp(`^  function ${name}\\([^]*?^  \\}`, "m"))![0];
-const routeConstants = source.match(/^  const (?:codexPlusNativeActivePage|codexPlusPageVisitHook|codexPlusPagePath) = .*;$/gm)!;
+const routeConstants = source.match(/^  const (?:codexPlusNativeActivePage|codexPlusPageVisitHook|codexPlusPagePath|codexPlusDirectoryVisit) = .*;$/gm)!;
+
+test("Connect directory stays usable when the native visit ignores same-path navigation", () => {
+  const location = { key: "a", pathname: "/", search: "?codexPlusPage=provider" };
+  const context = vm.createContext({
+    URLSearchParams, location, codexPlusNativePageContext: () => ({ location }),
+    codexPlusActiveEntry: () => "provider",
+  });
+  vm.runInContext([...routeConstants, extract("codexPlusPageRoute"), extract("selectCodexPlusDirectoryPage")].join("\n"), context);
+  for (const entry of ["home", "extensions", "tasks", "remote", "weixin", "provider", "home"]) {
+    context.selectCodexPlusDirectoryPage(entry);
+    assert.equal(context.codexPlusPageRoute({ ...location }), entry);
+    assert.equal(context.codexPlusPageRoute({ ...location, key: "b" }), "provider");
+    assert.equal(context.codexPlusPageRoute({ ...location, search: "?codexPlusPage=tasks" }), "tasks");
+    assert.equal(context.codexPlusPageRoute({ ...location, pathname: "/projects" }), null);
+  }
+});
 
 test("the active native memory route is the single source of truth for pages", () => {
   let overlay: { dataset: { codexPlusRoute: string } } | null = null;

@@ -142,7 +142,7 @@ export function LiveConflictDialog({
         </div>
         <div className="confirm-modal-body">
           <p className="modal-message">
-            {tf("当前生效的 config.toml / auth.json 里的供应商地址，和「{0}」保存的不一样。可能是其它工具改过，也可能是你手动改的，Codex++ 无法自动判断该保留哪一份。", [profileName])}
+            {tf("当前生效的 config.toml / auth.json 里的供应商地址，和「{0}」保存的不一样。可能是其它工具改过，也可能是你手动改的，LinkBridge Connect 无法自动判断该保留哪一份。", [profileName])}
           </p>
           <p className="modal-message">{tf("导入为新供应商：把当前生效的地址和 Key 保存成一个新供应商，「{0}」保持原样，然后继续切换。", [profileName])}</p>
           <p className="modal-message">{tf("放弃实时改动：先把当前生效的文件备份一份，「{0}」保持原样，然后继续切换。", [profileName])}</p>
@@ -253,8 +253,8 @@ export function PendingProviderImportDialog({
       <div className="modal-card provider-import-modal" {...dialogProps}>
         <div className="modal-head">
           <div>
-            <h2 id={titleId}>{t("导入 Codex++ 供应商")}</h2>
-            <p>{toPool ? t("检测到来自网页的供应商导入请求，确认后会加进共享供应商，并自动从上游获取模型。") : t("检测到来自网页的供应商配置导入请求，确认后会写入本机 Codex++。")}</p>
+            <h2 id={titleId}>{t("导入供应商到 LinkBridge Connect")}</h2>
+            <p>{toPool ? t("检测到来自网页的供应商导入请求，确认后会加进共享供应商，并自动从上游获取模型。") : t("网页请求导入供应商配置。请核对地址和模型，确认后会将配置保存到本机。")}</p>
           </div>
           <button aria-label={t("关闭")} className="toast-close" onClick={onDismiss} type="button">×</button>
         </div>

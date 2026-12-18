@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("LinkBridge Connect")]
 [assembly: AssemblyProduct("LinkBridge Connect")]
 [assembly: AssemblyCompany("LinkBridge Cloud")]
-[assembly: AssemblyVersion("2.1.2.0")]
-[assembly: AssemblyFileVersion("2.1.2.0")]
+[assembly: AssemblyVersion("2.1.3.0")]
+[assembly: AssemblyFileVersion("2.1.3.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace LinkBridgeConnect
@@ -38,15 +38,17 @@ namespace LinkBridgeConnect
                 case "--file":
                 case "--profiles":
                 case "--restore":
+                case "--restore-claude":
                     return true;
                 default: return QuickImport.Accepts(args[0]);
             }
         }
 
         // 仅返回布尔值。导入密钥、文件名和本机路径不得进入输出流。
-        private static void WriteStatus(bool web, bool active, bool undo, bool available) {
+        private static void WriteStatus(bool web, bool active, bool undo, bool available, bool claude=false, bool undoClaude=false) {
             Func<bool,string> flag=v=>v?"true":"false";
-            string json="{\"webEnabled\":"+flag(web)+",\"active\":"+flag(active)+",\"canUndo\":"+flag(undo)+",\"available\":"+flag(available)+"}";
+            string extra=claude||undoClaude?",\"claudeActive\":"+flag(claude)+",\"canUndoClaude\":"+flag(undoClaude):"";
+            string json="{\"webEnabled\":"+flag(web)+",\"active\":"+flag(active)+",\"canUndo\":"+flag(undo)+",\"available\":"+flag(available)+extra+"}";
             byte[] body=System.Text.Encoding.ASCII.GetBytes(json);
             using (var output=Console.OpenStandardOutput()) { output.Write(body,0,body.Length); output.Flush(); }
         }
@@ -64,6 +66,7 @@ namespace LinkBridgeConnect
                 if(!File.Exists(Path.Combine(test,"fixture-only")))return 3;
                 string home=Path.Combine(test,"home");
                 string state=Path.Combine(test,"state");
+                string local=Path.Combine(test,"local");
                 bool enabled=false;
 #else
                 var marker=Environment.GetEnvironmentVariable("CODEX_PLUS_TEST_SANDBOX");
@@ -91,12 +94,15 @@ namespace LinkBridgeConnect
 #endif
                 if(command=="--status") {
                     var store=new DirectStore(home,Path.Combine(state,"backups"));
-                    WriteStatus(enabled,store.IsActive(),store.CanUndo(),true);
+                    bool claude=false, undoClaude=false;
+                    try { claude=new DirectStore.ClaudeDesktop(local,Path.Combine(state,"backups")).Status(out undoClaude); }
+                    catch (Exception) { /* Claude may be unavailable independently of Codex. */ }
+                    WriteStatus(enabled,store.IsActive(),store.CanUndo(),true,claude,undoClaude);
                     return 0;
                 }
                 System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.SystemDefault;
                 var app = new Application();
-                var screen=new Connect(home,state,new Models());
+                var screen=new Connect(home,state,new Models(),local);
                 screen.View.Loaded+=async delegate { await screen.OpenCommand(command); };
                 return app.Run(screen.View);
             } catch(Exception) {
@@ -112,6 +118,8 @@ namespace LinkBridgeConnect
     {
         internal readonly Window View;
         private readonly DirectStore store;
+        private readonly Lazy<DirectStore.ClaudeDesktop> desktop;
+        private bool claude;
         private readonly Models client;
         private readonly Vault vault;
         private readonly CancellationTokenSource closing=new CancellationTokenSource();
@@ -165,10 +173,12 @@ namespace LinkBridgeConnect
         private bool Confirm(string message) {
             return MessageBox.Show(View,message,"LinkBridge Connect",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)==MessageBoxResult.OK;
         }
-        internal Connect(string home,string local,Models client)
+        internal Connect(string home,string local,Models client) : this(home,local,client,Path.Combine(local,"desktop")) {}
+        internal Connect(string home,string local,Models client,string appData)
         {
             this.client=client;
             this.store=new DirectStore(home,Path.Combine(local,"backups"));
+            desktop=new Lazy<DirectStore.ClaudeDesktop>(()=>new DirectStore.ClaudeDesktop(appData,Path.Combine(local,"backups")));
             this.vault=new Vault(local);
             var asm=Assembly.GetExecutingAssembly();
             using (var stream=asm.GetManifestResourceStream("Window.xaml")) View=(Window)XamlReader.Load(stream);
@@ -190,7 +200,7 @@ namespace LinkBridgeConnect
             Async("Fetch",async delegate {
                 var box=Find<PasswordBox>("Key");
                 string input=box.Password.Trim(); box.Clear();
-                await Load(input,null,null,"http",null,null);
+                await Load(input,null,null,"http",null,null,Find<ComboBox>("Target").SelectedIndex==1);
             });
             Async("Unlock",async delegate {
                 var box=Find<PasswordBox>("Code");
@@ -207,7 +217,12 @@ namespace LinkBridgeConnect
             Find<TextBox>("Filter").TextChanged+=delegate{DrawModels();};
             On("Cancel",()=>Navigate(0)); On("Home",()=>View.Close()); On("New",()=>Navigate(0));
             Async("Apply",Apply);
-            On("Check",()=>{bool ok=store.IsActive();Tell(ok?"当前供应商与模型目录匹配。重启 Codex 后即可使用。":"当前配置已有变化，请核对供应商或重新导入。",!ok);});
+            On("Check",()=>{
+                bool undo;
+                bool ok=claude?desktop.Value.Status(out undo):store.IsActive();
+                Tell(!ok?"当前配置已有变化，请核对供应商或重新导入。":claude?"Claude Desktop 现已选中 LinkBridge Cloud 网关配置。":"当前供应商与模型目录匹配。重启 Codex 后即可使用。",!ok);
+            });
+            On("RestoreClaude",RestoreClaude);
             On("Restore",Restore);On("Undo",Restore);
             On("Licenses",delegate {
                 var panel=new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(16)};
@@ -228,6 +243,7 @@ namespace LinkBridgeConnect
         internal async Task OpenCommand(string command) {
             if(command=="--profiles")Guard(()=>Navigate(1));
             else if(command=="--file")Guard(OpenFile);
+            else if(command=="--restore-claude")Guard(RestoreClaude);
             else if(command=="--restore")Guard(delegate {
                 if(!store.CanUndo())Tell("暂无可恢复的配置。若导入后配置已更改，请先核对最新文件。",true);
                 else Restore();
@@ -259,8 +275,12 @@ namespace LinkBridgeConnect
         }
         private void Status() {
             bool active=store.IsActive(), undo=store.CanUndo();
-            Label("State",active?"●  已配置 LinkBridge":"○  尚未接入");
+            bool other=false,canUndo=false;
+            try { other=desktop.Value.Status(out canUndo); }
+            catch(Exception) { /* A missing or unavailable Claude directory does not disable Codex. */ }
+            Label("State",other?(active?"●  Codex + Claude":"●  Claude Desktop"):active?"●  Codex":"○  尚未接入");
             Btn("Restore").IsEnabled=Btn("Undo").IsEnabled=undo;
+            Show("RestoreClaude",canUndo);
         }
         private void Navigate(int index) {
             page=index; Tell("");
@@ -268,7 +288,7 @@ namespace LinkBridgeConnect
                 Btn("Nav"+i).Background=i==page?Ink("#5140C8"):Brushes.Transparent;
                 Btn("Nav"+i).Foreground=i==page?Brushes.White:Ink("#4940B6");
             }
-            key=null; incoming=null; path=null; primary=null;
+            key=null; incoming=null; path=null; primary=null; claude=false;
             models.Clear();
             foreach(var id in new[]{"ModelsList","Profiles"})Find<StackPanel>(id).Children.Clear();
             Find<PasswordBox>("Key").Clear();Find<PasswordBox>("Code").Clear();Show("FilePane",false);
@@ -282,20 +302,26 @@ namespace LinkBridgeConnect
             return Run(()=>Import(QuickImport.Read(uri,readClipboard)));
         }
         private Task Import(Package package) {
-            return Load(package.Key,package.Models,package.Model,package.Transport,null,package);
+            return Load(package.Key,package.Models,package.Model,package.Transport,null,package,package.Claude);
         }
-        internal async Task Load(string value,ModelRow[] selected,string desired,string transport,string name,Package package) {
-            var fresh=await client.Fetch(value,closing.Token);
+        internal async Task Load(string value,ModelRow[] selected,string desired,string transport,string name,Package package,bool forClaude=false) {
+            var fresh=await client.Fetch(value,closing.Token,forClaude);
             var first=Models.Select(fresh,selected,desired);
             if(package!=null) package.CheckTime(DateTime.UtcNow);
             Navigate(0);
             key=value; primary=first; incoming=package; models=fresh;
+            claude=forClaude;
+            Find<ComboBox>("Target").SelectedIndex=claude?1:0;
             Pane("Selection");
-            Label("Heading","核对模型");
-            Label("Intro","api.linkbridgecloud.com  ·  供应商 LinkBridge Cloud  ·  点击「应用到 Codex」后生效。");
+            Label("Heading",claude?"核对 Claude Desktop 模型":"核对 Codex 模型");
+            Label("Intro","api.linkbridgecloud.com  ·  供应商 LinkBridge Cloud  ·  确认应用后写入。");
+            Btn("Apply").Content=claude?"应用到 Claude Desktop":"应用到 Codex";
+            Show("CodexOptions",!claude);
+            Label("Hint",claude?"星号标记模型列表的第一项。可在 Claude Desktop 内切换模型。":"每个模型保留所有可用档位。右侧调整起始强度，星号标记默认模型。");
+            Label("Warning",claude?"请先完全退出 Claude Desktop。应用会加密备份原设置，并切换到第三方网关模式。密钥将以明文写入 Claude-3p 的网关档案，请勿分享该文件。":"应用会先备份，更新本机 config.toml 中的模型、供应商和目录设置。密钥以明文写入，请勿分享该文件。");
             Label("Source","可用模型  ·  "+models.Count);
             Find<ComboBox>("Transport").SelectedIndex=transport=="websocket"?1:0;
-            if(name==null) {
+            if(name==null && !claude) {
                 try {
                     var saved=vault.List().FirstOrDefault(x=>x.Key==key);
                     if(saved!=null) name=saved.Name;
@@ -309,6 +335,14 @@ namespace LinkBridgeConnect
         private async Task Apply() {
             if(incoming!=null) incoming.CheckTime(DateTime.UtcNow);
             var selected=models.Where(x=>x.Selected).ToArray();
+            if(claude) {
+                var preview=await Task.Run(()=>desktop.Value.Prepare(key,primary,selected.Select(x=>x.Name).ToArray()));
+                closing.Token.ThrowIfCancellationRequested();
+                if(incoming!=null)incoming.CheckTime(DateTime.UtcNow);
+                await Task.Run(()=>desktop.Value.Apply(preview));
+                Finish(preview.Unchanged,primary+"    ·    "+selected.Length+" 个模型    ·    HTTP");
+                return;
+            }
             var profile=new Profile{ Key=key,Name=Find<TextBox>("Alias").Text.Trim(),Model=primary,
                 Transport=Find<ComboBox>("Transport").SelectedIndex==1?"websocket":"http",
                 Models=selected.Select(x=>x.Save()).ToArray() };
@@ -323,13 +357,28 @@ namespace LinkBridgeConnect
                 try { vault.Save(profile); saved=true; }
                 catch (InvalidOperationException) { Tell("已写入 Codex，但无法记住此连接。请检查本机存储权限。",true); }
             }
-            Label("Heading","导入完成");
-            Label("Intro",plan.Unchanged?"配置已经一致，无需重复写入。":"已保留恢复记录，当前连接可在首页恢复。");
-            Label("Summary",primary+"    ·    "+selected.Length+" 个模型    ·    "+profile.Transport.ToUpperInvariant()+
+            Finish(plan.Unchanged,primary+"    ·    "+selected.Length+" 个模型    ·    "+profile.Transport.ToUpperInvariant()+
                 (saved?"\n已在当前 Windows 账户下加密记住此连接。":""));
+        }
+        private void Finish(bool unchanged,string summary) {
+            Label("Heading","导入完成");
+            Label("Intro",unchanged?"配置已经一致，无需重复写入。":"已保留恢复记录，当前连接可在首页恢复。");
+            Label("Success",claude?"✓   已写入 Claude Desktop 配置":"✓   已写入 Codex 配置");
+            Label("Restart",claude?"完全退出 Claude Desktop，再重新打开":"完全退出 Codex，再重新打开");
+            Label("Next",claude?"进入 Code 或 Cowork 选择模型。此配置只用于桌面端的第三方网关模式。":"新建对话，在输入框旁切换模型和推理强度。已有对话可能沿用之前的选择。");
+            Label("Summary",summary);
             key=null;incoming=null;models.Clear();
             Find<StackPanel>("ModelsList").Children.Clear();
             Pane("Done"); Status();
+        }
+        private void RestoreClaude() {
+            bool undo;
+            desktop.Value.Status(out undo);
+            if(!undo)throw new InvalidOperationException("暂无可恢复的 Claude 配置，或文件已被其他程序改动。");
+            if(!Confirm("请先完全退出 Claude Desktop。恢复上次导入前的 Claude 配置？已改动的文件不会被覆盖。"))return;
+            desktop.Value.Undo();
+            Navigate(0);
+            Tell("上次 Claude Desktop 配置已恢复。请重新打开应用。");
         }
         private void Restore() {
             if (!Confirm("恢复上次导入前的 Codex 配置？若之后有人修改过文件，Connect 会停止恢复。保存的连接仍会保留。")) return;
@@ -354,7 +403,7 @@ namespace LinkBridgeConnect
             }
             int n=models.Count(x=>x.Selected);
             Btn("Apply").IsEnabled=n!=0 && !busy;
-            Label("Count",n==0?"请至少选一个模型":"已选 "+n+" 个  ·  默认 "+primary);
+            Label("Count",n==0?"请至少选一个模型":"已选 "+n+" 个  ·  "+(claude?"首项 ":"默认 ")+primary);
             DrawModels();
         }
         private void DrawModels() {
@@ -364,7 +413,7 @@ namespace LinkBridgeConnect
             int count=models.Count(x=>x.Selected);
             foreach(var item in models.Where(x=>Matches(x.Name,filter))) {
                 var line=new DockPanel{Margin=new Thickness(0,7,0,4)};
-                var star=ActionButton(item.Name==primary?"★ 默认":"设为默认");
+                var star=ActionButton(claude?(item.Name==primary?"★ 首项":"置顶"):(item.Name==primary?"★ 默认":"设为默认"));
                 star.IsEnabled=item.Selected && item.Name!=primary;
                 if(item.Name==primary){star.Foreground=Brushes.White;star.Background=Ink("#5140CC");star.IsEnabled=true;}
                 star.Click+=delegate {primary=item.Name;Redraw();};
@@ -383,7 +432,7 @@ namespace LinkBridgeConnect
                 line.Children.Add(box);
                 var labels=new StackPanel();
                 labels.Children.Add(TextOf(item.Name,true));
-                labels.Children.Add(TextOf(
+                if(!claude)labels.Children.Add(TextOf(
                     (item.Window.HasValue?"上下文 "+item.Window.Value.ToString("N0")+"    ":"")+
                     (item.Levels.Length>0?String.Join(" · ",item.Levels):"模型默认档位")));
                 line.Children.Add(labels);

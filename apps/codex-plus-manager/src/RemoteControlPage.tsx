@@ -664,7 +664,7 @@ export function RemoteControlPage({ running, pending, onConnect }: {
           />
           <CxRow
             title={t("不在同一网络时")}
-            detail={<span style={{ whiteSpace: "normal" }}>{t("两台设备可加入同一个 Tailscale 网络，或在 Codex++ 管理器的「远程控制」中选择手机 App 或浏览器跨网连接。")}</span>}
+            detail={<span style={{ whiteSpace: "normal" }}>{t("两台设备可加入同一个 Tailscale 网络，或在 LinkBridge Connect 管理器的「远程控制」中选择手机 App 或浏览器跨网连接。")}</span>}
           />
           <CxRow
             title={t("提醒")}

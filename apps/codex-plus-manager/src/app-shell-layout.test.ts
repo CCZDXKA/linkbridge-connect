@@ -14,7 +14,7 @@ import * as notice from "./notice-model.ts";
 import { resolveRouteAlias } from "./route-aliases.ts";
 import { resolveSkillAgentColumns } from "./skill-agent-batch.ts";
 import { installSwitchOnlyClicks } from "./switch-only.ts";
-import { linkBridgeUrls } from "./linkbridge.ts";
+import { linkBridgeGuideUrl, linkBridgeUrls } from "./linkbridge.ts";
 import { TOUR_STEPS } from "./onboarding-model.ts";
 
 const readSource = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -598,19 +598,26 @@ test("设置里重开引导重置进度，回到主导航后再导览；向导�
 });
 
 test("关于页展示当前版本、上游和源码，不安装上游更新", () => {
+  let language = "zh";
   const about = evaluate(functionSource("AboutScreen").replace(/^export /, ""), {
     CxSection: "section", CxCard: "article", CxRow: "row", APP_LOGO_URL: "test", Download: "download", ExternalLink: "external", linkBridgeUrls,
+    getLanguage: () => language, linkBridgeGuideUrl,
   });
   const opened: string[] = [];
   const tree = about({ sections: ["app-settings-update", "app-settings-about"], actions: { openExternalUrl: (url: string) => opened.push(url) },
-    overview: { current_version: "2.1.2" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
-  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.2").length, 2);
+    overview: { current_version: "2.1.3" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
+  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.3").length, 2);
   assert.doesNotMatch(words(tree), /安装更新|下载并安装|app\.zip/);
+  assert.ok(views(tree).some(({ props }) => /LinkBridge Cloud 独立维护.*Codex\+\+ v2\.9\.13/.test(props.detail)));
   assert.equal(find(tree, p => p.title === "下载此版本对应源码").props.detail, "GNU AGPL-3.0-only");
   assert.match(find(tree, p => p.title === "上游项目").props.detail, /CodexPlusPlus · v2\.9\.13/);
   action(tree, "打开下载页").onClick();
   for (const title of ["下载此版本对应源码", "上游项目"]) find(tree, p => p.title === title).props.onClick();
-  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip", linkBridgeUrls.upstream]);
+  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip", linkBridgeUrls.upstream]);
+  language = "en";
+  action(tree, "打开下载页").onClick();
+  find(tree, p => p.title === "使用教程").props.onClick();
+  assert.deepEqual(opened.slice(-2), Array(2).fill("https://linkbridgecloud.com/docs/en/clients/codex/#connect"));
 });
 
 test("Computer Use 接入分组：没有已接入项时自动展开；接入与移除只操作选中的客户端", () => {

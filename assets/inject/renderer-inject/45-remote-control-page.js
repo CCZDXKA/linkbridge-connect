@@ -293,7 +293,7 @@
       <div class="codex-plus-settings-card">
         ${codexPlusRemoteRow("会话在哪里运行", "远程操作在这台电脑上执行。桌面未连接时，可用的会话由后台进程处理。")}
         ${codexPlusRemoteRow("审批与提问", "命令审批、模型提问会同时出现在这里和手机上，任一端处理即可。")}
-        ${codexPlusRemoteRow("不在同一网络时", "两台设备可加入同一个 Tailscale 网络，或在 Codex++ 管理器的「远程控制」中选择手机 App 或浏览器跨网连接。")}
+        ${codexPlusRemoteRow("不在同一网络时", "两台设备可加入同一个 Tailscale 网络，或在 LinkBridge Connect的「远程控制」中选择手机 App 或浏览器跨网连接。")}
         ${codexPlusRemoteRow("提醒", "手机页面开着时，需要审批、模型提问或一轮跑完会用标题、振动和系统通知提醒；页面关掉后收不到。")}
       </div>
     </section>`;

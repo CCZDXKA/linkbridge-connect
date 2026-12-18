@@ -30,12 +30,14 @@ final class Picker: NSObject, NSSearchFieldDelegate {
     private let count = NSTextField(labelWithString: "")
     private var models: [Choice]
     private let key: String
+    private let claude: Bool
 
-    init(_ rows: [Choice], key: String, prior: Profile?) {
+    init(_ rows: [Choice], key: String, prior: Profile?, claude: Bool) {
         self.models = rows
         self.key = key
+        self.claude = claude
         super.init()
-        let model = NSTextField(labelWithString: "默认模型")
+        let model = NSTextField(labelWithString: claude ? "首项模型" : "默认模型")
         model.frame = NSRect(x: 0, y: 319, width: 74, height: 20)
         transport.addItems(withTitles: ["HTTP", "WebSocket"])
         transport.selectItem(at: prior?.transport == "websocket" ? 1 : 0)
@@ -54,11 +56,19 @@ final class Picker: NSObject, NSSearchFieldDelegate {
         scroll.documentView = document
         scroll.hasVerticalScroller = true
         scroll.borderType = .bezelBorder
-        let note = NSTextField(labelWithString: "右侧为起始推理强度。导入后，可在 Codex 内切换模型和可用档位。")
+        let note = NSTextField(labelWithString: claude ? "首项模型排在列表开头。导入后，可在 Claude Desktop 中切换模型。"
+                                                        : "右侧为起始推理强度。导入后，可在 Codex 内切换模型和可用档位。")
         note.frame = NSRect(x: 0, y: 3, width: 525, height: 22)
         note.textColor = .secondaryLabelColor
         let views: [NSView] = [model, primary, transport, label, alias, remember, scroll, count, search, all, clear, note]
         for view in views { layout.addSubview(view) }
+        if claude {
+            transport.isHidden = true
+            alias.isHidden = true
+            remember.isHidden = true
+            label.isHidden = true
+            primary.frame.size.width = 440
+        }
         refresh(preferred: prior?.model)
     }
 
@@ -127,14 +137,14 @@ final class Picker: NSObject, NSSearchFieldDelegate {
     }
 
     func choose() -> (Profile, [Choice], Bool)? {
-        while dialog("核对模型", "线路  api.linkbridgecloud.com     ·     供应商  LinkBridge Cloud",
+        while dialog(claude ? "核对 Claude Desktop 模型" : "核对 Codex 模型", "线路  api.linkbridgecloud.com     ·     供应商  LinkBridge Cloud",
                      ["预览配置", "取消"], accessory: layout) == 0 {
             let profile = Profile(name: alias.stringValue.trimmingCharacters(in: .whitespacesAndNewlines),
                                   key: key, model: primary.titleOfSelectedItem ?? "",
                                   transport: transport.indexOfSelectedItem == 1 ? "websocket" : "http",
                                   models: models.filter(\.selected).map(\.model))
             do {
-                try profile.validate()
+                try profile.validate(claude: claude)
                 return (profile, models, remember.state == .on)
             } catch { _ = dialog("请检查选择", (error as? Issue)?.message ?? Issue.selection.message) }
         }
@@ -230,6 +240,7 @@ struct IncomingLink {
 @MainActor
 final class ImportDelegate: NSObject, NSApplicationDelegate {
     let store: Store
+    let desktop: ClaudeDesktop
     let action: String?
     private var incoming = IncomingLink()
     private var busy = false
@@ -239,8 +250,9 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
     private var marker: URL { store.vault.root.appendingPathComponent("web-enabled-v1") }
     private var bundle: URL { Bundle.main.bundleURL.standardizedFileURL }
 
-    init(store: Store, action: String?) {
+    init(store: Store, desktop: ClaudeDesktop, action: String?) {
         self.store = store
+        self.desktop = desktop
         self.action = action
     }
 
@@ -259,7 +271,7 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
         }
         if !enabled() {
             guard dialog("允许从 LinkBridge Cloud 网页导入？",
-                         "启用后，网页可以唤起本机 Connect。助手将读取配套剪贴板数据并验证本站模型，需要你的确认才会写入 Codex。",
+                         "启用后，网页可以唤起本机 Connect。助手会读取配套剪贴板数据并验证本站模型，确认后才会写入所选的 Codex 或 Claude Desktop。",
                          ["允许并打开工作台", "取消"]) == 0 else { exit(0) }
             let app = bundle
             try await WebAssociation.activate(app, read: { WebAssociation.read(app) },
@@ -298,10 +310,17 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
                 case "--web": try await website(true)
                 case "--disable": try await website(false)
                 case "--key":
-                    if let key = secret("使用 API 密钥", "只向 api.linkbridgecloud.com 请求模型列表。输入或粘贴本站密钥。") {
-                        try await configure(key: key)
+                    let target = dialog("选择应用", "密钥仅用于所选应用。", ["Codex", "Claude Desktop", "取消"])
+                    if [0, 1].contains(target), let key = secret("使用 API 密钥", "只向 api.linkbridgecloud.com 请求模型列表。输入或粘贴本站密钥。") {
+                        try await configure(key: key, forClaude: target == 1)
                     }
                 case "--profiles": try await profiles()
+                case "--restore-claude":
+                    guard let id = try desktop.status().undo else { throw Issue("暂无可恢复的 Claude 配置，或文件已被其他程序改动。") }
+                    if dialog("恢复上次 Claude Desktop 配置？", "请先完全退出 Claude Desktop。之后有改动的配置不会被覆盖。", ["恢复", "取消"]) == 0 {
+                        try desktop.undo(id)
+                        _ = dialog("已恢复", "请重新打开 Claude Desktop。")
+                    }
                 case "--restore":
                     guard let id = try store.status().undo else { throw Issue("暂无可恢复的导入记录。") }
                     if dialog("恢复上次导入前的配置？", "之后有改动的配置不会被覆盖。已保存的连接仍会保留。", ["恢复", "取消"]) == 0 {
@@ -353,7 +372,7 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
         request?.cancel()
     }
 
-    private func fetch(_ key: String, prior: Profile? = nil) async throws -> [Choice] {
+    private func fetch(_ key: String, prior: Profile? = nil, claude: Bool = false) async throws -> [Choice] {
         try checkKey(key)
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 86), styleMask: [.titled], backing: .buffered, defer: false)
         panel.title = "LinkBridge Connect"
@@ -368,20 +387,38 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
         defer { panel.orderOut(nil); request = nil }
         cancelled = false
         let data: Data? = await withCheckedContinuation { continuation in
-            request = ModelRequest { continuation.resume(returning: $0) }.fetch(key)
+            request = ModelRequest { continuation.resume(returning: $0) }.fetch(key, claude: claude)
         }
         // 拒绝重定向、错误状态或超大响应也会触发 URLSession 的取消回调。
         if cancelled { exit(0) }
         guard let data = data else { throw Issue.network }
+        if claude { return try Catalog.desktop(data, key: key, prior: prior) }
         return try Catalog.parse(data, key: key, prior: prior)
     }
 
-    private func configure(key: String, prior: Profile? = nil, package: Package? = nil) async throws {
-        let rows = try await fetch(key, prior: prior)
+    private func configure(key: String, prior: Profile? = nil, package: Package? = nil, forClaude: Bool = false) async throws {
+        let claude = package?.claude ?? forClaude
+        let rows = try await fetch(key, prior: prior, claude: claude)
         try package?.checkTime()
-        let picker = Picker(rows, key: key, prior: prior)
+        let picker = Picker(rows, key: key, prior: prior, claude: claude)
         while let (profile, selected, remember) = picker.choose() {
             try package?.checkTime()
+            if claude {
+                let preview = try desktop.preview(profile)
+                let details = """
+                供应商  LinkBridge Cloud   ·   HTTP
+                首项模型  \(profile.model)   ·   共 \(profile.models.count) 个模型
+
+                请先完全退出 Claude Desktop。应用会加密备份原设置，并切换到第三方网关模式。密钥将以明文保存在 Claude-3p 的网关档案，请勿分享该文件。
+                """
+                let result = dialog("将设置应用到 Claude Desktop？", details, ["应用到 Claude Desktop", "返回修改", "取消"])
+                if result == 1 { continue }
+                guard result == 0 else { return }
+                try package?.checkTime()
+                try desktop.apply(preview)
+                _ = dialog("已写入 Claude Desktop 配置", "请完全退出再重新打开 Claude Desktop，进入 Code 或 Cowork 选择模型。")
+                return
+            }
             let plan = try store.preview(profile, choices: selected)
             let details = """
             供应商  LinkBridge Cloud
@@ -441,7 +478,7 @@ struct Application {
         signal(SIGPIPE, SIG_IGN)
         let args = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-psn_") }
         let command = args.first
-        guard args.count <= 1, command == nil || ["--status", "--key", "--file", "--profiles", "--web", "--restore", "--disable"].contains(command!) else { exit(2) }
+        guard args.count <= 1, command == nil || ["--status", "--key", "--file", "--profiles", "--web", "--restore", "--restore-claude", "--disable"].contains(command!) else { exit(2) }
         let env = ProcessInfo.processInfo.environment
         let sandbox = env["CODEX_PLUS_TEST_SANDBOX"]
         let profile: URL
@@ -459,14 +496,18 @@ struct Application {
         guard let bin = Bundle.main.executableURL else { exit(3) }
         let store = Store(home: home, state: profile.appendingPathComponent("Library/Application Support/LinkBridgeCloud/Connect/Import"),
                           tool: bin.deletingLastPathComponent().appendingPathComponent("LinkBridgeToml"))
-        let delegate = ImportDelegate(store: store, action: command)
+        let desktop = ClaudeDesktop(support: profile.appendingPathComponent("Library/Application Support"), vault: store.vault)
+        let delegate = ImportDelegate(store: store, desktop: desktop, action: command)
         if command == "--status" {
             // 后台状态查询不得弹出钥匙串解锁界面，或输出模型名、路径、凭据。
             _ = SecKeychainSetUserInteractionAllowed(false)
             let status = try? store.status()
+            let claude = try? desktop.status()
+            let active = claude?.active ?? false, undo = claude?.undo != nil
+            let extra = active || undo ? ",\"claudeActive\":\(active),\"canUndoClaude\":\(undo)" : ""
             let web = sandbox == nil && delegate.enabled()
             let available = FileManager.default.isExecutableFile(atPath: store.tool.path)
-            let json = "{\"webEnabled\":\(web),\"active\":\(status?.active ?? false),\"canUndo\":\(status?.undo != nil),\"available\":\(available)}"
+            let json = "{\"webEnabled\":\(web),\"active\":\(status?.active ?? false),\"canUndo\":\(status?.undo != nil),\"available\":\(available)\(extra)}"
             FileHandle.standardOutput.write(Data(json.utf8))
             return
         }

@@ -38,10 +38,11 @@ test("一键导入仅发送固定动作，等待本机确认并刷新状态，�
   assert.equal(action(render(), "启用并打开工作台").disabled, true);
   await tick();
   assert.deepEqual(calls, [["linkbridge_status", undefined]]);
-  assert.equal(action(render(), "恢复上次配置").disabled, true);
+  assert.equal(action(render(), "恢复 Codex 配置").disabled, true);
+  assert.equal(action(render(), "恢复 Claude 配置").disabled, true);
   assert.equal(find(render(), p => p.state === launch).props.state, launch);
-  for (const label of ["获取密钥", "下载 Codex", "使用教程", "管理拓展"]) action(render(), label).onClick();
-  assert.deepEqual(opened, [linkBridgeUrls.keys, linkBridgeUrls.codex, linkBridgeUrls.guide, "extensions"]);
+  for (const label of ["获取密钥", "下载 Codex", "下载 Claude", "使用教程", "管理拓展"]) action(render(), label).onClick();
+  assert.deepEqual(opened, [linkBridgeUrls.keys, linkBridgeUrls.codex, linkBridgeUrls.claude, linkBridgeUrls.guide, "extensions"]);
   const step = () => text(find(render(), p => p["aria-current"] === "step"));
   assert.match(step(), /登录工作台/);
   action(render(), "启用并打开工作台").onClick();
@@ -60,20 +61,41 @@ test("一键导入仅发送固定动作，等待本机确认并刷新状态，�
   finish();
   await tick();
   assert.match(step(), /确认后重启/);
-  assert.match(text(render()), /已应用 LinkBridge 配置/);
-  assert.equal(action(render(), "恢复上次配置").disabled, false);
-  action(render(), "恢复上次配置").onClick();
+  assert.match(text(render()), /已应用 LinkBridge Cloud 配置/);
+  assert.equal(action(render(), "恢复 Codex 配置").disabled, false);
+  action(render(), "恢复 Codex 配置").onClick();
   await tick();
-  assert.equal(action(render(), "恢复上次配置").disabled, true);
+  assert.equal(action(render(), "恢复 Codex 配置").disabled, true);
   file.props.onClick();
   await tick();
-  action(render(), "管理连接").onClick();
+  action(render(), "管理 Codex 连接").onClick();
   await tick();
   action(render(), "关闭网页导入").onClick();
   await tick();
   assert.equal(action(render(), "启用并打开工作台").disabled, false);
   assert.deepEqual(calls, [["linkbridge_status", undefined], ...["web", "key", "restore", "file", "profiles", "disable"]
     .flatMap(action => [["linkbridge_open", { action }], ["linkbridge_status", undefined]])]);
+});
+
+test("Claude Desktop 与 Codex 分别显示配置及恢复状态", async () => {
+  const operations: string[] = [];
+  let status = { ...initial, claudeActive: true, canUndoClaude: true };
+  const { render } = home(async (name, args) => {
+    if (name === "linkbridge_status") return status;
+    operations.push(args.action);
+    status = { ...status, active: true, canUndoClaude: false };
+  });
+  render();
+  await tick();
+  assert.match(text(render()), /已配置 Claude Desktop/);
+  assert.doesNotMatch(text(render()), /已准备好使用 Codex/);
+  assert.equal(action(render(), "恢复 Codex 配置").disabled, true);
+  assert.equal(action(render(), "恢复 Claude 配置").disabled, false);
+  action(render(), "恢复 Claude 配置").onClick();
+  await tick();
+  assert.deepEqual(operations, ["restore-claude"]);
+  assert.match(text(render()), /已配置 Codex 和 Claude Desktop/);
+  assert.equal(action(render(), "恢复 Claude 配置").disabled, true);
 });
 
 test("导入状态不可用时阻止写入，允许重试，不在页面显示内部异常", async () => {
@@ -86,7 +108,7 @@ test("导入状态不可用时阻止写入，允许重试，不在页面显示�
   await tick();
   assert.match(text(render()), /读取导入状态失败/);
   assert.doesNotMatch(text(render()), /private-diagnostic/);
-  assert.equal(action(render(), "管理连接").disabled, true);
+  assert.equal(action(render(), "管理 Codex 连接").disabled, true);
   status = { ...initial, available: false };
   action(render(), "刷新状态").onClick();
   await tick();

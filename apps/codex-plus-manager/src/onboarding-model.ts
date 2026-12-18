@@ -17,8 +17,8 @@ export const TOUR_STORAGE_KEY = "codex-plus-plus.onboarding";
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "welcome",
-    title: "欢迎使用 Codex++",
-    body: "Codex++ 给 Codex、Claude Code 等 Agent 加上拓展和增强。花半分钟认识一下侧栏。",
+    title: "欢迎使用 LinkBridge Connect",
+    body: "在「一键导入」里接入 LinkBridge Cloud，也可以从侧栏管理供应商、拓展和会话。",
   },
   {
     id: "management",

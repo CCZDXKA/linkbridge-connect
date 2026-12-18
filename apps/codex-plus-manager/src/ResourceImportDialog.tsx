@@ -377,7 +377,7 @@ export function ResourceImportDialog({
               </div>
 
               <div className="hint-line" role="note">
-                {t("安全提示：应用到目标 Agent 时只会更新 Codex++ 托管段落，并自动备份原文件，保留你自写的提示词内容。")}
+                {t("应用时仅更新 LinkBridge Connect 托管段落，自动备份原文件并保留手写提示词。")}
               </div>
             </>
           ) : null}

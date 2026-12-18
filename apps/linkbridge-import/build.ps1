@@ -18,7 +18,7 @@ try {
         '/r:System.Net.Http.dll','/r:System.Security.dll','/r:System.Web.Extensions.dll','/r:System.Xaml.dll',
         "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll","/r:$framework\WPF\WindowsBase.dll",
         '/win32manifest:app.manifest','/win32icon:dist\mark.ico','/resource:mark.png,mark.png','/resource:Window.xaml,Window.xaml',
-        'Program.cs','Package.cs','DirectStore.cs','Registration.cs','QuickImport.cs','Models.cs','Vault.cs')
+        'Program.cs','Package.cs','DirectStore.cs','ClaudeDesktop.cs','Registration.cs','QuickImport.cs','Models.cs','Vault.cs')
     if ($TestBuild) {
         & "$framework\csc.exe" /target:exe /out:dist\ConnectTests.exe /main:LinkBridgeConnect.ConnectTests @opts tests\ConnectTests.cs
     } elseif ($StatusTestBuild) {

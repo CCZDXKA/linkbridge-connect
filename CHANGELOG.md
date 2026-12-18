@@ -1,3 +1,11 @@
+## 2.1.3 - 2026-12-18
+
+- Windows 和 macOS 新增 Claude Desktop 一键导入，支持加密文件和粘贴密钥。核对本站模型后，写入独立的 LinkBridge Cloud 第三方网关档案。完全退出并重新打开 Claude Desktop，在 Code 或 Cowork 中选择模型。
+- 首页分别显示 Codex 与 Claude Desktop 的配置状态，分别保留最近一次导入前的加密备份。写入失败时回滚，恢复前检查外部修改。Codex 保留 v1 格式，Claude Desktop 使用 v2，旧版助手会拒绝该配置。
+- Codex 侧栏和设置页的入口统一显示为 LinkBridge Connect。目录可切换页面和设置分组，修正中文界面的语言选择优先级。
+- Windows 支持从 2.1.2 重新启用网页导入，保留旧版助手文件。Mac 升级后可重新确认由新副本接收网页导入。
+- 保留已有连接、扩展和命令。升级不会自动改写 Codex 配置。
+
 ## 2.1.2 - 2026-12-18
 
 - Windows 与 macOS 通过网页、加密配置或粘贴密钥接入时，模型目录与 Codex 请求默认使用 `https://api.linkbridgecloud.com`，供应商显示为 LinkBridge Cloud。

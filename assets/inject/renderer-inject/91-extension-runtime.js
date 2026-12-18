@@ -706,10 +706,8 @@
   const codexPlusFallbackLocale = "en";
 
   function codexPlusCurrentLocale() {
-    const pref = typeof codexPlusBackendSettings === "object" && codexPlusBackendSettings
-      ? String(codexPlusBackendSettings.uiLanguage || "").trim().toLowerCase()
-      : "";
-    if (pref === "en") return "en-US";
+    if (typeof codexPlusEffectiveUiLocale === "function") return codexPlusEffectiveUiLocale();
+    // 拓展内核也可单独加载，此时直接使用宿主语言。
     const raw = (typeof document !== "undefined" && document.documentElement?.lang) || globalThis.navigator?.language || codexPlusFallbackLocale;
     return String(raw).trim() || codexPlusFallbackLocale;
   }
@@ -1296,7 +1294,7 @@
     const readyHandlers = new Set();
     let applied = false;
     const locale = Object.freeze({
-      /** 当前语言 id（取 Codex 页面的 lang，如 zh-CN）。 */
+      /** 当前生效的界面语言，如 zh-CN。 */
       get current() {
         return codexPlusCurrentLocale();
       },

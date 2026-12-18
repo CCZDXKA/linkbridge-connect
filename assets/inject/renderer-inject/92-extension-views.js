@@ -161,7 +161,7 @@
     const instanceId = options.instanceId ? String(options.instanceId) : "";
     const owner = instanceId ? codexPlusRegistry.settingsPanels.get(id)?.instanceId : "";
     if (owner && owner !== instanceId) {
-      console.info(`[Codex++] 拓展 ${scriptKey} 的设置面板每个拓展一个：已由实例 ${owner} 注册，实例 ${instanceId} 的 registerSettingsPanel 已忽略`);
+      console.info(`[LinkBridge Connect] 拓展 ${scriptKey} 的设置面板每个拓展一个：已由实例 ${owner} 注册，实例 ${instanceId} 的 registerSettingsPanel 已忽略`);
       return () => {};
     }
     const dispose = registerCodexPlusExtension("settingsPanel", codexPlusRegistry.settingsPanels, id, instanceId ? { ...definition, instanceId } : definition, scriptKey);

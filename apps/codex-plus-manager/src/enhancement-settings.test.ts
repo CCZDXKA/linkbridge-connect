@@ -243,7 +243,7 @@ test("the manager keeps only the master switch, standalone patches and session m
 });
 
 test("every catalog string the manager shows has an English translation", () => {
-  const missing = enhancementCatalogStrings().filter((text) => !EN_PLAIN[text]);
+  const missing = enhancementCatalogStrings().filter((text) => !EN_PLAIN[text]?.trim() || /\p{Script=Han}/u.test(EN_PLAIN[text]));
   assert.deepEqual(missing, []);
 });
 

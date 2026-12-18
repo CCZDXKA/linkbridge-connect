@@ -382,9 +382,9 @@
   }
 
   async function codexPlusHooksEditorBackend(path, payload) {
-    if (typeof postJson !== "function") throw new Error("Codex++ 后端还没就绪");
+    if (typeof postJson !== "function") throw new Error("LinkBridge Connect 后端还没就绪");
     const result = await postJson(path, payload || {});
-    if (!result || result.status !== "ok") throw new Error(result?.message || "Codex++ 后端没有响应");
+    if (!result || result.status !== "ok") throw new Error(result?.message || "LinkBridge Connect 后端没有响应");
     return result;
   }
 
@@ -490,11 +490,11 @@
    */
   function codexPlusHooksEditorHomeMismatchMessage(helperHome, count, wsl = false) {
     if (!wsl) {
-      return `Codex++ 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到（app-server 没有读到这份用户层文件）。`
+      return `LinkBridge Connect 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到（app-server 没有读到这份用户层文件）。`
         + ` 请检查 hook 配置是否合法、app-server 是否加载成功；app-server 若在使用另一份 CODEX_HOME，请直接在它使用的 CODEX_HOME 里配置 hooks。`;
     }
-    return `Codex++ 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到。`
-      + ` 工作位置为 WSL 时 app-server 使用 WSL 内的 ~/.codex，与 Codex++ 管理的 ${helperHome || "Windows 侧 CODEX_HOME"} 不是同一份 CODEX_HOME。`
+    return `LinkBridge Connect 用户层 hooks.json 里有 ${count} 条 hook，但当前 app-server 一条都看不到。`
+      + ` 工作位置为 WSL 时 app-server 使用 WSL 内的 ~/.codex，与 LinkBridge Connect 管理的 ${helperHome || "Windows 侧 CODEX_HOME"} 不是同一份 CODEX_HOME。`
       + ` 可在 WSL 中把 ~/.codex 软链到共享目录（例如 /mnt/<盘>/Codex），或在此工作位置单独配置 hooks。`;
   }
 

@@ -276,13 +276,13 @@ export function ClaudePageExtensions({ search, onSearchChange, delivery, pane, o
           <span
             aria-label={action.kind === "builtin" ? t("已内置") : t("已安装")}
             className="ext-market-row-action ext-market-row-installed ext-install-pill"
-            title={action.kind === "builtin" ? t("随 Codex++ 打包，在「已安装」里开关") : tf("已安装 {0}", [entry.version])}
+            title={action.kind === "builtin" ? t("随 LinkBridge Connect 打包，在「已安装」里开关") : tf("已安装 {0}", [entry.version])}
           >
             <Check aria-hidden="true" />
             <span>{action.kind === "builtin" ? t("已内置") : t("已安装")}</span>
           </span>
         )}
-        status={action.kind === "update" ? { text: t("可更新"), highlight: true, title: tf("当前 {0}", [action.from]) } : action.kind === "builtin" ? { text: t("已内置"), title: t("随 Codex++ 打包，在「已安装」里开关") } : null}
+        status={action.kind === "update" ? { text: t("可更新"), highlight: true, title: tf("当前 {0}", [action.from]) } : action.kind === "builtin" ? { text: t("已内置"), title: t("随 LinkBridge Connect 打包，在「已安装」里开关") } : null}
       />
     );
   };

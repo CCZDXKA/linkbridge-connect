@@ -257,7 +257,7 @@ export function SkillDetailDrawer({ skill, count, backups, busy, onClose, onOpen
 }) {
   const url = repoUrl(skill);
   const channel = skillChannelLabel(skill);
-  const owner = skill.updateOwner === "in_place" ? t("Codex++ 原位维护") : skill.updateOwner === "manager" ? t("Codex++ 管理") : t("未接管");
+  const owner = skill.updateOwner === "in_place" ? t("LinkBridge Connect 原位维护") : skill.updateOwner === "manager" ? t("LinkBridge Connect 管理") : t("未接管");
   const selectableOriginal = skill.conflictKind === "independent" && !!skill.originalDir
     && skill.locations?.some((location) => !location.managed);
   const associatedOriginal = skill.conflictKind === "equal-independent" && !!skill.originalDir && !!url;
@@ -292,13 +292,13 @@ export function SkillDetailDrawer({ skill, count, backups, busy, onClose, onOpen
         const associationPath = location.selectable && location.originalPath ? location.originalPath : location.associationPath;
         const sharedAssociation = associationPath && (skill.locations || []).filter((item) =>
           (item.selectable && item.originalPath ? item.originalPath : item.associationPath) === associationPath).length > 1;
-        return [<dt key={`${location.manifestPath}:label`}>{rootLabel[location.rootKind] || location.rootKind}</dt>, <dd key={`${location.manifestPath}:value`}>{location.manifestPath}<br/>{location.managed ? t("Codex++ 受控") : t("本地安装")} · {location.statusError ? t("状态未知") : location.enabled ? t("已启用") : t("未启用")}
+        return [<dt key={`${location.manifestPath}:label`}>{rootLabel[location.rootKind] || location.rootKind}</dt>, <dd key={`${location.manifestPath}:value`}>{location.manifestPath}<br/>{location.managed ? t("LinkBridge Connect 受控") : t("本地安装")} · {location.statusError ? t("状态未知") : location.enabled ? t("已启用") : t("未启用")}
           {dates?.[location.rootKind] !== undefined && <small>{t("最近修改")} · <time>{new Date(dates[location.rootKind]).toLocaleString()}</time></small>}<SkillFileTimes id={skill.id} rootKind={location.rootKind}/>
           {comparisonErrors?.[location.rootKind] && <small role="alert">{tf("无法比较：{0}", [t(comparisonErrors[location.rootKind])])}</small>}
           {location.statusError && <><br/><span role="alert">{location.statusError}</span></>}
           {instance && <><br/>{tf("安装渠道：{0}", [skillChannelLabel(instance)])}</>}
           {(instance || associationPath) && <><br/>{tf(hasRepo ? "上游来源：{0}" : "来源：{0}", [hasRepo ? `${locationRepo}${locationRepoPath ? ` / ${locationRepoPath}` : ""}` : t("本地")])}
-            {hasRepo && <><br/>{tf("更新方式：{0}", [locationOwner === "in_place" ? t("Codex++ 原位维护") : locationOwner === "manager" ? t("Codex++ 管理") : t("未接管")])}</>}
+            {hasRepo && <><br/>{tf("更新方式：{0}", [locationOwner === "in_place" ? t("LinkBridge Connect 原位维护") : locationOwner === "manager" ? t("LinkBridge Connect 管理") : t("未接管")])}</>}
             {sharedAssociation && <><br/><small>{t("此来源由多个安装位置共用")}</small></>}
             {associationPath && !matchAtRepoPath && <div className="mg-row-actions"><Button disabled={busy} onClick={() => onMatch(associationPath, {
               agentLabel: rootLabel[location.rootKind] || location.rootKind, currentRepoKey: locationRepo, currentRepoPath: locationRepoPath,

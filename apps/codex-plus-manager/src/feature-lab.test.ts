@@ -231,7 +231,7 @@ it("注册为 Codex 设置页分区", async () => {
   });
   assert.ok(captured.definition);
   assert.equal(captured.definition.id, "feature-lab");
-  assert.equal(captured.definition.title, "Feature Lab");
+  assert.equal(captured.definition.title, "实验功能");
   assert.equal(typeof captured.definition.render, "function");
 });
 

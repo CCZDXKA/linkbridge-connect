@@ -15,6 +15,11 @@ type CacheReport = { scanId: string; groups: CacheGroup[]; warnings: string[] };
 type CleanResult = { removedFiles: number; removedBytes: number; skippedFiles: number; failures: string[] };
 type Response<T> = { status: string; message: string } & T;
 
+// 后端按 Codex++ 标识兼容旧缓存。仅转换界面名称，选择和清理仍用原始记录。
+function cacheAppLabel(name: string) {
+  return name === "Codex++" ? "LinkBridge Connect" : name;
+}
+
 function bytes(value: number) {
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
   let unit = 0;
@@ -106,7 +111,7 @@ export function AgentCachePanel() {
         includesLogs
           ? "将永久删除 {0} 个缓存文件（逻辑大小 {1}）。\n涉及应用：{2}\n\n请先退出相关 AI 应用及 CLI。只处理超过 24 小时未修改的文件，包含已选择的日志。\n\n此操作不可撤销。是否继续？"
           : "将永久删除 {0} 个缓存文件（逻辑大小 {1}）。\n涉及应用：{2}\n\n请先退出相关 AI 应用及 CLI。只处理超过 24 小时未修改的文件（不含日志）。\n\n此操作不可撤销。是否继续？",
-        [chosenFiles, bytes(chosenBytes), chosenSummary.apps.join(t("、"))],
+        [chosenFiles, bytes(chosenBytes), chosenSummary.apps.map(cacheAppLabel).join(t("、"))],
       ), { title: t("确认清理 AI Agent 缓存"), confirmText: t("清理"), danger: true });
       if (!accepted || !mounted.current) return;
       submitted = true;
@@ -175,16 +180,17 @@ export function AgentCachePanel() {
       {error ? <div role="alert"><CxBanner title={error} tone="warn" /></div> : null}
 
       {apps.map((app) => {
+        const label = cacheAppLabel(app.name);
         const appSelected = chosen.filter((group) => group.app === app.name);
         const selectedBytes = appSelected.reduce((sum, group) => sum + group.eligibleBytes, 0);
         return <CxSection key={app.name}
           aside={<>
             {report ? <span>{selectedBytes ? tf("已选择 {0}", [bytes(selectedBytes)]) : tf("可清理 {0}", [bytes(app.eligibleBytes)])}</span> : null}
-            <AppSelection app={app.name} groups={app.groups} selected={selected} disabled={busy !== null} onChange={setSelected} />
+            <AppSelection app={label} groups={app.groups} selected={selected} disabled={busy !== null} onChange={setSelected} />
           </>}
           title={<span className="cx-cache-app">
             <span className="cache-app-icon">{app.name === "Codex++" ? <img alt="" src={APP_LOGO_URL} /> : <AgentGlyph agent={app.name === "Claude" ? "claude" : "codex"} />}</span>
-            {app.name}
+            {label}
             {report ? <span className="cx-section-count">{bytes(app.totalBytes)}</span> : null}
           </span>}>
           <CxCard>
@@ -203,7 +209,7 @@ export function AgentCachePanel() {
                   {bytes(group.totalBytes)}
                   {showEligibleDiff ? <small style={{ display: "block", fontSize: 10.5, color: "hsl(var(--muted-foreground))" }}>{tf("可清 {0}", [bytes(group.eligibleBytes)])}</small> : null}
                 </span>
-                <input className="tp-check" type="checkbox" aria-label={tf("选择 {0}", [`${app.name} ${kindShortLabel(group.kind)}`])}
+                <input className="tp-check" type="checkbox" aria-label={tf("选择 {0}", [`${label} ${kindShortLabel(group.kind)}`])}
                   checked={selected.includes(group.id)} disabled={busy !== null || !usable}
                   onChange={(event) => setSelected(event.currentTarget.checked
                     ? [...new Set([...selected, group.id])] : selected.filter((id) => id !== group.id))} />

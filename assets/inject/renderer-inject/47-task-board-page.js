@@ -824,6 +824,7 @@
     codexPlusTaskInstallDrag(overlay);
     overlay.addEventListener("pointerdown", () => { state.pointerDown = true; }, true);
     mountCodexPlusPage(overlay, "tasks");
+    installCodexPlusEmbeddedNav(overlay);
     setCodexPlusSidebarNavActive(true, "tasks");
     // 松开（或拖拽结束、被取消）之后再补画：放到 setTimeout 里，排在这次 click 之后。
     window.removeEventListener("pointerup", state.onRelease, true);

@@ -276,7 +276,7 @@
     if (codexPlusBackendStatus.version) {
       codexPlusVersion = codexPlusBackendStatus.version;
       document.querySelectorAll("[data-codex-plus-version]").forEach((node) => {
-        node.textContent = `Codex++ ${codexPlusVersion}`;
+        node.textContent = `LinkBridge Connect ${codexPlusVersion}`;
       });
     }
     const labelFallback = status === "ok" ? "后端已连接" : status === "degraded" ? "桥接降级，自动修复中" : status === "checking" ? "正在检查后端…" : "未连接";
@@ -1071,7 +1071,7 @@
     } else if (tab === "home") {
       const nav = document.createElement("nav");
       nav.className = "codex-plus-page-nav";
-      nav.setAttribute("aria-label", "Codex++ 设置分组");
+      nav.setAttribute("aria-label", "LinkBridge Connect 设置分组");
       nav.innerHTML = `
         <div class="codex-plus-page-nav-header" data-codex-plus-settings-nav-header="true"></div>
         <div class="codex-plus-page-nav-body" data-codex-plus-page-nav-body="true">${renderCodexPlusPageNavItems(tab, overlay)}</div>
@@ -1103,7 +1103,7 @@
   /** 页面标题与 Codex++ 内部导航保持一致。 */
   function codexPlusPageTitle(tab) {
     if (tab === codexPlusExtensionsTab) return "拓展";
-    return "Codex++";
+    return "LinkBridge Connect";
   }
 
   /**
@@ -1114,8 +1114,8 @@
   function refreshCodexPlusPageNav(tab = codexPlusModalTab(document.querySelector(".codex-plus-modal-content")?.dataset.codexPlusActiveTab)) {
     const body = document.querySelector("[data-codex-plus-page-nav-body]");
     if (!body) return;
-    const title = document.querySelector(".codex-plus-page-nav-title");
-    if (title) title.textContent = tab === codexPlusExtensionsTab ? "拓展" : "Codex++";
+    const title = body.closest(".codex-plus-page-nav")?.querySelector(".codex-plus-page-nav-title");
+    if (title) title.textContent = codexPlusPageTitle(tab);
     body.innerHTML = renderCodexPlusPageNavItems(tab);
     if (tab === "home" && typeof syncCodexPlusSettingsGroups === "function") syncCodexPlusSettingsGroups();
   }
@@ -1779,7 +1779,8 @@
       overlay.dataset.codexPlusSidebar = "open";
       const sidebarWidth = backingRect.left - left;
       overlay.style.setProperty("--codex-plus-native-sidebar-width", `${zoom === 1 ? sidebarWidth : sidebarWidth / zoom}px`);
-    } else if (underTitlebar && hasNavigationRail) {
+    } else if (underTitlebar && hasNavigationRail &&
+        !["home", "extensions", "provider", "tasks", "remote", "weixin"].includes(overlay.dataset.codexPlusRoute)) {
       // 侧栏收起时原生侧栏是悬浮的：鼠标移到图标栏入口上才浮出一张卡片，宽 = 侧栏宽 − 左边 4px 的缝。
       // 收起后原生侧栏仍按原宽排着（只是被裁掉），量它；左栏照着浮（installCodexPlusNavPeek）。
       overlay.dataset.codexPlusSidebar = "floating";
@@ -1788,8 +1789,8 @@
       if (navWidth > 4) overlay.style.setProperty("--codex-plus-native-peek-width", `${(zoom === 1 ? navWidth : navWidth / zoom) - 4}px`);
       else overlay.style.removeProperty("--codex-plus-native-peek-width");
     } else if (underTitlebar) {
-      // 降级外壳没有图标栏：overlay 已在原生侧栏右边，Codex++ 左栏作为页面内部一列，
-      // 不能隐藏原生侧栏，也不能误用 floating（那会把整列导航藏起来）。
+      // 无图标栏时保留宿主侧栏。宿主收起侧栏时，Connect 的分组目录仍作为页面内
+      // 独立的一列常驻，不能依赖鼠标移入触发，页面切换和缩放后也一样。
       overlay.dataset.codexPlusSidebar = "detached";
       overlay.style.removeProperty("--codex-plus-native-sidebar-width");
       overlay.style.removeProperty("--codex-plus-native-peek-width");
@@ -1912,7 +1913,8 @@
         const railButton = target?.closest("[data-codex-plus-rail] > button");
         if (railButton) {
           // 收进 Codex++ 的页面（供应商等）最左边也是 Codex++ 的分组栏，所以和设置页一样浮它自己的左栏。
-          if (codexPlusSidebarFloating()) next = page && railButton.getAttribute("aria-current") === "page" ? "page" : railButton.parentElement.id;
+          const current = railButton.getAttribute("aria-current") === "page";
+          if (codexPlusSidebarFloating() && (page || !current)) next = page && current ? "page" : railButton.parentElement.id;
         } else if (page?.card.contains(target)) next = "page";
         else if (peek?.dataset.open === "true" && peek.contains(target)) next = shown;
         else if (page && event.clientX <= 4) next = "page";
@@ -1961,8 +1963,8 @@
     if (railId === codexPlusRailNavId) {
       if (!codexPlusSettingsCatalog) refreshAfter(loadCodexPlusSettingsCatalog);
       return {
-        label: "Codex++ 设置分组",
-        titleHtml: `Codex++ ${escapeHtml(codexPlusVersion)}`,
+        label: "LinkBridge Connect 设置分组",
+        titleHtml: `LinkBridge Connect ${escapeHtml(codexPlusVersion)}`,
         attrs: ' data-codex-plus-active-tab="home" data-codex-plus-section-nav="true"',
         items: codexPlusSettingsPeekNavItems(),
         pick(button) {
@@ -1970,6 +1972,7 @@
           if (link) return openCodexPlusFoldedPage(link);
           const id = button.getAttribute("data-codex-plus-settings-nav");
           if (!id) return;
+          selectCodexPlusDirectoryPage("home");
           openCodexPlusPage();
           selectCodexPlusSettingsGroup(id);
         },
@@ -2017,8 +2020,8 @@
     main.append(...content.childNodes);
     const nav = document.createElement("nav");
     nav.className = "codex-plus-page-nav";
-    nav.setAttribute("aria-label", "Codex++ 设置分组");
-    nav.innerHTML = `<div class="codex-plus-page-nav-header"><div class="codex-plus-page-nav-title codex-plus-embedded-nav-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="${escapeHtml(codexPlusBackendStatus.status || "checking")}"></span><span>Codex++ ${escapeHtml(codexPlusVersion)}</span></div></div>
+    nav.setAttribute("aria-label", "LinkBridge Connect 设置分组");
+    nav.innerHTML = `<div class="codex-plus-page-nav-header"><div class="codex-plus-page-nav-title codex-plus-embedded-nav-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="${escapeHtml(codexPlusBackendStatus.status || "checking")}"></span><span data-codex-plus-version="true">LinkBridge Connect ${escapeHtml(codexPlusVersion)}</span></div></div>
       <div class="codex-plus-page-nav-body" data-codex-plus-embedded-nav-body="true"></div>`;
     layout.append(nav, main);
     content.appendChild(layout);
@@ -2076,6 +2079,7 @@
       if (link) return openCodexPlusFoldedPage(link);
       const group = button.getAttribute("data-codex-plus-settings-nav");
       if (!group) return;
+      selectCodexPlusDirectoryPage("home");
       openCodexPlusPage();
       selectCodexPlusSettingsGroup(group);
     });
@@ -2477,8 +2481,17 @@
     root.querySelectorAll("[data-codex-plus-settings-nav]").forEach((button) => {
       const current = button.getAttribute("data-codex-plus-settings-nav") === active;
       if (button.dataset.active !== String(current)) button.dataset.active = String(current);
-      if (current) button.setAttribute("aria-current", "page");
-      else button.removeAttribute("aria-current");
+      if (current) {
+        button.setAttribute("aria-current", "page");
+        // 从其他页面切回靠下的设置项时，目录会重建。只滚动目录。
+        const list = button.closest?.("[data-codex-plus-page-nav-body]");
+        if (list && list.clientHeight && list.scrollHeight > list.clientHeight) {
+          const bounds = list.getBoundingClientRect();
+          const target = button.getBoundingClientRect();
+          if (target.top < bounds.top) list.scrollTop -= bounds.top - target.top;
+          else if (target.bottom > bounds.bottom) list.scrollTop += target.bottom - bounds.bottom;
+        }
+      } else button.removeAttribute("aria-current");
     });
     syncCodexPlusSettingsSectionMounts(root);
   }
@@ -2924,12 +2937,12 @@
       const state = failed
         ? `
                 <div class="codex-plus-row" data-codex-plus-settings-catalog-state="failed" role="alert">
-                  <div><div class="codex-plus-row-title">设置项读取失败</div><div class="codex-plus-row-description">无法从 Codex++ 后端读取设置项清单${message ? `：${escapeHtml(message)}` : ""}。确认后端已连接后重试。</div></div>
+                  <div><div class="codex-plus-row-title">设置项读取失败</div><div class="codex-plus-row-description">无法从 LinkBridge Connect 后端读取设置项清单${message ? `：${escapeHtml(message)}` : ""}。确认后端已连接后重试。</div></div>
                   <button type="button" class="codex-plus-action-button" data-codex-plus-settings-catalog-retry="true">重试</button>
                 </div>`
         : `
                 <div class="codex-plus-row" data-codex-plus-settings-catalog-state="loading" role="status">
-                  <div><div class="codex-plus-row-title">正在读取设置项…</div><div class="codex-plus-row-description">设置项清单由 Codex++ 后端提供，读取完成后显示。</div></div>
+                  <div><div class="codex-plus-row-title">正在读取设置项…</div><div class="codex-plus-row-description">设置项清单由 LinkBridge Connect 后端提供，读取完成后显示。</div></div>
                 </div>`;
       return renderCodexPlusSettingsGroup("core", "常规", renderCodexPlusSettingsSection("设置", renderCodexPlusBackendStatusRow() + state),
         ' data-codex-plus-settings-catalog="group"');
@@ -2996,9 +3009,9 @@
     applyCodexPlusZoom(overlay);
     // 下拉箭头与勾选图标使用已安装的 Lucide ChevronDown / Check（ISC）路径。
     overlay.innerHTML = `
-      <div class="codex-plus-modal-content" ${pageMode ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="Codex++">
+      <div class="codex-plus-modal-content" ${pageMode ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="LinkBridge Connect">
         <div class="codex-plus-modal-header">
-          <div class="codex-plus-modal-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="checking"></span><span data-codex-plus-version="true">Codex++ ${codexPlusVersion}</span></div>
+          <div class="codex-plus-modal-title"><span class="codex-plus-backend-indicator" data-codex-backend-indicator="true" data-status="checking"></span><span data-codex-plus-version="true">LinkBridge Connect ${codexPlusVersion}</span></div>
           ${pageMode ? "" : `<button type="button" class="codex-plus-modal-close" aria-label="关闭">×</button>`}
         </div>
         <div class="codex-plus-modal-body">
@@ -3017,31 +3030,25 @@
               <h2 class="codex-plus-settings-section-title">工具与关于</h2>
               <div class="codex-plus-settings-card">
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">管理工具</div><div class="codex-plus-row-description">增强总开关、供应商、本地服务与会话维护在管理工具里设置。</div></div>
+                  <div><div class="codex-plus-row-title">管理工具</div><div class="codex-plus-row-description">在 LinkBridge Connect 中管理供应商、检查本地服务和维护会话。</div></div>
                   <button type="button" class="codex-plus-action-button" data-codex-open-manager="true">打开管理工具</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">刷新 UI 配置</div><div class="codex-plus-row-description">手动请求当前 Statsig 客户端重新评估远程配置，并显示 enable_i18n 的结果。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-refresh-statsig="true">刷新 UI 配置</button>
+                  <div><div class="codex-plus-row-title">刷新界面配置</div><div class="codex-plus-row-description">重新检查 Codex 的语言支持。要使用简体中文，请在「外观与阅读」中开启中文选项，再从 LinkBridge Connect 重启 Codex。</div></div>
+                  <button type="button" class="codex-plus-action-button" data-codex-refresh-statsig="true">刷新界面配置</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">打开 DevTools</div><div class="codex-plus-row-description">打开当前 Codex 页面开发者工具，方便查看用户拓展报错。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-open-devtools="true">打开 DevTools</button>
+                  <div><div class="codex-plus-row-title">开发者工具</div><div class="codex-plus-row-description">查看当前 Codex 页面的报错，排查拓展问题。</div></div>
+                  <button type="button" class="codex-plus-action-button" data-codex-open-devtools="true">打开开发者工具</button>
                 </div>
                 <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">关于 Codex++</div><div class="codex-plus-about">Codex++ 是通过外部 launcher 注入的增强菜单，不修改 Codex App 原始安装文件。<br>版本: <span data-codex-plus-build="${escapeHtml(codexPlusBuild)}">${escapeHtml(codexPlusVersion)}</span><br>GitHub: <a href="https://github.com/BigPizzaV3/CodexPlusPlus" target="_blank" rel="noreferrer">https://github.com/BigPizzaV3/CodexPlusPlus</a><br>Discord: <a href="https://discord.gg/y96kX7A76v" target="_blank" rel="noreferrer">https://discord.gg/y96kX7A76v</a><br>Telegram: <a href="https://t.me/CodexPlusPlus" target="_blank" rel="noreferrer">https://t.me/CodexPlusPlus</a></div></div>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">Discord 社区</div><div class="codex-plus-row-description">加入 Discord 获取更新消息、反馈问题或交流使用体验。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-plus-discord="true">打开 Discord</button>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">Telegram 频道</div><div class="codex-plus-row-description">加入 Telegram 获取更新消息和交流使用体验。</div></div>
-                  <button type="button" class="codex-plus-action-button" data-codex-plus-telegram="true">打开 Telegram</button>
-                </div>
-                <div class="codex-plus-row">
-                  <div><div class="codex-plus-row-title">提出问题</div><div class="codex-plus-row-description">打开 GitHub Issues 反馈问题或建议。</div></div>
-                  <button type="button" class="codex-plus-issue-button" data-codex-plus-issue="true">提出问题</button>
+                  <div><div class="codex-plus-row-title">关于 LinkBridge Connect <span data-codex-plus-build="${escapeHtml(codexPlusBuild)}">${escapeHtml(codexPlusVersion)}</span></div>
+                    <div class="codex-plus-about">
+                      <div>LinkBridge Cloud 专用连接工具，启动时加载增强功能，保留 Codex 原始安装文件。</div>
+                      <div><a href="https://linkbridgecloud.com/dashboard" target="_blank" rel="noopener noreferrer">工作台</a> · <a href="https://linkbridgecloud.com/keys" target="_blank" rel="noopener noreferrer">密钥管理</a> · <a href="https://linkbridgecloud.com/docs/${codexPlusUiIsEnglish() ? "en" : "zh-cn"}/clients/codex/#connect" target="_blank" rel="noopener noreferrer">接入指南</a></div>
+                      <div><a href="https://github.com/CCZDXKA/linkbridge-connect" target="_blank" rel="noopener noreferrer">本版源码</a> · <span>基于开源项目</span> <a href="https://github.com/BigPizzaV3/CodexPlusPlus" target="_blank" rel="noopener noreferrer">Codex++</a> · AGPL-3.0-only</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
@@ -3050,7 +3057,7 @@
           <div class="codex-plus-panel" data-codex-plus-panel="${codexPlusExtensionsTab}" hidden>
             <div class="codex-plus-discovery codex-plus-extensions-page">
               <div class="codex-plus-discovery-header">
-                <div><h1 class="codex-plus-discovery-title">拓展</h1><p class="codex-plus-discovery-description"><strong>万物皆拓展</strong>：界面、命令、模型工具、钩子、网关与后台都能由拓展接管，在对话里说一句就能造一个。</p></div>
+                <div><h1 class="codex-plus-discovery-title">拓展</h1><p class="codex-plus-discovery-description">在左侧查看已安装的拓展，或在下方浏览和安装新拓展。</p></div>
                 <div class="codex-plus-discovery-toolbar">
                   <label class="codex-plus-discovery-search">${codexPlusDiscoveryIcons.search}<input type="search" data-codex-extensions-search="true" aria-label="搜索拓展" placeholder="搜索拓展" value="${escapeHtml(codexPlusExtensionsQuery)}" spellcheck="false" /></label>
                   <button type="button" class="codex-plus-discovery-icon-button" data-codex-market-refresh="true" title="刷新拓展" aria-label="刷新拓展">${codexPlusDiscoveryIcons.refresh}</button>
@@ -3229,22 +3236,8 @@
           .catch((error) => showToast(`UI 配置刷新失败：${error?.message || String(error)}`, { type: "error" }))
           .finally(() => {
             button.dataset.pending = "false";
-            button.textContent = originalLabel || "刷新 UI 配置";
+            button.textContent = originalLabel || "刷新界面配置";
           });
-        return;
-      }
-      if (target?.closest("[data-codex-plus-discord]")) {
-        window.open("https://discord.gg/y96kX7A76v", "_blank");
-        return;
-      }
-      if (target?.closest("[data-codex-plus-telegram]")) {
-        window.open("https://t.me/CodexPlusPlus", "_blank");
-        return;
-      }
-      const issueButton = target?.closest("[data-codex-plus-issue]");
-      if (issueButton) {
-        const issueUrl = "https://github.com/BigPizzaV3/CodexPlusPlus/issues";
-        window.open(issueUrl, "_blank");
         return;
       }
       const builtinToggle = target?.closest("[data-codex-builtin-extension]");
@@ -3333,7 +3326,7 @@
         if (next && key === "codexAppNativeBrowserRequireIdentification") {
           void Promise.resolve(codexPlusAsk({
             title: "启用原生 Edge / Chrome 请求标识兼容？",
-            message: "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / Codex++ 才能完成验收，不会自动重启。",
+            message: "受控标签页的目标网站可收到包含会话标识的 x-browser-agent 请求头。原生扩展会保留开启状态；关闭此兼容选项或恢复服务文件不会关闭扩展已保存的标识设置。\n\n此选项不代替站点授权、企业策略或浏览器操作审批。仅适配指定 Windows 原生运行时的 Edge / Chrome 稳定版扩展。\n\n保存后需由你关闭并重新启动 Codex / LinkBridge Connect 才能完成验收，不会自动重启。",
             options: [{ value: "enable", label: "启用" }],
           })).then((answer) => {
             if (answer === "enable") setBackendSetting(key, true);
@@ -3351,6 +3344,8 @@
       mountCodexPlusPage(overlay, initialTab);
       // 必须在 selectCodexPlusTab 之前建好两栏，否则刷新左面板时找不到容器。
       installCodexPlusPageLayout(overlay, initialTab);
+      // 脚本列表属于拓展页自身，外侧仍保留站点目录。
+      if (initialTab === codexPlusExtensionsTab) installCodexPlusEmbeddedNav(overlay);
     } else document.body.appendChild(overlay);
     selectCodexPlusTab(initialTab);
     // 必须在 selectCodexPlusTab 之后：激活态要靠 data-codex-plus-active-tab
@@ -3403,10 +3398,22 @@
 
   // 借用首页工作区，靠查询参数区分功能页；插件路径会让宿主把原会话记到「插件」入口。
   const codexPlusPagePath = "/";
+  const codexPlusDirectoryVisit = { key: null, search: null, entry: null };
+
+  // 宿主可能合并同一路径下仅查询参数不同的导航。目录内换页只更新当前
+  // 访问的子页面，不依赖第二次原生跳转，也不改变宿主的返回/前进历史。
+  function selectCodexPlusDirectoryPage(entry) {
+    const { location } = codexPlusNativePageContext();
+    if (!location?.key || !codexPlusPageRoute(location) || !codexPlusActiveEntry()) return;
+    Object.assign(codexPlusDirectoryVisit, { key: location.key, search: location.search, entry });
+  }
 
   function codexPlusPageRoute(location) {
-    return location?.pathname === codexPlusPagePath
-      ? new URLSearchParams(location.search).get("codexPlusPage") : null;
+    if (location?.pathname !== codexPlusPagePath) return null;
+    if (location.key && location.key === codexPlusDirectoryVisit.key && location.search === codexPlusDirectoryVisit.search) {
+      return codexPlusDirectoryVisit.entry;
+    }
+    return new URLSearchParams(location.search).get("codexPlusPage");
   }
 
   function installCodexPlusRailHistory(history) {
@@ -3587,7 +3594,10 @@
   function codexPlusNavEntrySpecs() {
     const icons = codexPlusPageIcons();
     return [
-      { id: codexPlusRailNavId, label: "Codex++", iconMarkup: icons.home, withStatus: true, onActivate: openCodexPlusPage },
+      { id: codexPlusRailNavId, label: "LinkBridge Connect", iconMarkup: icons.home, withStatus: true, onActivate() {
+        selectCodexPlusDirectoryPage("home");
+        openCodexPlusPage();
+      } },
     ];
   }
 
@@ -3933,7 +3943,10 @@
   }
 
   function openCodexPlusFoldedPage(entry) {
-    codexPlusFoldedPages().find((page) => page.entry === entry)?.open();
+    const page = codexPlusFoldedPages().find((item) => item.entry === entry);
+    if (!page) return;
+    selectCodexPlusDirectoryPage(entry);
+    page.open();
   }
 
   /**

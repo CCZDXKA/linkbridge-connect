@@ -31,6 +31,16 @@ struct AssociationTests {
         try require(WebAssociation.owner(app, resolved: nil, identifier: "invalid.example") == .foreign)
         try require(WebAssociation.owner(app, resolved: nil, identifier: nil) == .unknown)
 
+        // 升级后系统可能仍指向旧副本。仅在确认新版路径已接管后返回成功。
+        var resolved = other
+        var upgrades = 0
+        try await WebAssociation.activate(app, read: {
+            WebAssociation.owner(app, resolved: resolved, identifier: id)
+        }, register: { upgrades += 1; return true }, choose: {
+            resolved = app
+        }, pause: { throw Issue.invalid })
+        try require(upgrades == 1 && WebAssociation.sameBundle(resolved, app))
+
         var registrations = 0, selections = 0, waits = 0
         var owner: WebAssociation.Owner = .unknown
         func activate() async throws {

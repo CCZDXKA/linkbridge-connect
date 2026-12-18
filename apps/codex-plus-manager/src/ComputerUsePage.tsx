@@ -918,7 +918,7 @@ function ComputerUseMacPage() {
         ) : null}
 
         {/* 工具最终操作的是什么：本机桌面应用经当前所选 Computer Use 包，Chrome 经官方扩展。 */}
-        <CxSection title={<span title={t("Codex++ 把所选 Computer Use 运行时（ChatGPT.app 或 Claude Desktop）与 Chrome 扩展，通过 MCP（codex-plus-cu、codex-plus-browser）转给其它 AI 客户端。")}>{t("能操作的对象")}</span>}>
+        <CxSection title={<span title={t("LinkBridge Connect 把所选 Computer Use 运行时（ChatGPT.app 或 Claude Desktop）与 Chrome 扩展，通过 MCP（codex-plus-cu、codex-plus-browser）转给其它 AI 客户端。")}>{t("能操作的对象")}</span>}>
           <CxCard>
             <CxRow
               badges={!status ? null : <CxBadge tone={found ? "ok" : "warn"}>{found ? t("可用") : t("未找到")}</CxBadge>}

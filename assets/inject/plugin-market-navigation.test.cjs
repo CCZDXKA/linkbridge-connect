@@ -235,6 +235,7 @@ test("wide chat history and rail use the same registry through late mount, rebui
     codexPlusActiveEntry: () => active,
     openCodexPlusExtensionPage(id) { calls.push(id); active = `ext:${id}`; context.setCodexPlusExtensionNavActive(id); },
     runCodexPlusExtensionCallback: (_, __, cb) => cb(), syncCodexPlusRailNativeSelection() {},
+    selectCodexPlusDirectoryPage() {},
     openCodexPlusPage: () => calls.push("home"),
   });
   vm.runInContext([
@@ -255,7 +256,7 @@ test("wide chat history and rail use the same registry through late mount, rebui
   f.install();
   const first = page();
   assert.deepEqual(sidebar().children.map(n => (n.querySelector("button") || n).getAttribute("aria-label")),
-    ["Codex++", "<action>", "插件"]);
+    ["LinkBridge Connect", "<action>", "插件"]);
   assert.equal(first.parentElement, sidebar());
   assert.equal(first.firstElementChild.className, native.className);
   assert.equal(first.firstElementChild.id, "");

@@ -145,7 +145,7 @@ export function CodexModeControls({
         connecting={connecting}
         directTitle={mode === "aggregate"
           ? t("查看直连供应商列表，点任一家「使用」即可直接切换过去")
-          : t("直连：Codex 直接连一家供应商，关掉 Codex++ 也能用（需协议转换的除外）；换供应商点「使用」")}
+          : t("直连：Codex 直接连一家供应商，关掉 LinkBridge Connect 也能用（需协议转换的除外）；换供应商点「使用」")}
         label={t("Codex 的连接方式")}
         mode={mode}
         onAggregate={onAggregate}

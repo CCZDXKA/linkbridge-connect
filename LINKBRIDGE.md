@@ -1,20 +1,42 @@
-# LinkBridge Connect 2.1.2
+# LinkBridge Connect 2.1.3
 
 本文件说明 LinkBridge Cloud 于 2026-12-18 制作的 Windows x64、Windows ARM64 与 macOS 通用桌面发行版。原项目为 [BigPizzaV3/CodexPlusPlus v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/tree/b078dbe3610da0a7cfbc6be852356f85a818f537)。本发行版由 LinkBridge Cloud 独立维护。上游 README、原作者说明和各组件版权声明保留在源码中。本站版本的构建和使用以本文件为准。
 
-[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
+[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
 
-## 从 2.1.1 或更早版本升级
+## 从 2.1.2 或更早版本升级
 
-先退出旧版 Connect，再打开新版本。Windows 用户点击「启用并打开工作台」更新原有网页关联。Mac 用户请先将应用拖入「应用程序」，推出安装盘，再从「应用程序」打开并确认网页关联。启用后回到工作台重新选择模型导入。关闭或重启 Codex 之前请保存工作。
+先保存工作并退出旧版 LinkBridge Connect。升级保留已保存的连接和现有 Codex 配置。
+
+- Windows 打开新版后点击「启用并打开工作台」。程序会核验旧版网页关联及已发布助手的完整性，通过后更新关联并保留旧文件。如提示冲突，请先检查当前处理链接的应用，或直接在新版中导入加密文件。
+- Mac 将新版拖入「应用程序」，推出安装盘，再从「应用程序」打开并确认网页关联。若系统仍指向旧副本，先退出旧版并检查安装位置。
+
+如需将旧配置切换到默认 API 地址，回到工作台重新选择模型并导入，在预览中核对后点击「应用到 Codex」。完全退出 Codex，再从「启动台」启动并新建对话。
+
+Codex 继续使用原来的 v1 导入格式。Claude Desktop 需要 2.1.3 或更高版本，新格式仍使用 LBC1 加密，解密后校验 v2 与目标应用。旧版会拒绝该配置。升级后请重新启用网页导入，再回工作台操作。网页导出和文件解锁均须在 15 分钟内完成。
 
 ## 本版改动
+
+- 网页一键导入、加密文件和粘贴密钥均支持 Codex 与 Claude Desktop。首页分别显示本机配置状态并提供独立的恢复按钮。
+- Codex 侧栏和设置页统一显示 LinkBridge Connect。使用目录切换页面或设置分组，中文界面优先使用所选语言。
+- 保留扩展、已保存的连接和原有命令。Windows 可以从 2.1.2 更新网页关联。Mac 会核对实际接收链接的应用副本。
+
+## 接入 Claude Desktop
+
+1. 安装并打开支持第三方网关模式的 Claude Desktop，保存工作后完全退出。在 LinkBridge Connect 首页点击「启用并打开工作台」。
+2. 在工作台选择 Claude Desktop、允许桌面端使用的 Anthropic 分组密钥和可用的原生 Claude 模型。点击「一键导入」，在浏览器确认打开 Connect。收到配置前不要复制其他内容。如需模型别名或本地路由，选择 CC Switch 并按其提示配置。
+3. 在 Connect 核对供应商 LinkBridge Cloud、线路和模型，再点击「应用到 Claude Desktop」。首项模型排在列表开头。重新打开 Claude Desktop，在 Code 或 Cowork 中选择模型。具体入口和可用功能取决于桌面版本和组织策略。首页指示本机配置是否匹配，不能据此判断请求是否成功。
+4. 需要回退时，先退出 Claude Desktop，点击首页的「恢复 Claude 配置」。Codex 使用独立的「恢复 Codex 配置」。每个应用保留最近一次导入前的备份。文件在导入后被其他工具改动时，助手会停止覆盖。
+
+Claude Desktop 使用第三方网关模式。Windows 使用当前用户的本地应用数据目录，并兼容受支持的商店包目录。Mac 使用 `~/Library/Application Support`。助手会在 `Claude` 和 `Claude-3p` 下设置 `claude_desktop_config.json` 的 `deploymentMode`，并在 `Claude-3p/configLibrary` 里登记及选中独立的 LinkBridge Cloud 档案。其他网关档案保留，Claude Code 命令行的配置不受影响。请避免多个工具同时管理这些文件。
+
+## Codex 导入与扩展
 
 - 网页一键导入、加密文件和粘贴密钥均使用 `https://api.linkbridgecloud.com` 获取模型目录。确认应用后，Codex 使用同一 API 地址，供应商名固定为 LinkBridge Cloud。本地备注名只用于区分已保存的连接，不改变供应商。旧配置须重新应用才会切换。
 - 工作台、密钥管理与文档仍由 `https://linkbridgecloud.com` 提供。保留 LBC1 文件中原有的主站校验，新文件附带的 API 地址与供应商名必须匹配内置值。
 
 - 网页导入支持同一目录里混用两种模型指令格式。网页仍只传模型选择和凭据，指令仅取自本站鉴权后的目录。
-- Codex 侧栏只保留 Codex++ 入口，任务面板和拓展移入其中。移除推荐内容及其网络请求。输入框不再添加额外按钮。输入 `/lb` 打开工具菜单，`/lbread` 切换大字阅读，`/lbexport` 导出本机会话。
+- 在 Codex 侧栏打开 LinkBridge Connect 可进入任务面板和扩展。输入 `/lb` 打开工具菜单，`/lbread` 切换大字阅读，`/lbexport` 导出本机会话。
 
 - 在原管理器中新增「一键导入」首页。原有启动入口移到「启动台」，保留扩展管理、会话工具、供应商、网关、技能、MCP、提示词等页面。扩展兼容性按上游 2.9.13 判断。内置 LinkBridge 命令扩展。
 - 加入 `apps/linkbridge-import` 的原生 Windows 和 macOS 配置与恢复窗口。支持首次启用网页导入、粘贴密钥、加密文件和本机连接管理。网页导入需用户主动启用。预览后再确认写入。托管目录、启动标识、快捷方式和部分路径与 Codex++ 分离。关闭上游自动更新和赞助展示。
@@ -25,7 +47,7 @@
 
 - Windows 的 Intel 与 AMD 64 位电脑使用 x64，搭载骁龙等 ARM 处理器的 64 位系统使用 ARM64。选择 ZIP 后先解压，再打开 EXE。两个格式的程序相同。
 - Mac 通用版含 Apple 芯片和 Intel 两种架构，最低系统 macOS 12。打开 DMG，将应用拖到“应用程序”后启动。此版仅有本地 ad hoc 签名，没有 Developer ID 签名或 Apple 公证，系统可能阻止打开。Windows 版未做 Authenticode 签名。请从本站获取安装包并核对校验值。
-- 导入和恢复共用同一套配置格式与 Rust TOML 编辑器。Windows 通过当前用户的系统加密服务保护密钥，Mac 将本机主密钥放入钥匙串。备份及已保存的连接只用于本机。在 macOS 上停用网页导入会撤销本机授权，系统可能仍显示该应用支持该链接类型。已启用旧版的 Windows 用户可在新版本中重新启用。
+- Codex 配置由 Rust TOML 编辑器处理，Claude Desktop 使用独立的 JSON 配置。Windows 通过当前用户的系统加密服务保护备份，Mac 将本机备份主密钥放入钥匙串。备份及已保存的 Codex 连接只用于本机。两个客户端实际读取的配置中含有明文密钥，请勿分享 `config.toml`、Claude 网关档案或相关截图。在 macOS 上停用网页导入会撤销本机授权，系统可能仍显示该应用支持该链接类型。已启用旧版的 Windows 用户可在新版本中重新启用。
 - 网页密钥只进入原生确认窗口。手机或浏览器未提供处理器架构时请手动选择目标系统。
 
 ## Windows 构建

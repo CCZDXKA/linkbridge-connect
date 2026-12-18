@@ -153,6 +153,42 @@ test("switching force Chinese off restores the previous locale through host serv
   assert.deepEqual(fixture.reloads, ["reload"]);
 });
 
+test("force Chinese does not change the native preference without a restorable record", async () => {
+  for (const mode of ["throw", "ignored"]) {
+    const hostSettings = { localeOverride: "ja-JP" };
+    const fixture = forceChineseContext({ hostSettings });
+    fixture.context.window.localStorage.setItem = () => {
+      if (mode === "throw") throw Error("storage disabled");
+    };
+    installForceChinese(fixture);
+    await fixture.settled();
+    assert.equal(hostSettings.localeOverride, "ja-JP");
+    assert.deepEqual(fixture.hostCalls, [["readAll"]]);
+    assert.deepEqual(fixture.reloads, []);
+  }
+});
+
+test("force Chinese preserves a later manual choice on disable and on the next enable", async () => {
+  const managed = { appliedLocale: "zh-CN", previousValue: "en-US" };
+  const hostSettings = { localeOverride: "fr-FR" };
+  const off = installForceChinese(forceChineseContext({ enabled: false, hostSettings, managed }));
+  await off.settled();
+  assert.deepEqual(off.hostCalls, [["readAll"]]);
+  assert.equal(off.local.has(off.managedKey), false);
+  assert.deepEqual(off.reloads, []);
+
+  // 仍有上次的受管记录，但用户已在原生客户端改过语言。
+  const on = installForceChinese(forceChineseContext({ enabled: true, hostSettings, managed }));
+  await on.settled();
+  assert.equal(hostSettings.localeOverride, "zh-CN");
+  const record = JSON.parse(on.local.get(on.managedKey));
+  assert.equal(record.previousValue, "fr-FR");
+  const restored = installForceChinese(forceChineseContext({ enabled: false, hostSettings, managed: record }));
+  await restored.settled();
+  assert.equal(hostSettings.localeOverride, "fr-FR");
+  assert.equal(restored.local.has(restored.managedKey), false);
+});
+
 test("force Chinese locale handles legacy managed record and late Statsig patch reload (#3514 / #3523)", async () => {
   // 1. 旧版 managed 记录使用 `applied` 键名，关闭强制中文时仍能正确恢复原语言并清理晚重载标记。
   const legacyHost = { localeOverride: "zh-CN" };

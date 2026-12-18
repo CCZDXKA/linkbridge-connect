@@ -94,12 +94,12 @@
   }
 
   function displayNameForPluginMarketplaceName(name, fallback) {
-    if (name === "openai-bundled") return "OpenAI插件1(Codex++)";
-    if (name === "openai-curated") return "OpenAI插件2(Codex++)";
-    if (name === "openai-primary-runtime") return "OpenAI插件3(Codex++)";
-    if (name === "openai-api-curated") return "OpenAI插件4(Codex++)";
+    if (name === "openai-bundled") return "OpenAI插件1(LinkBridge Connect)";
+    if (name === "openai-curated") return "OpenAI插件2(LinkBridge Connect)";
+    if (name === "openai-primary-runtime") return "OpenAI插件3(LinkBridge Connect)";
+    if (name === "openai-api-curated") return "OpenAI插件4(LinkBridge Connect)";
     // 兼容原生返回的既有旧配置名称；这里不会注入、缓存或注册插件市场。
-    if (name === "codex-plus-curated" || name === "openai-curated-remote") return "OpenAI插件5(Codex++)";
+    if (name === "codex-plus-curated" || name === "openai-curated-remote") return "OpenAI插件5(LinkBridge Connect)";
     return fallback;
   }
 

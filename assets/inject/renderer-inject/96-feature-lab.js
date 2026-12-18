@@ -1456,7 +1456,7 @@
   }
 
   async function codexPlusStatsigLabSave(key, value) {
-    if (typeof setBackendSetting !== "function") throw new Error("Codex++ 设置还没就绪");
+    if (typeof setBackendSetting !== "function") throw new Error("LinkBridge Connect 设置还没就绪");
     await setBackendSetting(key, value);
   }
 
@@ -1467,7 +1467,7 @@
     root.className = "cpl-panel";
     root.setAttribute("data-codex-plus-ext", "feature-lab");
     root.innerHTML = `
-      <p class="cpl-sub">Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 Codex++ 设置里，<b>重新加载 Codex 页面后生效</b>。</p>
+      <p class="cpl-sub">Codex 界面与内置插件的可用性大多由 Statsig 远程开关决定。这里可逐项覆盖，只改本机界面与本地插件能力，服务端能力（云端任务、真实配额）不变。选择保存在 LinkBridge Connect 设置里，<b>重新加载 Codex 页面后生效</b>。</p>
       <div class="cpl-row cpl-master">
         <div class="cpl-main">
           <div class="cpl-title"><span>总开关：Statsig 界面增强</span></div>
@@ -1615,7 +1615,7 @@
       const entries = codexPlusStatsigLabFilterCatalog(allEntries, filterState.query, filterState.risk);
       knownCount.textContent = allEntries.length ? `${entries.length} / ${allEntries.length} 项` : "";
       if (!allEntries.length) {
-        knownList.innerHTML = '<div class="cpl-empty">没有拿到开关清单（Codex++ 注入配置缺失）。</div>';
+        knownList.innerHTML = '<div class="cpl-empty">没有拿到开关清单（LinkBridge Connect 注入配置缺失）。</div>';
         return;
       }
       if (!entries.length) {
@@ -2339,7 +2339,7 @@
   function codexPlusFeatureLabExtension(ctx) {
     ctx.registerSettingsSection({
       id: "feature-lab",
-      title: "Feature Lab",
+      title: "实验功能",
       order: 90,
       render: ({ container }) => codexPlusFeatureLabRender({ container, ctx }),
     });

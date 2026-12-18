@@ -803,7 +803,7 @@ export function ClaudeLocalizationScreen(
                     Math.round((dictationModelStatus.completedBytes || 0) / 1_000_000),
                     Math.round((dictationModelStatus.totalBytes || 239_549_735) / 1_000_000),
                   ])
-                  : t("从此页启用并下载本地 SenseVoice；必要时会同时打开 Claude 麦克风入口。语音服务是 Codex++ 共享设置，模型约 240 MB，识别在本机运行。")}
+                  : t("从此页启用并下载本地 SenseVoice；必要时会同时打开 Claude 麦克风入口。语音服务是 LinkBridge Connect 共享设置，模型约 240 MB，识别在本机运行。")}
                 title={t("语音识别")}
               >
                 <button
@@ -958,7 +958,7 @@ export function ClaudeLocalizationScreen(
             </>
           )}
           detail={<span title={t("所有补丁的前置条件：官方 Claude.app 与 app.asar 保持原样，补丁通过副本和启动时注入生效。")}>{s && !s.supported
-            ? t("未检测到 Claude，请先安装官方应用。你可以继续使用 Codex++ 的其他功能。")
+            ? t("未检测到 Claude。请先安装官方应用，或继续使用 LinkBridge Connect 的其他功能。")
             : s?.supported && !s.prepared ? t("首次启动会先制作独立副本；官方 Claude.app 与 app.asar 不改动") : meta}</span>}
           icon={<CxStatusIcon tone={statusTone === "ok" ? "ok" : statusTone === "warn" ? "warn" : "off"}><PackageOpen /></CxStatusIcon>}
           title={t("补丁版 Claude")}

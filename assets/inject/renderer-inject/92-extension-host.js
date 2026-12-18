@@ -139,7 +139,7 @@
       try {
         callback?.();
       } catch (error) {
-        console.error("Codex++ page cleanup failed", error);
+        console.error("LinkBridge Connect page cleanup failed", error);
       }
     }
     window.removeEventListener("resize", window.__codexPlusPageResizeHandler);

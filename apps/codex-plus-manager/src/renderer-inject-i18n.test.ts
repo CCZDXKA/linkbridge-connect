@@ -6,6 +6,7 @@ import vm from "node:vm";
 
 const repoRoot = new URL("../../../", import.meta.url);
 const preludeUrl = new URL("../../../assets/inject/renderer-inject/00-prelude.js", import.meta.url);
+const extensionUrl = new URL("../../../assets/inject/renderer-inject/91-extension-runtime.js", import.meta.url);
 const dictUrl = new URL("../../../assets/inject/renderer-inject/01-i18n-en.generated.js", import.meta.url);
 const enhancementSettingsUrl = new URL("../../../crates/codex-plus-core/assets/enhancement-settings.json", import.meta.url);
 
@@ -43,9 +44,10 @@ function makeElement(tagName: string, attrs: Record<string, string> = {}, childr
 }
 
 async function createI18nHarness(initialLang = "", initialUiLanguage = "") {
-  const [prelude, dict] = await Promise.all([
+  const [prelude, dict, extension] = await Promise.all([
     readFile(preludeUrl, "utf8"),
     readFile(dictUrl, "utf8"),
+    readFile(extensionUrl, "utf8"),
   ]);
   const docElement = { lang: initialLang };
   const backendSettings: Record<string, unknown> = { uiLanguage: initialUiLanguage };
@@ -77,18 +79,26 @@ async function createI18nHarness(initialLang = "", initialUiLanguage = "") {
   context.window = context;
   context.globalThis = context;
 
-  // 只抽取 prelude 里的 i18n 相关函数并接上 01-i18n-en.generated.js。
+  // 只加载注入端和拓展运行时的语言函数，避免启动宿主或接触真实设置。
   const startMarker = "  /**\n   * 注入端界面语言判断：";
   const startIndex = prelude.indexOf(startMarker);
   assert.ok(startIndex >= 0, "00-prelude.js 必须包含注入端界面语言判断逻辑");
   const i18nEngine = prelude.slice(startIndex);
+  const localeStart = extension.indexOf("  const codexPlusLocaleEntries =");
+  const localeEnd = extension.indexOf("  let codexPlusLocaleWatcherInstalled", localeStart);
+  assert.ok(localeStart >= 0 && localeEnd > localeStart);
   const script = `
     let codexPlusBackendSettings = ${JSON.stringify(backendSettings)};
     ${dict}
     ${i18nEngine}
+    ${extension.slice(localeStart, localeEnd)}
     globalThis.__harness = {
       setHtmlLang(v) { document.documentElement.lang = v; },
       setUiLanguage(v) { codexPlusBackendSettings = { ...codexPlusBackendSettings, uiLanguage: v }; },
+      setForceChinese(enabled) { window.__CODEX_PLUS_FORCE_CHINESE_LOCALE__ = { enabled, locale: "zh-CN" }; },
+      setNavigatorLang(v) { navigator.language = v; },
+      codexPlusCurrentLocale,
+      codexPlusResolveText,
       codexPlusUiIsEnglish,
       codexPlusT,
       codexPlusTf,
@@ -103,6 +113,10 @@ async function createI18nHarness(initialLang = "", initialUiLanguage = "") {
   return context.__harness as {
     setHtmlLang: (v: string) => void;
     setUiLanguage: (v: string) => void;
+    setForceChinese: (enabled: boolean) => void;
+    setNavigatorLang: (v: string) => void;
+    codexPlusCurrentLocale: () => string;
+    codexPlusResolveText: (dict: Record<string, string>) => string;
     codexPlusUiIsEnglish: () => boolean;
     codexPlusT: (zh: string) => string;
     codexPlusTf: (key: string, args?: Array<string | number>) => string;
@@ -143,6 +157,47 @@ describe("renderer-inject i18n", () => {
     h.setUiLanguage("zh");
     assert.equal(h.codexPlusUiIsEnglish(), false);
     assert.equal(h.codexPlusT("保存"), "保存");
+  });
+
+  it("强制简中覆盖英文管理器与英文宿主，关闭后恢复管理器选择和拓展词条", async () => {
+    const h = await createI18nHarness("en-GB", "en");
+    const labels = { zh: "中文", en: "English", "zh-CN": "简体中文" };
+    const text = makeText("保存");
+    const button = makeElement("button", {}, [text]);
+    h.codexPlusTranslateInjectedSubtree(button);
+    assert.equal(text.nodeValue, "Save");
+
+    h.setForceChinese(true);
+    h.codexPlusTranslateInjectedSubtree(button);
+    assert.equal(text.nodeValue, "保存");
+    assert.equal(h.codexPlusT("保存"), "保存");
+    assert.equal(h.codexPlusCurrentLocale(), "zh-CN");
+    assert.equal(h.codexPlusResolveText(labels), "简体中文");
+
+    h.setHtmlLang("zh-CN");
+    h.setForceChinese(false);
+    assert.equal(h.codexPlusT("保存"), "Save");
+    assert.equal(h.codexPlusCurrentLocale(), "en-US");
+    assert.equal(h.codexPlusResolveText(labels), "English");
+  });
+
+  it("管理器显式中文优先，未指定时跟随宿主语言及其地区代码", async () => {
+    const h = await createI18nHarness("en-GB", "zh");
+    h.setForceChinese(false);
+    assert.equal(h.codexPlusT("保存"), "保存");
+    assert.equal(h.codexPlusCurrentLocale(), "zh-CN");
+    assert.equal(h.codexPlusResolveText({ zh: "中文", en: "English" }), "中文");
+
+    h.setUiLanguage("");
+    assert.equal(h.codexPlusT("保存"), "Save");
+    assert.equal(h.codexPlusCurrentLocale(), "en-GB");
+    h.setHtmlLang("ja-JP");
+    assert.equal(h.codexPlusCurrentLocale(), "ja-JP");
+    assert.equal(h.codexPlusResolveText({ ja: "設定", en: "Settings" }), "設定");
+    h.setHtmlLang("");
+    h.setNavigatorLang("en-AU");
+    assert.equal(h.codexPlusCurrentLocale(), "en-AU");
+    assert.equal(h.codexPlusT("保存"), "Save");
   });
 
   it("覆盖普通词条、正则动态模板、复合标签与打包 shim", async () => {

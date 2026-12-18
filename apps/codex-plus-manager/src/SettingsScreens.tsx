@@ -14,9 +14,9 @@ import { AppSelect, type AppSelectOption } from "./AppSelect";
 import { DisplaySettings } from "./DisplaySettings";
 import { diagnosticFacts, filterLogEntries, formatLogTime, parseLogText } from "./log-view-model";
 import { TopbarActions } from "./TopbarActions";
-import { linkBridgeUrls } from "./linkbridge";
+import { linkBridgeGuideUrl, linkBridgeUrls } from "./linkbridge";
 import { Menu, MenuItem } from "./ManagementPages";
-import { t, tf } from "@/i18n";
+import { getLanguage, t, tf } from "@/i18n";
 import type { ThemePreference } from "./theme-mode";
 import { CxBadge, CxCard, CxEmpty, CxFilters, CxRow, CxSection, CxStatusIcon } from "./cx-layout";
 import type {
@@ -628,7 +628,7 @@ export function AboutScreen({
   diagnostics: DiagnosticsResult | null;
   actions: Actions;
 }) {
-  const version = overview?.current_version ?? "2.1.2";
+  const version = overview?.current_version ?? "2.1.3";
   const openUrl = (url: string) => void actions.openExternalUrl(url);
   const shown = (id: string) => sections.includes(id);
   return (
@@ -636,8 +636,8 @@ export function AboutScreen({
       {shown("app-settings-update") ? <div className="cx-set-group" id="app-settings-update">
         <CxSection>
           <CxCard>
-            <CxRow detail={t("请从 LinkBridge Cloud 获取适用于本站的版本。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`}>
-              <button className="cx-secondary" onClick={() => openUrl(linkBridgeUrls.guide)} type="button">
+            <CxRow detail={t("请从 LinkBridge Cloud 下载适用于当前系统的 LinkBridge Connect 安装包。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`}>
+              <button className="cx-secondary" onClick={() => openUrl(linkBridgeGuideUrl(getLanguage()))} type="button">
                 <ExternalLink />{t("打开下载页")}
               </button>
             </CxRow>
@@ -647,11 +647,11 @@ export function AboutScreen({
       {shown("app-settings-about") ? <div className="cx-set-group" id="app-settings-about">
         <CxSection>
           <CxCard>
-            <CxRow detail={t("由 LinkBridge Cloud 基于开源项目 Codex++ v2.9.13 二次开发。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`} />
+            <CxRow detail={t("由 LinkBridge Cloud 独立维护，基于开源项目 Codex++ v2.9.13。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`} />
             <CxRow title={t("Codex 版本")}>
               <span className="cx-set-value">{overview?.codex_version ?? t("未检测到")}</span>
             </CxRow>
-            <CxRow title={t("使用教程")} onClick={() => openUrl(linkBridgeUrls.guide)} detail="linkbridgecloud.com">
+            <CxRow title={t("使用教程")} onClick={() => openUrl(linkBridgeGuideUrl(getLanguage()))} detail="linkbridgecloud.com">
               <ExternalLink aria-hidden="true" className="cx-set-chevron" />
             </CxRow>
           </CxCard>

@@ -165,12 +165,12 @@
       "group": "appearance",
       "control": "bool",
       "title": "第三方模型回答完自动折叠过程",
-      "description": "给第三方模型的回复补上「最终回答 / 过程」标记，回答完后像官方模型一样把推理和命令过程收起来。只对经过 Codex++ 本地代理或网关的请求生效；个别上游不接受这个标记时请关闭。",
+      "description": "给第三方模型的回复补上「最终回答 / 过程」标记，回答完后像官方模型一样把推理和命令过程收起来。只对经过 LinkBridge Connect 本地代理或网关的请求生效；个别上游不接受这个标记时请关闭。",
       "surfaces": [
         "codex"
       ],
       "titleEn": "Collapse third-party model work after the answer",
-      "descriptionEn": "Marks third-party model replies as final answer or progress, so reasoning and command steps collapse after the answer like official models. Only applies to requests through the Codex++ local proxy or gateway; turn off if an upstream rejects the marker."
+      "descriptionEn": "Marks third-party model replies as final answer or progress, so reasoning and command steps collapse after the answer like official models. Only applies to requests through the LinkBridge Connect local proxy or gateway; turn off if an upstream rejects the marker."
     },
     {
       "key": "codexAppOfflineAutoReview",
@@ -183,7 +183,7 @@
         "codex"
       ],
       "titleEn": "Restore \"Approve for me\" when remote flags are unavailable",
-      "descriptionEn": "When Codex cannot reach OpenAI's remote feature flags (common on restricted networks), \"Approve for me\" disappears from the permissions menu. When enabled, Codex++ restores just this option only if no remote flags were received at all; review requests go to your current provider. Nothing changes when remote flags load normally. Restart Codex after turning it off."
+      "descriptionEn": "When Codex cannot reach OpenAI's remote feature flags (common on restricted networks), \"Approve for me\" disappears from the permissions menu. When enabled, LinkBridge Connect restores just this option only if no remote flags were received at all; review requests go to your current provider. Nothing changes when remote flags load normally. Restart Codex after turning it off."
     },
     {
       "key": "codexAppStatsigOverrides",
@@ -191,13 +191,13 @@
       "group": "plugins",
       "control": "bool",
       "title": "Statsig 界面增强",
-      "description": "强制打开几项界面侧的远程开关：隐藏升级与额度推销提示、放宽网络重试与流式超时、补开记忆、消息队列、会话时间线、侧聊 attach 与会话内权限刷新。每个开关都能在 Codex++ 设置的 Feature Lab →「Statsig 开关」里单独改，也能记录页面查询过的其他开关。只影响本机界面与超时参数，云端能力与配额不受影响；关闭后重新启动 Codex 生效。",
+      "description": "强制打开几项界面侧的远程开关：隐藏升级与额度推销提示、放宽网络重试与流式超时、补开记忆、消息队列、会话时间线、侧聊 attach 与会话内权限刷新。每个开关都能在 LinkBridge Connect 设置的「实验功能」→「Statsig 开关」里单独改，也能记录页面查询过的其他开关。只影响本机界面与超时参数，云端能力与配额不受影响；关闭后重新启动 Codex 生效。",
       "surfaces": [
         "codex"
       ],
       "restart": true,
       "titleEn": "Statsig UI enhancements",
-      "descriptionEn": "Force a few client-side remote switches: hide upgrade and quota upsells, relax network retry and streaming timeouts, and turn on the Statsig switches for memories, the follow-up queue, thread timeline, side-chat attach and in-thread permission refresh. Each switch can be changed individually under Feature Lab → \"Statsig switches\" in Codex++ settings, which can also record other switches the page queries. Only local UI and timeout values change; cloud capabilities and quotas are unaffected. Restart Codex after turning this off."
+      "descriptionEn": "Force a few client-side remote switches: hide upgrade and quota upsells, relax network retry and streaming timeouts, and turn on the Statsig switches for memories, the follow-up queue, thread timeline, side-chat attach and in-thread permission refresh. Each switch can be changed individually under Feature Lab → \"Statsig switches\" in LinkBridge Connect settings, which can also record other switches the page queries. Only local UI and timeout values change; cloud capabilities and quotas are unaffected. Restart Codex after turning this off."
     },
     {
       "key": "codexAppReportedUsageCompaction",
@@ -335,13 +335,13 @@
       "group": "appearance",
       "control": "bool",
       "title": "强制中文界面",
-      "description": "强制启用 Codex App 内置 zh-CN 语言包，避免 Statsig/VPN 不通时回退英文。需重启 Codex 才能完整生效。",
+      "description": "开启后，Codex 使用内置简体中文，增强页和支持中文的拓展也使用简体中文。关闭后恢复原语言，增强页和拓展优先使用管理器语言。切换后请从 LinkBridge Connect 重启 Codex。",
       "surfaces": [
         "codex"
       ],
       "restart": true,
       "titleEn": "Force Chinese UI",
-      "descriptionEn": "Force the built-in zh-CN locale pack in the Codex app so the UI does not fall back to English when Statsig or the VPN is unreachable. Fully applies after restarting Codex."
+      "descriptionEn": "Use Simplified Chinese in Codex, enhanced pages and extensions that support it. Turning this off restores the previous Codex language. Enhanced pages and extensions then prefer the manager language. Restart Codex from LinkBridge Connect after changing this setting."
     },
     {
       "key": "codexAppCapacityAutoRetry",
@@ -349,7 +349,7 @@
       "group": "input",
       "control": "bool",
       "title": "容量错误自动重试",
-      "description": "模型容量不足（Selected model is at capacity）时自动点「重试」。Codex 原生只会自动重试 4 次且带 10/30/120/300 秒倒计时，之后只剩手动按钮；开启后由 Codex++ 立刻接管，原生倒计时也不等。",
+      "description": "模型容量不足（Selected model is at capacity）时自动点「重试」。Codex 原生只会自动重试 4 次且带 10/30/120/300 秒倒计时，之后只剩手动按钮；开启后由 LinkBridge Connect 立刻接管，原生倒计时也不等。",
       "surfaces": [
         "codex"
       ],
@@ -370,7 +370,7 @@
         }
       ],
       "titleEn": "Auto-retry on capacity errors",
-      "descriptionEn": "Automatically clicks Retry when the selected model is at capacity. Codex only auto-retries four times on its own, spaced by a 10/30/120/300 second countdown, and then leaves a manual button; when enabled, Codex++ takes over immediately without waiting for that countdown."
+      "descriptionEn": "Automatically clicks Retry when the selected model is at capacity. Codex only auto-retries four times on its own, spaced by a 10/30/120/300 second countdown, and then leaves a manual button; when enabled, LinkBridge Connect takes over immediately without waiting for that countdown."
     },
     {
       "key": "codexAppThreadIdBadge",
@@ -480,14 +480,14 @@
       "group": "chat",
       "control": "bool",
       "title": "非官方登录时保留本地项目",
-      "description": "登录过 ChatGPT 后改用 API Key、本地服务或聚合供应商，Codex 每次启动都会清空项目列表。开启后由 Codex++ 启动前把最近使用账号的项目带到当前模式，切回官方登录时归还该账号；写入前自动备份。重新启动 Codex 后生效。",
+      "description": "登录过 ChatGPT 后改用 API Key、本地服务或聚合供应商，Codex 每次启动都会清空项目列表。开启后由 LinkBridge Connect 启动前把最近使用账号的项目带到当前模式，切回官方登录时归还该账号；写入前自动备份。重新启动 Codex 后生效。",
       "masterGated": false,
       "surfaces": [
         "manager",
         "codex"
       ],
       "titleEn": "Keep local projects without the official login",
-      "descriptionEn": "After signing in to ChatGPT and then switching to an API key, the local service or an aggregate provider, Codex clears the project list on every launch. When on, Codex++ carries the most recent account's projects into the current mode before launch and hands them back when you return to the official login; a backup is written first. Takes effect after restarting Codex."
+      "descriptionEn": "After signing in to ChatGPT and then switching to an API key, the local service or an aggregate provider, Codex clears the project list on every launch. When on, LinkBridge Connect carries the most recent account's projects into the current mode before launch and hands them back when you return to the official login; a backup is written first. Takes effect after restarting Codex."
     },
     {
       "key": "codexAppActivityOverlayRight",
@@ -610,7 +610,7 @@
   "builtins": [
     {
       "id": "feature-lab",
-      "title": "Feature Lab",
+      "title": "实验功能",
       "description": "在 Codex 设置页列出原生实验开关（阶段 / 默认值 / 说明），可直接启停",
       "group": "plugins",
       "titleEn": "Feature Lab",
@@ -652,10 +652,10 @@
     {
       "id": "daily-ui",
       "title": "界面与日常操作",
-      "description": "在 Codex++ 设置页选择新任务模式、新项目目录和可见侧栏项目，收藏消息以便回看",
+      "description": "在 LinkBridge Connect 设置页选择新任务模式、新项目目录和可见侧栏项目，收藏消息以便回看",
       "group": "chat",
       "titleEn": "Interface and everyday actions",
-      "descriptionEn": "Choose the mode for new tasks, the folder for new projects and visible sidebar entries in Codex++ settings, and bookmark messages to revisit them."
+      "descriptionEn": "Choose the mode for new tasks, the folder for new projects and visible sidebar entries in LinkBridge Connect settings, and bookmark messages to revisit them."
     },
     {
       "id": "session-title-hook",
@@ -704,9 +704,9 @@
       "key": "sessionSourceRules",
       "group": "chat",
       "title": "会话来源分组规则",
-      "description": "按 Codex 原生 Source 或 Originator 精确匹配并命名会话分组；仅保存在 Codex++ 设置中，不修改原始会话元数据。",
+      "description": "按 Codex 原生 Source 或 Originator 精确匹配并命名会话分组；仅保存在 LinkBridge Connect 设置中，不修改原始会话元数据。",
       "titleEn": "Session source grouping rules",
-      "descriptionEn": "Match and name session groups by exact native Codex Source or Originator values; stored only in Codex++ settings without modifying original session metadata.",
+      "descriptionEn": "Match and name session groups by exact native Codex Source or Originator values; stored only in LinkBridge Connect settings without modifying original session metadata.",
       "surface": "manager",
       "editor": "sessionSourceRules"
     },

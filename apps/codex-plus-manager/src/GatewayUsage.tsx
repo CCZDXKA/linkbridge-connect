@@ -180,7 +180,7 @@ export function UsageView({ payload, busy, run, notify }: { payload: GatewayPayl
         ]}
       />
 
-      <p className="gw-muted">{t("统计经过 Codex++ 代理的请求；Token 用量以已收到的计数为准。订阅剩余额度单独显示。")}</p>
+      <p className="gw-muted">{t("统计经过 LinkBridge Connect 代理的请求；Token 用量以已收到的计数为准。订阅剩余额度单独显示。")}</p>
       <CxCard className="gw-chart-card">
         <UsageChartPages label={t(range === "today" || range === "yesterday" ? "每小时 token" : "每天 token")}
           controls={<div className="mg-segmented gw-chart-format" role="group" aria-label={t("图表样式")}>

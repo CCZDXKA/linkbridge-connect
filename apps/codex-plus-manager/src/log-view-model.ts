@@ -192,7 +192,7 @@ export function diagnosticFacts(report: string): DiagnosticFact[] {
     if (!status && !rest.length) return;
     facts.push({ label, status: status ? diagnosticStatusText(status) : undefined, value: rest.join(" · ") || undefined, tone: statusTone(status) });
   };
-  pushValue("Codex++ 版本", parsed.version);
+  pushValue("LinkBridge Connect 版本", parsed.version);
   pushStatus("Codex 应用", pick(parsed, ["overview", "codex_app"]), ["path"]);
   pushValue("Codex 版本", pick(parsed, ["overview", "codex_version"]));
   pushStatus("静默启动入口", pick(parsed, ["overview", "silent_shortcut"]), ["path"]);
@@ -212,7 +212,7 @@ export function diagnosticFacts(report: string): DiagnosticFact[] {
         ["obstructed", "提示可能被遮挡，请检查悬浮层"],
         ["visible", "提示可见且中心未被遮挡"],
       ]);
-      const status = layout.settingsOpen === true ? "请先退出 Codex++ 嵌入页再检查"
+      const status = layout.settingsOpen === true ? "请先退出 LinkBridge Connect 嵌入页再检查"
         : tips.get(String(layout.changeIndicator)) ?? "未知";
       facts.push({ label: "原生文件改动提示", status, tone: !layout.settingsOpen && layout.changeIndicator === "visible" ? "ok" : "warn" });
     }

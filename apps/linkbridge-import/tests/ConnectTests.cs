@@ -30,8 +30,9 @@ namespace LinkBridgeConnect
         sealed class Handler : HttpMessageHandler {
             internal HttpStatusCode Status=HttpStatusCode.OK;
             internal string Data=File.ReadAllText("test-manifest.json");
+            internal string Url=Models.Url;
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken token) {
-                Assert(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri==Models.Url && r.Headers.Authorization.ToString()=="Bearer "+Fake && r.Headers.CacheControl.NoStore==true,"authenticated metadata only");
+                Assert(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri==Url && r.Headers.Authorization.ToString()=="Bearer "+Fake && r.Headers.CacheControl.NoStore==true,"authenticated metadata only");
                 return Task.FromResult(new HttpResponseMessage(Status){Content=new StringContent(Data)});
             }
         }
@@ -55,6 +56,83 @@ namespace LinkBridgeConnect
         }
         static string Text(string id) {return ui.Find<TextBlock>(id).Text;}
         static bool Shown(string id) {return ui.Find<FrameworkElement>(id).Visibility==Visibility.Visible;}
+        static async Task Desktop(Handler handler,string home,string local) {
+            string data=Path.Combine(local,"desktop"), state=Path.Combine(local,"backups");
+            string msix=Path.Combine(data,@"Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local");
+            string mode=Path.Combine(data,@"Claude\claude_desktop_config.json");
+            string library=Path.Combine(data,@"Claude-3p\configLibrary");
+            string profile=Path.Combine(library,DirectStore.ClaudeDesktop.Id+".json"), meta=Path.Combine(library,"_meta.json");
+            string prior="{\"deploymentMode\":\"1p\",\"keep\":true}", entries="{\"appliedId\":\"other\",\"entries\":[{\"id\":\"other\",\"name\":\"Local gateway\"}]}";
+            Directory.CreateDirectory(msix);
+            Directory.CreateDirectory(Path.GetDirectoryName(mode));
+            Directory.CreateDirectory(library);
+            File.WriteAllText(mode,prior);File.WriteAllText(meta,entries);
+            var parts=File.ReadAllLines("desktop.quick");
+            var web=QuickImport.Read(parts[0],()=>parts[1]);
+            var file=Package.Read(Path.GetFullPath("desktop.lbc"),File.ReadAllText("desktop.fixture-code"));
+            Assert(web.Claude && file.Claude && web.Key==Fake && file.Model==web.Model && file.Models.Length==3,"Claude Desktop v2 quick and encrypted file");
+            foreach(var name in new[]{"wrong-target","wrong-origin","wrong-id","wrong-transport"}) {
+                Reject(()=>Package.Read(Path.GetFullPath(name+".lbc"),File.ReadAllText(name+".fixture-code")),"reject "+name);
+            }
+            Reject(()=>Models.ParseClaude("{\"data\":[{\"id\":\"alias\"}]}",Fake),"no native desktop model");
+            handler.Url=Models.ClaudeUrl;
+            handler.Data=File.ReadAllText("desktop-models.json");
+            ui=new Connect(home,local,new Models(handler));
+            var codex=File.ReadAllBytes(Path.Combine(home,"config.toml"));
+            var ids=web.Models.Select(m=>m.model).ToArray();
+            handler.Data=handler.Data.Replace(web.Model,"unavailable");
+            await ui.Launch(parts[0],()=>parts[1]);
+            Assert(Shown("Banner")&&!Shown("Selection")&&!File.Exists(profile),"missing website model blocks import");
+            handler.Data=File.ReadAllText("desktop-models.json");
+            await ui.Launch(parts[0],()=>parts[1]);
+            Assert(Shown("Selection")&&!Shown("CodexOptions")&&Text("Heading").Contains("Claude Desktop")&&
+                   !File.Exists(profile)&&Text("Count").Contains("3"),"isolated desktop preview and allowlist");
+            Capture("claude-preview",820,584);
+            await Click("Apply");
+            if(!Shown("Done"))throw new Exception(Text("Notice"));
+            Capture("claude-done",820,584);
+            var json=File.ReadAllText(profile);
+            Assert(json.Contains(Fake)&&json.Contains(Package.ApiOrigin)&&json.Contains("\"inferenceProvider\":\"gateway\"")&&
+                   json.IndexOf(ids[1])<json.IndexOf(ids[0])&&!json.Contains("alias"),"Claude 3P gateway and preferred order");
+            Assert(File.ReadAllText(meta).Contains("Local gateway") && File.ReadAllText(meta).Contains("LinkBridge Cloud") &&
+                   File.ReadAllText(mode).Contains("3p")&&File.ReadAllText(mode).Contains("keep"),"preserve other profiles and user settings");
+            Assert(File.ReadAllText(Path.Combine(msix,@"Claude-3p\configLibrary",Path.GetFileName(profile)))==json,"MSIX profile matches native");
+            Assert(File.ReadAllBytes(Path.Combine(home,"config.toml")).SequenceEqual(codex)&&new Vault(local).List().Count==1,
+                   "Claude import leaves Codex and saved connections unchanged");
+            bool undo;
+            var store=new DirectStore.ClaudeDesktop(data,state);
+            Assert(store.Status(out undo)&&undo&&Shown("RestoreClaude"),"separate Claude status and restore");
+            Assert(store.Prepare(Fake,web.Model,ids).Unchanged,"idempotent Claude import");
+            var plan=store.Prepare(Fake+"2",ids[0],ids);
+            File.AppendAllText(mode," ");
+            Reject(()=>store.Apply(plan),"preview detects external change");
+            Reject(()=>store.Undo(),"undo refuses external change");
+            File.WriteAllText(mode,plan.Original[3]);
+            File.WriteAllText(profile,"{}");
+            Reject(()=>store.Prepare(Fake,web.Model,ids),"manual profile not overwritten");
+            Assert(!store.Status(out undo)&&!undo,"inactive after manual profile change");
+            File.WriteAllText(profile,json);
+            store.Apply(plan);
+            Assert(store.Status(out undo)&&undo&&File.ReadAllText(profile).Contains(Fake+"2"),"rotate Claude credential");
+            Assert(!File.ReadAllText(Directory.GetFiles(state,"claude-*.dpapi").Single()).Contains(Fake),"no plaintext backup");
+            store.Undo();
+            Assert(store.Status(out undo)&&!undo&&File.ReadAllText(profile)==json,"restore previously managed profile");
+            string isolated=Path.Combine(data,"rollback");
+            var rollback=new DirectStore.ClaudeDesktop(isolated,state);
+            var change=rollback.Prepare(Fake,web.Model,ids);
+            string last=Path.Combine(isolated,"Claude","claude_desktop_config.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(last));
+            File.WriteAllText(last,prior);
+            change=rollback.Prepare(Fake,web.Model,ids);
+            using(var lockFile=File.Open(last,FileMode.Open,FileAccess.Read,FileShare.Read))
+                Reject(()=>rollback.Apply(change),"last-file failure rolls back previous writes");
+            Assert(!Directory.EnumerateFiles(Path.Combine(isolated,"Claude-3p"),"*",SearchOption.AllDirectories).Any() &&
+                   File.ReadAllText(last)==prior,"no partial Claude configuration after failure");
+            rollback.Apply(change);
+            Assert(rollback.Status(out undo)&&undo,"retry after rollback");
+            rollback.Undo();
+            Assert(!rollback.Status(out undo)&&!undo&&File.ReadAllText(last)==prior,"restore initial mode");
+        }
         static async Task Scenario() {
             string home=Path.Combine(root,"home"), local=Path.Combine(root,"local");
             var parts=File.ReadAllLines(stem+".quick");
@@ -146,6 +224,7 @@ namespace LinkBridgeConnect
                 !Program.Accepted(new[]{parts[0]+"?extra"}) && !Program.Accepted(new[]{"linkbridgecloud://import"}),"unknown commands refused");
             var copy=new DirectStore(home,Path.Combine(local,"backups"));
             Assert(copy.IsActive() && copy.CanUndo(),"new process discovers applied configuration");
+            await Desktop(handler,home,local);
             copy.Undo();
             Assert(!copy.IsActive() && !File.Exists(Path.Combine(home,"config.toml")),"restore removes newly created config");
             Console.WriteLine(checks+" desktop assertions passed");

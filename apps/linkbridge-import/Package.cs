@@ -20,6 +20,7 @@ namespace LinkBridgeConnect
     internal sealed class ExportConfig
     {
         public int version { get; set; }
+        public string target { get; set; }
         public long createdAt { get; set; }
         public string endpoint { get; set; }
         public string apiEndpoint { get; set; }
@@ -36,6 +37,7 @@ namespace LinkBridgeConnect
         internal const string ApiOrigin = "https://api.linkbridgecloud.com";
         internal const int MaxFileBytes = 131072;
         internal readonly string Key, Model, Transport;
+        internal readonly bool Claude;
         internal readonly ModelRow[] Models;
         internal readonly DateTime Expires;
         internal static readonly string[] Levels = {
@@ -138,10 +140,14 @@ namespace LinkBridgeConnect
 
         private Package(ExportConfig input, DateTime now)
         {
-            if (input == null || input.version != 1 || input.createdAt < 1 || input.createdAt > 253402299899L ||
+            if (input == null || input.createdAt < 1 || input.createdAt > 253402299899L ||
                 !Regex.IsMatch(input.apiKey ?? "", @"\A[A-Za-z0-9_-]{16,512}\z") ||
                 !(input.transport == "http" || input.transport == "websocket") ||
                 input.models == null || input.models.Length == 0 || input.models.Length > 64)
+                throw new InvalidOperationException(Malformed);
+            Claude = input.version == 2 && input.target == "claude-desktop";
+            if (Claude ? input.transport != "http" || input.providerName != "LinkBridge Cloud" || input.apiEndpoint != ApiOrigin
+                       : input.version != 1 || input.target != null)
                 throw new InvalidOperationException(Malformed);
             // 旧版 LBC1 只有主站标识。仅校验新增字段，绝不从文件读取请求目的地。
             if ((input.apiEndpoint != null && input.apiEndpoint != ApiOrigin) ||
@@ -153,6 +159,13 @@ namespace LinkBridgeConnect
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (ModelRow row in input.models)
             {
+                if (Claude)
+                {
+                    if (row == null || !IsClaudeModel(row.model) || row.model.Contains(input.apiKey) ||
+                        !seen.Add(row.model) || row.contextWindow != null || row.reasoningLevels != null || row.defaultReasoningLevel != null)
+                        throw new InvalidOperationException(Malformed);
+                    continue;
+                }
                 if (row == null || row.contextWindow <= 0 || row.contextWindow > 1000000000 ||
                     String.IsNullOrWhiteSpace(row.model) || row.model.Length > 100 ||
                     row.model != row.model.Trim() || Regex.IsMatch(row.model, @"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}*""\\]") ||
@@ -169,6 +182,11 @@ namespace LinkBridgeConnect
             Models = input.models;
             Transport = input.transport;
             Key = input.apiKey;
+        }
+
+        internal static bool IsClaudeModel(string id)
+        {
+            return Regex.IsMatch(id ?? "", @"\A(?:anthropic/)?claude-(?:sonnet|opus|haiku|fable)-[A-Za-z0-9][A-Za-z0-9._-]{0,99}\z");
         }
     }
 }
