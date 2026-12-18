@@ -28,6 +28,7 @@ struct NativeTests {
             let file = try Package.file(packet, code: code)
             let web = try Package.quick(text[0]) { text[1] }
             try require(file.profile == web.profile && web.models.count == 2)
+            try require(web.apiEndpoint == apiOrigin && web.providerName == "LinkBridge Cloud")
             try reject { try web.checkTime(Date(timeIntervalSince1970: TimeInterval(web.createdAt + 900))) }
             try reject { try web.checkTime(Date(timeIntervalSince1970: TimeInterval(web.createdAt - 121))) }
             var inspected = false
@@ -92,6 +93,8 @@ struct NativeTests {
             guard let active = try Files.read(store.config), let id = try store.status().undo else { throw Issue.invalid }
             try require(try store.status().active)
             let config = String(decoding: active, as: UTF8.self)
+            try require(config.contains("name = \"LinkBridge Cloud\"") &&
+                        config.contains("base_url = \"https://api.linkbridgecloud.com\""))
             try require(config.contains("linkbridge_cloud") && config.contains("model_catalog_json") &&
                         config.contains("# keep") && !config.contains("model_reasoning_effort"))
             try require(try Files.read(store.history)?.range(of: Data(p.key.utf8)) == nil)

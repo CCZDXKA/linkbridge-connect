@@ -30,7 +30,7 @@ namespace LinkBridgeConnect
     internal sealed class Models
     {
         private const string Invalid = "模型目录不完整。请确认使用本站 Codex 分组的密钥，稍后再试。";
-        internal const string Url = Package.Origin + "/v1/models?format=codex";
+        internal const string Url = Package.ApiOrigin + "/v1/models?format=codex";
         internal const int Limit = 64;
         private const int MaxBytes = 16 * 1024 * 1024;
         private readonly HttpClient http;

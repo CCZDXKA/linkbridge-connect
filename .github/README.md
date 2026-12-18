@@ -12,7 +12,12 @@
 2. 在 Connect 首页点「启用并打开工作台」，完成系统关联。在网页选择本站 Codex 分组的密钥和模型，点「一键导入」。
 3. 在本机核对模型和推理档位，确认后应用。保存正在做的工作，从 Connect 重启 Codex，打开新对话，在输入框旁切换模型。
 
-从 2.1.0 升级时先完全退出旧版，打开新版并重新启用网页导入。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+从 2.1.1 或更早版本升级时，先完全退出旧版，再打开新版并重新启用网页导入。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+
+## 2.1.2 的变化
+
+- 网页一键导入、加密文件和粘贴密钥都通过 `https://api.linkbridgecloud.com` 获取模型。应用后，Codex 也使用这个地址，供应商名为 **LinkBridge Cloud**。
+- 支持旧版加密文件，继续通过主站完成网页导入。已有连接保留原配置。要使用新的 API 地址，请在新版中重新导入并点「应用到 Codex」，保存工作后再重启 Codex。
 
 ## 2.1.1 的变化
 
@@ -23,11 +28,11 @@
 
 ## 源码和构建
 
-这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.1 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
+这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.2 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
 
 | 用途 | 入口 |
 | --- | --- |
-| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.1-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.1-source.zip.sha256?route=oss) · [文件清单](../SOURCE-MANIFEST.sha256) |
+| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip.sha256) · [文件清单](../SOURCE-MANIFEST.sha256) |
 | 平台依赖和完整步骤 | [LINKBRIDGE.md](../LINKBRIDGE.md) · [依赖许可](../DEPENDENCY-NOTICES.txt) |
 | Windows | 在对应架构的 Developer PowerShell 中运行 `.\scripts\build-linkbridge.ps1` |
 | macOS | 按构建说明安装两种 Rust 目标，运行 `bash scripts/build-linkbridge-macos.sh` |

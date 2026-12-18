@@ -35,6 +35,7 @@ func require(_ condition: Bool, _ error: Issue = .invalid, file: StaticString = 
 }
 
 let origin = "https://linkbridgecloud.com"
+let apiOrigin = "https://api.linkbridgecloud.com"
 let levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
 let maxCatalog = 16 * 1024 * 1024
 let maxPackage = 131072
@@ -85,6 +86,7 @@ struct Package: Decodable {
     let version: Int
     let createdAt: Int64
     let endpoint, apiKey, model, transport: String
+    let apiEndpoint, providerName: String?
     let models: [ModelRow]
 
     var profile: Profile {
@@ -154,6 +156,9 @@ struct Package: Decodable {
         }
         guard status == kCCSuccess, let result = try? JSONDecoder().decode(Package.self, from: plain.prefix(size)) else { throw Issue.invalid }
         try require(result.version == 1 && result.endpoint == origin && result.createdAt > 0)
+        // 兼容旧版 LBC1，始终使用内置请求地址。
+        try require(result.apiEndpoint == nil || result.apiEndpoint == apiOrigin)
+        try require(result.providerName == nil || result.providerName == "LinkBridge Cloud")
         try result.checkTime()
         try result.profile.validate()
         return result
@@ -251,7 +256,7 @@ final class ModelRequest: NSObject, URLSessionDataDelegate, @unchecked Sendable 
     init(_ completion: @escaping (Data?) -> Void) { self.completion = completion }
 
     func fetch(_ key: String) -> URLSessionDataTask {
-        var request = URLRequest(url: URL(string: origin + "/v1/models?format=codex")!)
+        var request = URLRequest(url: URL(string: apiOrigin + "/v1/models?format=codex")!)
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("no-store", forHTTPHeaderField: "Cache-Control")

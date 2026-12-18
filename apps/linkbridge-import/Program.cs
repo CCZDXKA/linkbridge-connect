@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("LinkBridge Connect")]
 [assembly: AssemblyProduct("LinkBridge Connect")]
 [assembly: AssemblyCompany("LinkBridge Cloud")]
-[assembly: AssemblyVersion("2.1.1.0")]
-[assembly: AssemblyFileVersion("2.1.1.0")]
+[assembly: AssemblyVersion("2.1.2.0")]
+[assembly: AssemblyFileVersion("2.1.2.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace LinkBridgeConnect
@@ -292,7 +292,7 @@ namespace LinkBridgeConnect
             key=value; primary=first; incoming=package; models=fresh;
             Pane("Selection");
             Label("Heading","核对模型");
-            Label("Intro","已连接 linkbridgecloud.com    /    只有点击「应用到 Codex」才会更改本机配置。");
+            Label("Intro","api.linkbridgecloud.com  ·  供应商 LinkBridge Cloud  ·  点击「应用到 Codex」后生效。");
             Label("Source","可用模型  ·  "+models.Count);
             Find<ComboBox>("Transport").SelectedIndex=transport=="websocket"?1:0;
             if(name==null) {

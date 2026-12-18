@@ -603,14 +603,14 @@ test("关于页展示当前版本、上游和源码，不安装上游更新", ()
   });
   const opened: string[] = [];
   const tree = about({ sections: ["app-settings-update", "app-settings-about"], actions: { openExternalUrl: (url: string) => opened.push(url) },
-    overview: { current_version: "2.1.1" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
-  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.1").length, 2);
+    overview: { current_version: "2.1.2" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
+  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.2").length, 2);
   assert.doesNotMatch(words(tree), /安装更新|下载并安装|app\.zip/);
   assert.equal(find(tree, p => p.title === "下载此版本对应源码").props.detail, "GNU AGPL-3.0-only");
   assert.match(find(tree, p => p.title === "上游项目").props.detail, /CodexPlusPlus · v2\.9\.13/);
   action(tree, "打开下载页").onClick();
   for (const title of ["下载此版本对应源码", "上游项目"]) find(tree, p => p.title === title).props.onClick();
-  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.1-source.zip", linkBridgeUrls.upstream]);
+  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip", linkBridgeUrls.upstream]);
 });
 
 test("Computer Use 接入分组：没有已接入项时自动展开；接入与移除只操作选中的客户端", () => {

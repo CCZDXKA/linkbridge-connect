@@ -9,6 +9,7 @@ const models = ["gpt-6.1-sol", "gpt-6.2-astra"].map((model, i) => ({
 }))
 const data = {
   version: 1, createdAt: Math.floor(Date.now() / 1000), endpoint: "https://linkbridgecloud.com",
+  apiEndpoint: "https://api.linkbridgecloud.com", providerName: "LinkBridge Cloud",
   apiKey: "demo-only-no-real-access-000", model: models[0].model, transport: "http", models
 }
 const secret = crypto.randomBytes(64)

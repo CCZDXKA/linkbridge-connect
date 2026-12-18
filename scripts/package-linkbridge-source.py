@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'LinkBridge-Connect-2.1.1'
+NAME = 'LinkBridge-Connect-2.1.2'
 MANIFEST = 'SOURCE-MANIFEST.sha256'
 
 

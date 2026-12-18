@@ -3979,7 +3979,7 @@ export function App() {
         activeTool={activeTool}
         route={route}
         theme={theme}
-        version={overview?.current_version ?? "2.1.1"}
+        version={overview?.current_version ?? "2.1.2"}
         onOpenAgent={(toolId, destination) => void switchTool(toolId, destination ?? agentEntryRoute(toolId))}
         onNavigate={(next) => void navigate(next)}
         extensionPages={extensionPages}

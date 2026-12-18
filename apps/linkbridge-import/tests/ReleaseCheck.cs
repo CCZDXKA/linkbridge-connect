@@ -27,7 +27,7 @@ class ReleaseCheck {
     sealed class Handler: HttpMessageHandler {
         internal string Manifest=File.ReadAllText("example-manifest.json");
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r,CancellationToken c) {
-            Check(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri=="https://linkbridgecloud.com/v1/models?format=codex" &&
+            Check(r.Method==HttpMethod.Get && r.RequestUri.AbsoluteUri=="https://api.linkbridgecloud.com/v1/models?format=codex" &&
                 r.Headers.Authorization.ToString()=="Bearer "+Fake,"not a local fixture");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(Manifest)});
         }
@@ -78,6 +78,9 @@ class ReleaseCheck {
         ((Button)view.FindName("Apply")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         for(int i=0; i<600 && !((Grid)view.FindName("Body")).IsEnabled;i++)await Task.Delay(50);
         Check(((FrameworkElement)view.FindName("Done")).Visibility==Visibility.Visible,"no confirmation: "+((TextBlock)view.FindName("Notice")).Text);
+        var saved=File.ReadAllText(Path.Combine(home,"config.toml"));
+        Check(saved.Contains("[model_providers.linkbridge_cloud]") && saved.Contains("name = \"LinkBridge Cloud\"") &&
+              saved.Contains("base_url = \"https://api.linkbridgecloud.com\""),"wrong provider or API route");
         Capture(view,"success");
         await (Task)Invoke(ui,"OpenCommand","--profiles");
         Capture(view,"profiles");
@@ -90,7 +93,7 @@ class ReleaseCheck {
     [STAThread] static int Main(string[] args) {
         if(args.Length!=2 || !new[]{"candidate","live"}.Contains(args[1]))return 2;
         app=Assembly.LoadFile(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version.ToString()=="2.1.1.0","unexpected packaged version");
+        Check(app.GetName().Version.ToString()=="2.1.2.0","unexpected packaged version");
         using(var hash=SHA256.Create())
         using(var payload=app.GetManifestResourceStream("LinkBridge.Toml.exe"))
         using(var original=File.OpenRead(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"LinkBridge.Toml.exe"))) {

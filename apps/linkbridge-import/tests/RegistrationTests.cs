@@ -11,7 +11,7 @@ namespace LinkBridgeConnect
     {
         private const string Protocol = @"Classes\linkbridgeconnect";
         private const string ShellCommand = Protocol + @"\shell\open\command";
-        private const string Relative = @"LinkBridgeCloud\Connect\2.1.1\LinkBridge.Import.exe";
+        private const string Relative = @"LinkBridgeCloud\Connect\2.1.2\LinkBridge.Import.exe";
         private static int count;
 
         private static void Check(bool condition, string label)
@@ -71,8 +71,11 @@ namespace LinkBridgeConnect
 
         private static void Execute(string folder, Guid id, RegistryKey root)
         {
+            Check(Registration.PublishedLegacy("2.1.1", "BE24ADE236327CE02380867CFB35632DB179C64E04E69463B954F7B336D2650C"), "2.1.1 x64 helper recognized");
+            Check(Registration.PublishedLegacy("2.1.1", "F841942C4514F8B7FC3FE3A196F191EE8B4BBEC8F1A42B5573B35F49EA8220CA"), "2.1.1 ARM64 helper recognized");
             const string x64 = "0E5B941EDD11979A61C62F7334CD3B2F976115CBD85AD83505C0CE6846429FE7";
             const string arm64 = "52AA25983ADA01CCEC04ED80BEDC690BA1752438F60F324753ED47B571E73747";
+            Check(!Registration.PublishedLegacy("2.1.1", x64), "reject 2.1.0 helper with 2.1.1 owner");
             Check(Registration.PublishedLegacy("2.1.0", x64), "2.1.0 x64 helper recognized");
             Check(Registration.PublishedLegacy("2.1.0", arm64), "2.1.0 ARM64 helper recognized");
             Check(!Registration.PublishedLegacy("2.1.0", x64.Substring(0, 63) + "0"), "reject mismatched 2.1.0 hash");
@@ -169,10 +172,28 @@ namespace LinkBridgeConnect
             File.Delete(v21 + ".config");
             r.Enable();
             Check(r.IsEnabled() && File.ReadAllBytes(v21).SequenceEqual(File.ReadAllBytes(source)), "2.1.0 migrated preserving previous helper");
+            r.Disable();
+            string v211 = Path.Combine(local, @"LinkBridgeCloud\Connect\2.1.1\LinkBridge.Import.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(v211));
+            File.Copy(source, v211, true);
+            using (var previous = root.CreateSubKey(Protocol))
+            {
+                previous.SetValue("LinkBridgeCloud.Owner", "LinkBridgeCloud.Connect/2.1.1");
+                previous.SetValue("", "URL:LinkBridge Connect");
+                previous.SetValue("URL Protocol", "");
+                using (var command = previous.CreateSubKey(@"shell\open\command"))
+                    command.SetValue("", "\"" + v211 + "\" \"%1\"");
+            }
+            Check(!r.IsEnabled(), "2.1.1 still requires migration");
+            File.AppendAllText(v211, "tamper");
+            Refuse(r.Enable, "reject modified 2.1.1 helper");
+            File.Copy(source, v211, true);
+            r.Enable();
+            Check(r.IsEnabled() && File.ReadAllBytes(v211).SequenceEqual(File.ReadAllBytes(source)), "2.1.1 migrated preserving previous helper");
             using (var migrated = root.OpenSubKey(Protocol))
-                Check((string)migrated.GetValue("LinkBridgeCloud.Owner") == "LinkBridgeCloud.Connect/2.1.1", "registration owner upgraded");
+                Check((string)migrated.GetValue("LinkBridgeCloud.Owner") == "LinkBridgeCloud.Connect/2.1.2", "registration owner upgraded");
             using (var command = root.OpenSubKey(ShellCommand))
-                Check((string)command.GetValue("") == "\"" + file + "\" \"%1\"", "2.1.1 handles the protocol");
+                Check((string)command.GetValue("") == "\"" + file + "\" \"%1\"", "2.1.2 handles the protocol");
             var expected = File.ReadAllBytes(Assembly.GetExecutingAssembly().Location);
             Check(expected.SequenceEqual(File.ReadAllBytes(file)), "exact test executable copied");
             Check(Directory.GetFileSystemEntries(Path.GetDirectoryName(file)).Length == 1, "no extra installed files");

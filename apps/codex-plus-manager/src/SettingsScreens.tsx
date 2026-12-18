@@ -628,7 +628,7 @@ export function AboutScreen({
   diagnostics: DiagnosticsResult | null;
   actions: Actions;
 }) {
-  const version = overview?.current_version ?? "2.1.1";
+  const version = overview?.current_version ?? "2.1.2";
   const openUrl = (url: string) => void actions.openExternalUrl(url);
   const shown = (id: string) => sections.includes(id);
   return (

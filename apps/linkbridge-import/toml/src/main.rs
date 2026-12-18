@@ -68,7 +68,7 @@ fn edit(request: Value) -> Result<Value, &'static str> {
     }
     let mut provider = Table::new();
     provider.insert("name", value("LinkBridge Cloud"));
-    provider.insert("base_url", value("https://linkbridgecloud.com"));
+    provider.insert("base_url", value("https://api.linkbridgecloud.com"));
     provider.insert("wire_api", value("responses"));
     provider.insert("requires_openai_auth", value(false));
     provider.insert("supports_websockets", value(text("transport")? == "websocket"));

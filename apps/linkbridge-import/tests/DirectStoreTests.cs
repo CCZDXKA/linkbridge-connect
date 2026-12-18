@@ -75,7 +75,8 @@ namespace LinkBridgeConnect
                 var live = File.ReadAllText(config);
                 Check(live.Contains("[model_providers.linkbridge_cloud]") && live.Contains(Key) &&
                     live.Contains("model = \"gpt-b\" # previous") && live.Contains("supports_websockets = false") &&
-                    live.Contains("wire_api = \"responses\"") && live.Contains("https://linkbridgecloud.com"), "provider");
+                    live.Contains("wire_api = \"responses\"") && live.Contains("name = \"LinkBridge Cloud\"") &&
+                    live.Contains("base_url = \"https://api.linkbridgecloud.com\""), "provider");
                 Check(!live.Contains("model_reasoning_effort") && !live.Contains("model_context_window") &&
                     !live.Contains("auto_compact_token_limit") && !live.Contains("other.json"), "remove conflicting globals");
                 Check(live.Contains("model = \"foo\"") && live.Contains("[projects.'C:\\demo']") && live.Contains("mcp_servers.demo") &&

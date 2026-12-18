@@ -22,6 +22,8 @@ namespace LinkBridgeConnect
         public int version { get; set; }
         public long createdAt { get; set; }
         public string endpoint { get; set; }
+        public string apiEndpoint { get; set; }
+        public string providerName { get; set; }
         public string apiKey { get; set; }
         public string model { get; set; }
         public string transport { get; set; }
@@ -31,6 +33,7 @@ namespace LinkBridgeConnect
     internal sealed class Package
     {
         internal const string Origin = "https://linkbridgecloud.com";
+        internal const string ApiOrigin = "https://api.linkbridgecloud.com";
         internal const int MaxFileBytes = 131072;
         internal readonly string Key, Model, Transport;
         internal readonly ModelRow[] Models;
@@ -139,6 +142,10 @@ namespace LinkBridgeConnect
                 !Regex.IsMatch(input.apiKey ?? "", @"\A[A-Za-z0-9_-]{16,512}\z") ||
                 !(input.transport == "http" || input.transport == "websocket") ||
                 input.models == null || input.models.Length == 0 || input.models.Length > 64)
+                throw new InvalidOperationException(Malformed);
+            // 旧版 LBC1 只有主站标识。仅校验新增字段，绝不从文件读取请求目的地。
+            if ((input.apiEndpoint != null && input.apiEndpoint != ApiOrigin) ||
+                (input.providerName != null && input.providerName != "LinkBridge Cloud"))
                 throw new InvalidOperationException(Malformed);
             if (input.endpoint != Origin) throw new InvalidOperationException("Connect只接受 LinkBridge Cloud 主站导出的配置。");
             Expires = Epoch.AddSeconds(input.createdAt).AddMinutes(15);

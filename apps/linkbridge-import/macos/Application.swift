@@ -127,7 +127,7 @@ final class Picker: NSObject, NSSearchFieldDelegate {
     }
 
     func choose() -> (Profile, [Choice], Bool)? {
-        while dialog("核对模型", "站点  linkbridgecloud.com     ·     供应商  LinkBridge Cloud",
+        while dialog("核对模型", "线路  api.linkbridgecloud.com     ·     供应商  LinkBridge Cloud",
                      ["预览配置", "取消"], accessory: layout) == 0 {
             let profile = Profile(name: alias.stringValue.trimmingCharacters(in: .whitespacesAndNewlines),
                                   key: key, model: primary.titleOfSelectedItem ?? "",
@@ -298,7 +298,7 @@ final class ImportDelegate: NSObject, NSApplicationDelegate {
                 case "--web": try await website(true)
                 case "--disable": try await website(false)
                 case "--key":
-                    if let key = secret("使用 API 密钥", "只向 linkbridgecloud.com 请求模型列表。输入或粘贴本站密钥。") {
+                    if let key = secret("使用 API 密钥", "只向 api.linkbridgecloud.com 请求模型列表。输入或粘贴本站密钥。") {
                         try await configure(key: key)
                     }
                 case "--profiles": try await profiles()

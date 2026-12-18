@@ -1,14 +1,17 @@
-# LinkBridge Connect 2.1.1
+# LinkBridge Connect 2.1.2
 
 本文件说明 LinkBridge Cloud 于 2026-12-18 制作的 Windows x64、Windows ARM64 与 macOS 通用桌面发行版。原项目为 [BigPizzaV3/CodexPlusPlus v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/tree/b078dbe3610da0a7cfbc6be852356f85a818f537)。本发行版由 LinkBridge Cloud 独立维护。上游 README、原作者说明和各组件版权声明保留在源码中。本站版本的构建和使用以本文件为准。
 
-[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.1-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
+[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.2-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
 
-## 从 2.1.0 升级
+## 从 2.1.1 或更早版本升级
 
 先退出旧版 Connect，再打开新版本。Windows 用户点击「启用并打开工作台」更新原有网页关联。Mac 用户请先将应用拖入「应用程序」，推出安装盘，再从「应用程序」打开并确认网页关联。启用后回到工作台重新选择模型导入。关闭或重启 Codex 之前请保存工作。
 
 ## 本版改动
+
+- 网页一键导入、加密文件和粘贴密钥均使用 `https://api.linkbridgecloud.com` 获取模型目录。确认应用后，Codex 使用同一 API 地址，供应商名固定为 LinkBridge Cloud。本地备注名只用于区分已保存的连接，不改变供应商。旧配置须重新应用才会切换。
+- 工作台、密钥管理与文档仍由 `https://linkbridgecloud.com` 提供。保留 LBC1 文件中原有的主站校验，新文件附带的 API 地址与供应商名必须匹配内置值。
 
 - 网页导入支持同一目录里混用两种模型指令格式。网页仍只传模型选择和凭据，指令仅取自本站鉴权后的目录。
 - Codex 侧栏只保留 Codex++ 入口，任务面板和拓展移入其中。移除推荐内容及其网络请求。输入框不再添加额外按钮。输入 `/lb` 打开工具菜单，`/lbread` 切换大字阅读，`/lbexport` 导出本机会话。
