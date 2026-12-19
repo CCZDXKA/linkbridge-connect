@@ -12,7 +12,7 @@ try {
     $null = New-Item -ItemType File -Path (Join-Path $run ($id + '.fixture'))
     $null = New-Item -ItemType Directory -Path (Join-Path $run 'link-target')
     $null = New-Item -ItemType Junction -Path $junction -Target (Join-Path $run 'link-target')
-    $target = Join-Path $run 'hard-linked\LinkBridgeCloud\Connect\2.1.3'
+    $target = Join-Path $run 'hard-linked\LinkBridgeCloud\Connect\2.1.4'
     $null = New-Item -ItemType Directory -Path $target -Force
     $ordinary = New-Item -ItemType File -Path (Join-Path $run 'hard-link-target')
     $null = New-Item -ItemType HardLink -Path (Join-Path $target 'LinkBridge.Import.exe') -Target $ordinary.FullName

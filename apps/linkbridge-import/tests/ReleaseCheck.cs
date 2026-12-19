@@ -145,7 +145,7 @@ class ReleaseCheck {
     [STAThread] static int Main(string[] args) {
         if(args.Length!=2 || !new[]{"candidate","live","browser"}.Contains(args[1]))return 2;
         app=Assembly.LoadFile(Path.GetFullPath(args[0]));
-        Check(app.GetName().Version.ToString()=="2.1.3.0","unexpected packaged version");
+        Check(app.GetName().Version.ToString()=="2.1.4.0","unexpected packaged version");
         using(var hash=SHA256.Create())
         using(var payload=app.GetManifestResourceStream("LinkBridge.Toml.exe"))
         using(var original=File.OpenRead(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[0])),"LinkBridge.Toml.exe"))) {

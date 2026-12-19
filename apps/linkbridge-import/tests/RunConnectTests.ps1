@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $source = Split-Path -Parent $PSScriptRoot
-$run = Join-Path $source ('dist\qa-' + [guid]::NewGuid().ToString('N'))
+# The isolated Claude profile adds a long MSIX path. Avoid inheriting the full repository path.
+$run = Join-Path ([IO.Path]::GetTempPath()) ('lbc-' + [guid]::NewGuid().ToString('N').Substring(0,16))
 & "$source\build.ps1" -TestBuild
 $null = New-Item -ItemType Directory -Path $run
 Push-Location $run

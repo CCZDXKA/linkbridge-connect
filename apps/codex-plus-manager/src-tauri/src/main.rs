@@ -2,6 +2,10 @@
 
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
+    #[cfg(windows)]
+    if let Some(code) = codex_plus_manager_lib::installer_exit_code(&args) {
+        std::process::exit(code);
+    }
     // MCP 是独立 stdio 进程，必须在 GUI、单实例锁和启动日志之前处理。
     if args.get(1).is_some_and(|arg| arg == "--codex-plus-cu-mcp") {
         if let Err(error) = codex_plus_manager_lib::run_computer_use_mcp() {

@@ -15,7 +15,7 @@ namespace LinkBridgeConnect
     internal sealed class Registration
     {
         private const string Protocol = "linkbridgeconnect";
-        private const string Version = "2.1.3";
+        private const string Version = "2.1.4";
         private const string FileName = "LinkBridge.Import.exe";
         private const string Caption = "URL:LinkBridge Connect";
         private const string OwnerPrefix = "LinkBridgeCloud.Connect/";
@@ -54,7 +54,7 @@ namespace LinkBridgeConnect
         }
 
         // 旧版路径只能来自已知版本，不把注册表中的任意字符串用作路径。
-        private static readonly string[] LegacyVersions = { "1.0.0", "2.0.0", "2.1.0", "2.1.1", "2.1.2" };
+        private static readonly string[] LegacyVersions = { "1.0.0", "2.0.0", "2.1.0", "2.1.1", "2.1.2", "2.1.3" };
 
         internal static bool PublishedLegacy(string version, string hash)
         {
@@ -72,6 +72,9 @@ namespace LinkBridgeConnect
                 case "2.1.2":
                     return hash == "F689BF6B8EBC24D3D95D6809C2899C96C36453F5B673FCAE53EC76853F85B5E7" ||
                         hash == "80A2CE81AE24AB97A78CE1F13AB64FD2B0D7BAB4C7FD06270B8E80B172C62407";
+                case "2.1.3":
+                    return hash == "10F0E4AB055C22CDEF0EF0872870EE64C1823C0C754F65640BE3D2B886B7C8C8" ||
+                        hash == "042A9AA0BFE3AC80C41A55F35F428122B5C7D7F6741F5E9EDE6D5EBA3F4E577D";
                 default: return false;
             }
         }
@@ -131,7 +134,10 @@ namespace LinkBridgeConnect
         internal void Enable() { Change(true); }
         internal void Disable() { Change(false); }
 
-        private void Change(bool enable)
+        // 卸载时只撤销当前版本的关联，保留其他版本或其他程序的设置。
+        internal void DisableCurrent() { Change(false, true); }
+
+        private void Change(bool enable, bool currentOnly=false)
         {
             try
             {
@@ -150,6 +156,8 @@ namespace LinkBridgeConnect
                         using (var existing = parent.OpenSubKey(Protocol))
                         {
                             registered = existing != null;
+                            if (currentOnly && (!registered || !Matches(existing, OwnerKey, Owner))) return;
+                            if (currentOnly) CheckExecutable(file, false);
                             legacy = registered ? LegacyVersions.FirstOrDefault(v => Matches(existing, OwnerKey, OwnerPrefix + v)) : null;
                             if (legacy != null) VerifyLegacy(existing, legacy);
                             else if (registered) ValidateKey(existing, file);

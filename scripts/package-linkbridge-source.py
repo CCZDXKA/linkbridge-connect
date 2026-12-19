@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'LinkBridge-Connect-2.1.3'
+NAME = 'LinkBridge-Connect-2.1.4'
 MANIFEST = 'SOURCE-MANIFEST.sha256'
 
 
@@ -31,6 +31,9 @@ def package():
     required = ['LICENSE', 'LINKBRIDGE.md', 'Cargo.lock', 'DEPENDENCY-NOTICES.txt',
                 'scripts/build-linkbridge.ps1', 'scripts/build-linkbridge-macos.sh',
                 'apps/linkbridge-import/macos/Application.swift', 'apps/linkbridge-import/macos/Import.swift',
+                'scripts/build-linkbridge-setup.ps1', 'scripts/installer/windows/LinkBridgeConnect.nsi',
+                'scripts/test-linkbridge-setup.ps1', 'apps/linkbridge-import/ImportInstance.cs',
+                'apps/linkbridge-import/tests/RunWindowSessionTests.ps1', 'apps/linkbridge-import/tests/WindowSessionTests.cs',
                 'apps/linkbridge-import/macos/Storage.swift', 'apps/linkbridge-import/macos/build.sh',
                 'apps/linkbridge-import/macos/test.sh', 'apps/linkbridge-import/Program.cs',
                 'apps/codex-plus-manager/src-tauri/src/linkbridge.rs']

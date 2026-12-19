@@ -45,7 +45,7 @@ namespace LinkBridgeConnect
         };
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false, true);
         private static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        private const string Malformed = "配置内容无效。请从 LinkBridge Cloud 重新下载加密配置。";
+        private const string Malformed = "配置格式无效或当前版本不支持。请更新 Connect 并从工作台重新导入。";
         private const string Failed = "文件与解锁码不匹配，或文件已损坏。请使用同一次下载的文件和解锁码。";
 
         internal static void CheckPath(string path)
@@ -73,6 +73,11 @@ namespace LinkBridgeConnect
         }
 
         // The length check is public. Compare all 32 MAC bytes before attempting CBC decryption.
+        internal sealed class UnlockException : InvalidOperationException
+        {
+            internal UnlockException() : base(Failed) { }
+        }
+
         private static byte[] Open(string envelope, string code)
         {
             if (envelope == null || envelope.Length > MaxFileBytes || !envelope.StartsWith("LBC1.", StringComparison.Ordinal))
@@ -106,8 +111,8 @@ namespace LinkBridgeConnect
                 using (var decrypt = aes.CreateDecryptor(cipherKey, packet.Take(16).ToArray()))
                     return decrypt.TransformFinalBlock(packet, 16, end - 16);
             }
-            catch (CryptographicException) { throw new InvalidOperationException(Failed); }
-            catch (FormatException) { throw new InvalidOperationException(Failed); }
+            catch (CryptographicException) { throw new UnlockException(); }
+            catch (FormatException) { throw new UnlockException(); }
             finally
             {
                 foreach (var data in new[]{secret, macKey, cipherKey})

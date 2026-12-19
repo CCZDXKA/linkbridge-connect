@@ -8,7 +8,7 @@ namespace LinkBridgeConnect
         private const string Prefix = "linkbridgeconnect://import/v1/";
         private const string ClipPrefix = "LBCQ1.";
         private const int ShareLength = 86;
-        private const string Retry = "链接和剪贴板内容不匹配。请回网页再点「一键导入」，打开Connect前不要复制其他内容。";
+        private const string Retry = "剪贴板中的导入信息已改变。请回到工作台点「重新打开 Connect」，等待预览出现。也可以下载加密配置后导入。";
 
         private static byte[] ParseShare(string value)
         {
@@ -43,7 +43,7 @@ namespace LinkBridgeConnect
                 for (int i = 0; i < share.Length; ++i) share[i] ^= mask[i];
                 string code = "LBC1-" + Convert.ToBase64String(share).TrimEnd('=').Replace('+','-').Replace('/','_');
                 try { return Package.Decode(text.Substring(pos + 1), code, DateTime.UtcNow); }
-                catch (InvalidOperationException) { throw new InvalidOperationException(Retry); }
+                catch (Package.UnlockException) { throw new InvalidOperationException(Retry); }
             }
             finally
             {

@@ -23,6 +23,8 @@ mod global_dictation;
 pub mod install;
 mod lightweight;
 mod linkbridge;
+#[cfg(windows)]
+pub use linkbridge::installer_exit_code;
 mod layout_snapshot;
 mod prompt_presets_commands;
 mod provider_lookup_commands;

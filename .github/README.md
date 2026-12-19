@@ -8,11 +8,17 @@
 
 ## 第一次导入
 
-1. 安装 Codex，在[图文教程](https://linkbridgecloud.com/docs/zh-cn/clients/codex/)下载系统推荐的 Connect。Windows 的 Intel 和 AMD 64 位电脑用 x64，Windows on Arm 用 ARM64。解压 ZIP 后运行里面的 EXE。Mac 的 Intel 与 Apple 芯片共用一个 DMG，请把应用拖入「应用程序」，推出安装盘，再从「应用程序」打开。
+1. 安装 Codex，在[图文教程](https://linkbridgecloud.com/docs/zh-cn/clients/codex/)下载系统推荐的 Connect。Windows 的 Intel 和 AMD 64 位电脑用 x64，Windows on Arm 用 ARM64。运行安装程序，选择安装位置，在完成页勾选「启用网页导入」。Mac 的 Intel 与 Apple 芯片共用一个 DMG，请把应用拖入「应用程序」，推出安装盘，再从「应用程序」打开。
 2. 在 Connect 首页点「启用并打开工作台」，完成系统关联。在网页选择本站 Codex 分组的密钥和模型，点「一键导入」。
 3. 在本机核对模型和推理档位，确认后应用。保存正在做的工作，从 Connect 重启 Codex，打开新对话，在输入框旁切换模型。
 
-从 2.1.2 或更早版本升级时，先完全退出旧版，再打开新版并重新启用网页导入。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+从 2.1.3 或更早版本升级时，请先退出旧程序和所有导入窗口，再安装新版。旧便携版不会自动删除。网页没有拉起应用时，可从首页选择粘贴 API 密钥或导入加密文件。应用前会备份配置，首页可恢复上次配置。请避免多个工具同时写入 Codex 配置。
+
+## 2.1.4 的变化
+
+- Windows 提供安装向导。可选安装目录，支持开始菜单、桌面快捷方式和卸载。勾选「启用网页导入」可将旧便携版的网页关联更新到安装目录。
+- Windows 重复打开导入链接时，复用当前窗口，保护正在确认的预览。应用仍需本人确认。
+- Windows 分别提示过期、版本不兼容和剪贴板内容不匹配。若中途复制了其他内容，回到本站点「重新打开 Connect」。也可以导入加密文件。
 
 ## 2.1.3 的变化
 
@@ -34,11 +40,11 @@
 
 ## 源码和构建
 
-这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.3 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
+这是 [BigPizzaV3/CodexPlusPlus](https://github.com/BigPizzaV3/CodexPlusPlus) 的独立衍生版，感谢原作者和贡献者。Connect 2.1.4 基于 [v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/releases/tag/v2.9.13)，有自己的版本号、导入流程和发布渠道。原项目的 [README](../README.md)、历史和版权说明保留在仓库中。项目按 [AGPL-3.0](../LICENSE) 提供。
 
 | 用途 | 入口 |
 | --- | --- |
-| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip.sha256) · [文件清单](../SOURCE-MANIFEST.sha256) |
+| 对应发行源码 | [源码 ZIP](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.4-source.zip?route=oss) · [SHA-256](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.4-source.zip.sha256) · [文件清单](../SOURCE-MANIFEST.sha256) |
 | 平台依赖和完整步骤 | [LINKBRIDGE.md](../LINKBRIDGE.md) · [依赖许可](../DEPENDENCY-NOTICES.txt) |
 | Windows | 在对应架构的 Developer PowerShell 中运行 `.\scripts\build-linkbridge.ps1` |
 | macOS | 按构建说明安装两种 Rust 目标，运行 `bash scripts/build-linkbridge-macos.sh` |

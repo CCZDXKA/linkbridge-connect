@@ -144,7 +144,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'Expected Windows ARM64' }
-          $exe = 'LinkBridge-Connect-2.1.3-win-arm64.exe'
+          $exe = 'LinkBridge-Connect-2.1.4-win-arm64.exe'
           $digest = (Get-FileHash "dist/windows/$exe").Hash.ToLowerInvariant()
           if ((Get-Content "dist/windows/$exe.sha256" -Raw).Trim() -cne "$digest  $exe") { throw 'Checksum mismatch' }
           $record = ./scripts/test-linkbridge-windows.ps1 -PayloadSha256 $env:HELPER_SHA -TimeoutSeconds 130

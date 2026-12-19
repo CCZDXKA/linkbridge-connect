@@ -13,7 +13,7 @@ if (!$IsWindows -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -
 $project = Split-Path -Parent $PSScriptRoot
 $cpu = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($cpu -notin 'arm64','x64') { throw 'Expected ARM64 or x64' }
-$binary = (Resolve-Path "$project/dist/windows/LinkBridge-Connect-2.1.3-win-$cpu.exe").Path
+$binary = (Resolve-Path "$project/dist/windows/LinkBridge-Connect-2.1.4-win-$cpu.exe").Path
 $root = Join-Path $env:RUNNER_TEMP ('connect-' + [guid]::NewGuid().ToString('N'))
 $profileDir = Join-Path $root 'home'
 $local = Join-Path $profileDir 'AppData\Local'
@@ -35,7 +35,7 @@ $paths = @{
 }
 foreach ($path in $paths.Values) { $null = [IO.Directory]::CreateDirectory($path) }
 $paths['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = '--no-first-run --disable-sync --disable-background-networking'
-$payload = Join-Path $local 'LinkBridgeCloud\Connect\runtime\2.1.3\LinkBridge.Import.exe'
+$payload = Join-Path $local 'LinkBridgeCloud\Connect\runtime\2.1.4\LinkBridge.Import.exe'
 $extensions = Join-Path $roaming 'LinkBridge Connect\bundled_extensions'
 $app = Start-Process -FilePath $binary -Environment $paths -WorkingDirectory $root -PassThru -WindowStyle Hidden
 try {

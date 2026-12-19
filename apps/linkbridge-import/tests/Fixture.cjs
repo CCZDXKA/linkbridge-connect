@@ -29,6 +29,7 @@ packet("synthetic",data)
 const ids=["claude-sonnet-4-6","claude-opus-4-7","claude-haiku-4-5-20251001"]
 const desktop={...data, version:2,target:"claude-desktop",model:ids[1],models:ids.map(model=>({model}))}
 packet("desktop",desktop)
+packet("expired-desktop",{...desktop,createdAt:desktop.createdAt-3600})
 packet("wrong-target",{...data,target:"claude-desktop"})
 packet("wrong-origin",{...desktop,apiEndpoint:"https://invalid.example"})
 packet("wrong-id",{...desktop,models:[...desktop.models,{model:"other-alias"}]})

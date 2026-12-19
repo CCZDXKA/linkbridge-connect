@@ -27,6 +27,25 @@ fn argument(action: &str) -> Result<&'static str, String> {
     }
 }
 
+// 安装器操作不经过 WebView，不允许附加参数或转发任意助手指令。
+#[cfg(windows)]
+fn installer_argument(arg: &std::ffi::OsStr) -> Option<&'static str> {
+    match arg.to_str()? {
+        "--enable-import-only" => Some("--enable"),
+        "--disable-import-only" => Some("--disable-current"),
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+pub fn installer_exit_code(args: &[std::ffi::OsString]) -> Option<i32> {
+    let arg = installer_argument(args.get(1)?)?;
+    if args.len() != 2 {
+        return Some(2);
+    }
+    Some(if windows::run(arg).is_ok() { 0 } else { 1 })
+}
+
 #[cfg(windows)]
 mod windows {
     use std::fs::{self, File, OpenOptions};
@@ -98,7 +117,7 @@ mod windows {
             cmd.env("CODEX_HOME",home.join(".codex"));
         }
         let mut child=cmd.spawn().map_err(|_| err())?;
-        if matches!(arg, "--status" | "--web" | "--disable") {
+        if matches!(arg, "--status" | "--web" | "--disable" | "--enable" | "--disable-current") {
             let start=Instant::now();
             while child.try_wait().map_err(|_| err())?.is_none() {
                 if start.elapsed() > Duration::from_secs(40) {
@@ -246,6 +265,16 @@ pub fn download_update() -> Result<(),String> { perform_update() }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    #[cfg(windows)]
+    fn installer_does_not_forward_arbitrary_actions() {
+        assert_eq!(installer_argument("--enable-import-only".as_ref()), Some("--enable"));
+        assert_eq!(installer_argument("--disable-import-only".as_ref()), Some("--disable-current"));
+        assert_eq!(installer_argument("--web".as_ref()), None);
+        assert_eq!(installer_exit_code(&["app".into(),"--enable-import-only".into(),"extra".into()]), Some(2));
+        assert!(argument("--enable-import-only").is_err());
+    }
+
     #[test]
     fn accepts_only_fixed_import_actions() {
         for op in ["web","disable","profiles","key","restore","restore-claude","file"] {

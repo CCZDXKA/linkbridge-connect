@@ -1,21 +1,25 @@
-# LinkBridge Connect 2.1.3
+# LinkBridge Connect 2.1.4
 
-本文件说明 LinkBridge Cloud 于 2026-12-18 制作的 Windows x64、Windows ARM64 与 macOS 通用桌面发行版。原项目为 [BigPizzaV3/CodexPlusPlus v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/tree/b078dbe3610da0a7cfbc6be852356f85a818f537)。本发行版由 LinkBridge Cloud 独立维护。上游 README、原作者说明和各组件版权声明保留在源码中。本站版本的构建和使用以本文件为准。
+本文件说明 LinkBridge Cloud 于 2026-12-19 制作的 Windows x64、Windows ARM64 与 macOS 通用桌面发行版。原项目为 [BigPizzaV3/CodexPlusPlus v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/tree/b078dbe3610da0a7cfbc6be852356f85a818f537)。本发行版由 LinkBridge Cloud 独立维护。上游 README、原作者说明和各组件版权声明保留在源码中。本站版本的构建和使用以本文件为准。
 
-[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
+[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.4-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
 
-## 从 2.1.2 或更早版本升级
+## 从 2.1.3 或更早版本升级
 
 先保存工作并退出旧版 LinkBridge Connect。升级保留已保存的连接和现有 Codex 配置。
 
-- Windows 打开新版后点击「启用并打开工作台」。程序会核验旧版网页关联及已发布助手的完整性，通过后更新关联并保留旧文件。如提示冲突，请先检查当前处理链接的应用，或直接在新版中导入加密文件。
+- Windows 下载与处理器对应的 EXE，打开安装向导，选择安装位置和快捷方式。完成页勾选「启用网页导入」并启动 Connect。ZIP 中也提供同一安装程序。若提示冲突，请检查处理网页导入的程序。也可以从首页导入加密文件。
 - Mac 将新版拖入「应用程序」，推出安装盘，再从「应用程序」打开并确认网页关联。若系统仍指向旧副本，先退出旧版并检查安装位置。
 
 如需将旧配置切换到默认 API 地址，回到工作台重新选择模型并导入，在预览中核对后点击「应用到 Codex」。完全退出 Codex，再从「启动台」启动并新建对话。
 
 Codex 继续使用原来的 v1 导入格式。Claude Desktop 需要 2.1.3 或更高版本，新格式仍使用 LBC1 加密，解密后校验 v2 与目标应用。旧版会拒绝该配置。升级后请重新启用网页导入，再回工作台操作。网页导出和文件解锁均须在 15 分钟内完成。
 
-## 本版改动
+## 2.1.4 的变化
+
+Windows 网页和本机导入共用确认窗口。已在核对模型或编辑时，重新打开会将当前窗口置前，防止覆盖操作。若需更换配置，请先退出原预览。旧版曾经将不支持的 Claude Desktop 配置和过期信息误报为剪贴板错配。更新后请完成网页关联迁移，关闭旧的导入窗口，再回工作台重新发起。
+
+## 桌面功能
 
 - 网页一键导入、加密文件和粘贴密钥均支持 Codex 与 Claude Desktop。首页分别显示本机配置状态并提供独立的恢复按钮。
 - Codex 侧栏和设置页统一显示 LinkBridge Connect。使用目录切换页面或设置分组，中文界面优先使用所选语言。
@@ -49,6 +53,16 @@ Claude Desktop 使用第三方网关模式。Windows 使用当前用户的本地
 - Mac 通用版含 Apple 芯片和 Intel 两种架构，最低系统 macOS 12。打开 DMG，将应用拖到“应用程序”后启动。此版仅有本地 ad hoc 签名，没有 Developer ID 签名或 Apple 公证，系统可能阻止打开。Windows 版未做 Authenticode 签名。请从本站获取安装包并核对校验值。
 - Codex 配置由 Rust TOML 编辑器处理，Claude Desktop 使用独立的 JSON 配置。Windows 通过当前用户的系统加密服务保护备份，Mac 将本机备份主密钥放入钥匙串。备份及已保存的 Codex 连接只用于本机。两个客户端实际读取的配置中含有明文密钥，请勿分享 `config.toml`、Claude 网关档案或相关截图。在 macOS 上停用网页导入会撤销本机授权，系统可能仍显示该应用支持该链接类型。已启用旧版的 Windows 用户可在新版本中重新启用。
 - 网页密钥只进入原生确认窗口。手机或浏览器未提供处理器架构时请手动选择目标系统。
+
+## Windows 安装包
+
+先按下方步骤构建主程序，再使用 NSIS 3.13 在 PowerShell 中打包。示例使用 x64，可将文件名中的 x64 改为 arm64 处理已经过原生验证的 ARM64 主程序。安装器校验输入版本和架构，向导本身为 x86，安装的应用为对应的原生架构。安装时请使用当前 Windows 用户有权写入的本机文件夹。
+
+```powershell
+.\scripts\build-linkbridge-setup.ps1 -PortableExe .\dist\windows\LinkBridge-Connect-2.1.4-win-x64.exe -OutputDirectory .\dist\setup -MakeNSIS 'C:\NSIS\makensis.exe'
+```
+
+使用系统的「已安装的应用」卸载。卸载只撤销本版的网页导入关联，保留个人配置、连接和备份。
 
 ## Windows 构建
 

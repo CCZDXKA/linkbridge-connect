@@ -19,7 +19,7 @@ try {
     }
     $app = 'apps/codex-plus-manager'
     $version = (Get-Content "$app/src-tauri/tauri.conf.json" -Encoding UTF8 -Raw | ConvertFrom-Json).version
-    if ($version -ne '2.1.3') { throw 'Check the release version and download URLs.' }
+    if ($version -ne '2.1.4') { throw 'Check the release version and download URLs.' }
     if ($Offline) { $env:CARGO_NET_OFFLINE = 'true' }
     if (-not $ReuseImport) { & "$root/apps/linkbridge-import/build.ps1" }
     $payload = "$root/apps/linkbridge-import/dist/LinkBridge.Import.exe"

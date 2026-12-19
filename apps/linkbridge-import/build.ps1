@@ -1,4 +1,4 @@
-param([switch]$TestBuild, [switch]$ReuseToml, [switch]$StatusTestBuild)
+param([switch]$TestBuild, [switch]$ReuseToml, [switch]$StatusTestBuild, [switch]$WindowTestBuild)
 $ErrorActionPreference = 'Stop'
 $framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 Push-Location $PSScriptRoot
@@ -18,17 +18,19 @@ try {
         '/r:System.Net.Http.dll','/r:System.Security.dll','/r:System.Web.Extensions.dll','/r:System.Xaml.dll',
         "/r:$framework\WPF\PresentationCore.dll","/r:$framework\WPF\PresentationFramework.dll","/r:$framework\WPF\WindowsBase.dll",
         '/win32manifest:app.manifest','/win32icon:dist\mark.ico','/resource:mark.png,mark.png','/resource:Window.xaml,Window.xaml',
-        'Program.cs','Package.cs','DirectStore.cs','ClaudeDesktop.cs','Registration.cs','QuickImport.cs','Models.cs','Vault.cs')
+        'Program.cs','ImportInstance.cs','Package.cs','DirectStore.cs','ClaudeDesktop.cs','Registration.cs','QuickImport.cs','Models.cs','Vault.cs')
     if ($TestBuild) {
         & "$framework\csc.exe" /target:exe /out:dist\ConnectTests.exe /main:LinkBridgeConnect.ConnectTests @opts tests\ConnectTests.cs
     } elseif ($StatusTestBuild) {
         & "$framework\csc.exe" /target:winexe /define:IMPORT_TESTS /out:dist\StatusTests.exe @opts
+    } elseif ($WindowTestBuild) {
+        & "$framework\csc.exe" /target:exe /define:WINDOW_TESTS /out:dist\WindowSessionTests.exe /main:LinkBridgeConnect.WindowSessionTests @opts tests\WindowSessionTests.cs
     } else {
         $name = 'LinkBridge.Import.exe'
         & "$framework\csc.exe" /target:winexe "/out:dist\$name" @opts
     }
     if ($LASTEXITCODE) { throw 'Build failed' }
-    if (-not ($TestBuild -or $StatusTestBuild)) {
+    if (-not ($TestBuild -or $StatusTestBuild -or $WindowTestBuild)) {
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath "dist\$name").Hash.ToLowerInvariant()
         [IO.File]::WriteAllText((Join-Path $PSScriptRoot "dist\$name.sha256"), "$hash  $name`n", [Text.Encoding]::ASCII)
         Write-Output "$hash  $name"

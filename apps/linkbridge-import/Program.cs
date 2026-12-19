@@ -20,28 +20,33 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("LinkBridge Connect")]
 [assembly: AssemblyProduct("LinkBridge Connect")]
 [assembly: AssemblyCompany("LinkBridge Cloud")]
-[assembly: AssemblyVersion("2.1.3.0")]
-[assembly: AssemblyFileVersion("2.1.3.0")]
+[assembly: AssemblyVersion("2.1.4.0")]
+[assembly: AssemblyFileVersion("2.1.4.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace LinkBridgeConnect
 {
     internal static class Program
     {
-        internal static bool Accepted(string[] args) {
-            if (args==null || args.Length!=1 || args[0]==null) return false;
-            switch(args[0]) {
-                case "--status":
-                case "--web":
-                case "--disable":
+        internal static bool WindowCommand(string command) {
+            switch(command) {
                 case "--key":
                 case "--file":
                 case "--profiles":
                 case "--restore":
                 case "--restore-claude":
                     return true;
-                default: return QuickImport.Accepts(args[0]);
+                default: return QuickImport.Accepts(command);
             }
+        }
+
+        private static bool RegistrationCommand(string command) {
+            return command=="--web" || command=="--enable" || command=="--disable" || command=="--disable-current";
+        }
+
+        internal static bool Accepted(string[] args) {
+            return args!=null && args.Length==1 && args[0]!=null &&
+                (args[0]=="--status" || RegistrationCommand(args[0]) || WindowCommand(args[0]));
         }
 
         // 仅返回布尔值。导入密钥、文件名和本机路径不得进入输出流。
@@ -80,13 +85,14 @@ namespace LinkBridgeConnect
                 string home=isolated ? null : Environment.GetEnvironmentVariable("CODEX_HOME");
                 if(String.IsNullOrWhiteSpace(home))home=Path.Combine(profile,".codex");
                 string state=Path.Combine(local,"LinkBridgeCloud","Connect","state");
-                if (command=="--web" || command=="--disable") {
+                if (RegistrationCommand(command)) {
                     var registration=new Registration();
                     if(command=="--disable")registration.Disable();
+                    else if(command=="--disable-current")registration.DisableCurrent();
                     else {
                         registration.Enable();
                         if(!registration.IsEnabled())return 3;
-                        Connect.Open(Package.Origin+"/dashboard");
+                        if(command=="--web")Connect.Open(Package.Origin+"/dashboard");
                     }
                     return 0;
                 }
@@ -101,13 +107,10 @@ namespace LinkBridgeConnect
                     return 0;
                 }
                 System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.SystemDefault;
-                var app = new Application();
-                var screen=new Connect(home,state,new Models(),local);
-                screen.View.Loaded+=async delegate { await screen.OpenCommand(command); };
-                return app.Run(screen.View);
+                return ImportInstance.Run(command,()=>new Connect(home,state,new Models(),local));
             } catch(Exception) {
                 if(command=="--status") { WriteStatus(false,false,false,false);return 3; }
-                if(command=="--web" || command=="--disable") return 4;
+                if(RegistrationCommand(command)) return 4;
                 MessageBox.Show("无法启动。请检查 Windows 账户、Codex 目录和 .NET Framework 4.8。","LinkBridge Connect",MessageBoxButton.OK,MessageBoxImage.Error);
                 return 1;
             }
@@ -127,6 +130,8 @@ namespace LinkBridgeConnect
         private string key,primary,path;
         private int page;
         private bool busy;
+        private bool opening;
+        internal Func<string> ReadClipboard=Clipboard.GetText;
         private Package incoming;
         private static readonly string[] Titles={"导入配置","我的连接"};
         private static readonly string[] Descriptions={
@@ -240,6 +245,23 @@ namespace LinkBridgeConnect
                 throw new InvalidOperationException("无法识别这个页面。");
             Process.Start(new ProcessStartInfo(address){UseShellExecute=true});
         }
+        // 已经在确认、编辑或加载的窗口只前置。只在空闲窗口处理新的网页请求。
+        internal async Task ActivateCommand(string command) {
+            if (closing.IsCancellationRequested) return;
+            if (View.WindowState==WindowState.Minimized) View.WindowState=WindowState.Normal;
+            if (System.Windows.Threading.Dispatcher.CurrentDispatcher.HasShutdownStarted) return;
+            if (System.Windows.Interop.ComponentDispatcher.IsThreadModal) return;
+            View.Activate();
+            if (busy || opening || models.Count>0 || path!=null) return;
+            using (var password=Find<PasswordBox>("Key").SecurePassword)
+                if (password.Length>0) return;
+            opening=true;
+            try {
+                if(command=="--key" || command=="--file" || QuickImport.Accepts(command))Navigate(0);
+                await OpenCommand(command);
+            }
+            finally { opening=false; }
+        }
         internal async Task OpenCommand(string command) {
             if(command=="--profiles")Guard(()=>Navigate(1));
             else if(command=="--file")Guard(OpenFile);
@@ -249,7 +271,7 @@ namespace LinkBridgeConnect
                 else Restore();
             });
             else if(command=="--key")Find<PasswordBox>("Key").Focus();
-            else if(QuickImport.Accepts(command))await Launch(command,()=>Clipboard.GetText());
+            else if(QuickImport.Accepts(command))await Launch(command,ReadClipboard);
             else throw new InvalidOperationException("无法识别此操作。");
         }
         private void KeyDown(object sender, KeyEventArgs e) {

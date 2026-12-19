@@ -69,6 +69,16 @@ namespace LinkBridgeConnect
             File.WriteAllText(mode,prior);File.WriteAllText(meta,entries);
             var parts=File.ReadAllLines("desktop.quick");
             var web=QuickImport.Read(parts[0],()=>parts[1]);
+            foreach (string test in new[]{"expired-desktop","wrong-target","synthetic"}) {
+                string[] pair=File.ReadAllLines(test+".quick");
+                try {
+                    QuickImport.Read(test=="synthetic" ? parts[0] : pair[0],()=>pair[1]);
+                    throw new Exception("Invalid handoff accepted: "+test);
+                } catch (InvalidOperationException e) {
+                    string hint=test=="expired-desktop" ? "过期" : test=="wrong-target" ? "配置" : "剪贴板";
+                    Assert(e.Message.Contains(hint) && !e.Message.Contains(Fake),"web diagnosis "+test);
+                }
+            }
             var file=Package.Read(Path.GetFullPath("desktop.lbc"),File.ReadAllText("desktop.fixture-code"));
             Assert(web.Claude && file.Claude && web.Key==Fake && file.Model==web.Model && file.Models.Length==3,"Claude Desktop v2 quick and encrypted file");
             foreach(var name in new[]{"wrong-target","wrong-origin","wrong-id","wrong-transport"}) {

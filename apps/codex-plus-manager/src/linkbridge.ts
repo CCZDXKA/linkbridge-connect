@@ -5,7 +5,7 @@ export const linkBridgeUrls = {
   keys: "https://linkbridgecloud.com/keys",
   codex: "https://openai.com/codex/",
   claude: "https://claude.com/download",
-  source: "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip",
+  source: "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.4-source.zip",
   upstream: "https://github.com/BigPizzaV3/CodexPlusPlus"
 } as const;
 
