@@ -597,23 +597,57 @@ test("设置里重开引导重置进度，回到主导航后再导览；向导�
   assert.deepEqual(events, [2, ["setup", true], ["wizard", true], "home", "home", ["tour", true]]);
 });
 
+test("更新弹窗需主动确认，下载与校验时阻止退出，失败可重试", () => {
+  const dialog = evaluate(component("UpdateDialog", parse(readSource("./AppDialogs.tsx"))).getText().replace(/^export /, ""), {
+    Toolbar: "footer", TaskProgressBox: "progress", Button: "button", Download: "download",
+  });
+  const calls: string[] = [];
+  const render = (active: boolean, failed = false, blocked = "") => dialog({
+    update: { latestVersion: "2.1.6", currentVersion: "2.1.5", assetName: "app.dmg", assetSize: 10485760 },
+    blocked, progress: { active, failed }, onClose: () => calls.push("close"), onUpdate: () => calls.push("install"),
+    onSkipVersion: () => calls.push("skip"), onMuteToday: () => calls.push("mute"),
+  });
+  assert.equal(action(render(false, false, "正在保存"), "立即更新").disabled, true);
+  const idle = render(false);
+  assert.match(words(idle), /10 MiB/);
+  assert.match(words(idle), /请先保存工作/);
+  assert.deepEqual(calls, []);
+  for (const name of ["稍后再说", "今日不再提示", "跳过此版本", "立即更新"]) action(idle, name).onClick();
+  const busy = render(true);
+  assert.ok(views(busy).filter(v => v.type === "button").every(v => v.props.disabled));
+  busy.props.onCancel({ preventDefault: noop });
+  assert.deepEqual(calls, ["close", "mute", "skip", "install"]);
+  assert.equal(action(render(false, true), "重试更新").disabled, false);
+});
+
 test("关于页展示当前版本、上游和源码，不安装上游更新", () => {
   let language = "zh";
   const about = evaluate(functionSource("AboutScreen").replace(/^export /, ""), {
     CxSection: "section", CxCard: "article", CxRow: "row", APP_LOGO_URL: "test", Download: "download", ExternalLink: "external", linkBridgeUrls,
-    getLanguage: () => language, linkBridgeGuideUrl,
+    getLanguage: () => language, linkBridgeGuideUrl, Switch: "switch", RefreshCw: "refresh",
   });
   const opened: string[] = [];
-  const tree = about({ sections: ["app-settings-update", "app-settings-about"], actions: { openExternalUrl: (url: string) => opened.push(url) },
-    overview: { current_version: "2.1.3" }, update: { updateAvailable: true, downloaded: true, assetName: "app.zip" } });
-  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.3").length, 2);
+  const clicks: string[] = [];
+  let form: any = { updateAutoCheck: true, updateSkippedVersion: "2.1.6" };
+  const tree = about({ sections: ["app-settings-update", "app-settings-about"], actions: { openExternalUrl: (url: string) => opened.push(url), checkUpdate: () => clicks.push("check") },
+    overview: { current_version: "2.1.5" }, update: { status: "ok", updateAvailable: true, latestVersion: "2.1.6", assetName: "app.zip" },
+    form, onViewUpdate: () => clicks.push("view"), onFormChange: (update: Function) => { form = update(form); } });
+  assert.deepEqual(clicks, []);
+  action(tree, "检查更新").onClick();
+  action(tree, "查看更新").onClick();
+  assert.deepEqual(clicks, ["check", "view"]);
+  find(tree, p => p.label === "自动检查更新").props.onToggle();
+  assert.equal(form.updateAutoCheck, false);
+  action(tree, "恢复提醒").onClick();
+  assert.equal(form.updateSkippedVersion, "");
+  assert.equal(views(tree).filter(({ props }) => props.title === "LinkBridge Connect 2.1.5").length, 2);
   assert.doesNotMatch(words(tree), /安装更新|下载并安装|app\.zip/);
   assert.ok(views(tree).some(({ props }) => /LinkBridge Cloud 独立维护.*Codex\+\+ v2\.9\.13/.test(props.detail)));
   assert.equal(find(tree, p => p.title === "下载此版本对应源码").props.detail, "GNU AGPL-3.0-only");
   assert.match(find(tree, p => p.title === "上游项目").props.detail, /CodexPlusPlus · v2\.9\.13/);
   action(tree, "打开下载页").onClick();
   for (const title of ["下载此版本对应源码", "上游项目"]) find(tree, p => p.title === title).props.onClick();
-  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.3-source.zip", linkBridgeUrls.upstream]);
+  assert.deepEqual(opened, [linkBridgeUrls.guide, "https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.5-source.zip", linkBridgeUrls.upstream]);
   language = "en";
   action(tree, "打开下载页").onClick();
   find(tree, p => p.title === "使用教程").props.onClick();

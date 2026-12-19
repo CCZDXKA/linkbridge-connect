@@ -23,6 +23,7 @@ mod global_dictation;
 pub mod install;
 mod lightweight;
 mod linkbridge;
+mod linkbridge_update;
 #[cfg(windows)]
 pub use linkbridge::installer_exit_code;
 mod layout_snapshot;
@@ -285,6 +286,8 @@ pub fn run() {
             }
         }
     }
+    #[cfg(windows)]
+    std::thread::spawn(linkbridge_update::cleanup);
     // 清理以前自动更新留在 app 同级目录里的 .codex-plus-update-<uuid> 残留（#2774）。
     // 删旧 app 备份要些时间，放后台线程；刚由旧版 helper 完成的更新会在 helper 退出后补跑清掉。
     // 失败只记诊断日志，不影响启动。
@@ -743,10 +746,9 @@ pub fn run() {
             commands::repair_shortcuts,
             linkbridge::linkbridge_status,
             linkbridge::linkbridge_open,
-            linkbridge::check_update,
+            linkbridge_update::check_update,
             commands::skip_update_version,
-            linkbridge::perform_update,
-            linkbridge::download_update,
+            linkbridge_update::perform_update,
             commands::load_watcher_state,
             commands::set_watcher_enabled,
             commands::set_watcher_start_minimized,

@@ -19,6 +19,11 @@ name = "codex-plus-legacy-shim"
 path = "src/legacy_shim.rs"
 
 [dependencies]
+reqwest.workspace = true
+sha2.workspace = true
+ring = "0.17"
+tempfile.workspace = true
+fs2.workspace = true
 anyhow.workspace = true
 async-trait = "0.1"
 base64.workspace = true

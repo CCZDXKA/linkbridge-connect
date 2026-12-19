@@ -14,7 +14,7 @@ import { AppSelect, type AppSelectOption } from "./AppSelect";
 import { DisplaySettings } from "./DisplaySettings";
 import { diagnosticFacts, filterLogEntries, formatLogTime, parseLogText } from "./log-view-model";
 import { TopbarActions } from "./TopbarActions";
-import { linkBridgeGuideUrl, linkBridgeUrls } from "./linkbridge";
+import { CONNECT_VERSION, linkBridgeGuideUrl, linkBridgeUrls } from "./linkbridge";
 import { Menu, MenuItem } from "./ManagementPages";
 import { getLanguage, t, tf } from "@/i18n";
 import type { ThemePreference } from "./theme-mode";
@@ -29,6 +29,7 @@ import type {
   SettingsResult,
   Theme,
   WatcherResult,
+  UpdateResult,
 } from "./app-types";
 import {
   APP_LOGO_URL,
@@ -616,19 +617,33 @@ export function MaintenanceScreen({
 }
 
 export function AboutScreen({
+  update,
+  checking,
+  onViewUpdate,
+  form,
+  onFormChange,
   sections,
   overview,
   logs,
   diagnostics,
   actions,
 }: {
+  update: UpdateResult | null;
+  checking: boolean;
+  onViewUpdate: () => void;
+  form: BackendSettings;
+  onFormChange: Dispatch<SetStateAction<BackendSettings>>;
   sections: string[];
   overview: OverviewResult | null;
   logs: LogsResult | null;
   diagnostics: DiagnosticsResult | null;
   actions: Actions;
 }) {
-  const version = overview?.current_version ?? "2.1.3";
+  const version = overview?.current_version ?? CONNECT_VERSION;
+  const available = update?.status === "ok" && update.updateAvailable && update.latestVersion;
+  const status = checking ? t("正在检查更新…")
+    : available ? tf("新版本 {0}", [available])
+    : update?.status === "ok" ? t("已是最新版本") : update?.message || t("尚未检查更新");
   const openUrl = (url: string) => void actions.openExternalUrl(url);
   const shown = (id: string) => sections.includes(id);
   return (
@@ -636,7 +651,24 @@ export function AboutScreen({
       {shown("app-settings-update") ? <div className="cx-set-group" id="app-settings-update">
         <CxSection>
           <CxCard>
-            <CxRow detail={t("请从 LinkBridge Cloud 下载适用于当前系统的 LinkBridge Connect 安装包。")} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`}>
+            <CxRow detail={<span role="status">{status}</span>} icon={<img alt="" src={APP_LOGO_URL} />} title={`LinkBridge Connect ${version}`}>
+              <button className={available ? "cx-secondary" : "cx-primary"} disabled={checking} onClick={() => void actions.checkUpdate()} type="button">
+                <RefreshCw />{t("检查更新")}
+              </button>
+              {available ? <button className="cx-primary" disabled={checking} onClick={onViewUpdate} type="button">
+                <Download />{t("查看更新")}
+              </button> : null}
+            </CxRow>
+            <CxRow title={t("自动检查更新")} detail={t("启动后和每 4 小时检查一次。确认更新后才下载。")}>
+              <Switch label={t("自动检查更新")} on={form.updateAutoCheck !== false}
+                onToggle={() => onFormChange((current) => ({ ...current, updateAutoCheck: current.updateAutoCheck === false }))} />
+            </CxRow>
+            {form.updateSkippedVersion ? <CxRow title={tf("已跳过版本 {0}", [form.updateSkippedVersion])}>
+              <button className="cx-secondary" onClick={() => onFormChange((current) => ({ ...current, updateSkippedVersion: "" }))} type="button">
+                {t("恢复提醒")}
+              </button>
+            </CxRow> : null}
+            <CxRow title={t("手动下载安装包")} detail={t("请从 LinkBridge Cloud 下载适用于当前系统的 LinkBridge Connect 安装包。")}>
               <button className="cx-secondary" onClick={() => openUrl(linkBridgeGuideUrl(getLanguage()))} type="button">
                 <ExternalLink />{t("打开下载页")}
               </button>

@@ -15,7 +15,7 @@ namespace LinkBridgeConnect
     internal sealed class Registration
     {
         private const string Protocol = "linkbridgeconnect";
-        private const string Version = "2.1.4";
+        private const string Version = "2.1.5";
         private const string FileName = "LinkBridge.Import.exe";
         private const string Caption = "URL:LinkBridge Connect";
         private const string OwnerPrefix = "LinkBridgeCloud.Connect/";
@@ -54,7 +54,7 @@ namespace LinkBridgeConnect
         }
 
         // 旧版路径只能来自已知版本，不把注册表中的任意字符串用作路径。
-        private static readonly string[] LegacyVersions = { "1.0.0", "2.0.0", "2.1.0", "2.1.1", "2.1.2", "2.1.3" };
+        private static readonly string[] LegacyVersions = { "1.0.0", "2.0.0", "2.1.0", "2.1.1", "2.1.2", "2.1.3", "2.1.4" };
 
         internal static bool PublishedLegacy(string version, string hash)
         {
@@ -75,6 +75,9 @@ namespace LinkBridgeConnect
                 case "2.1.3":
                     return hash == "10F0E4AB055C22CDEF0EF0872870EE64C1823C0C754F65640BE3D2B886B7C8C8" ||
                         hash == "042A9AA0BFE3AC80C41A55F35F428122B5C7D7F6741F5E9EDE6D5EBA3F4E577D";
+                case "2.1.4":
+                    return hash == "D6B21C68DF2052C764A79758D5694CF8A31402F8C6E3250C3C17F3A839A8C05B" ||
+                        hash == "3E4071609C60BB49B4F7846D0EA8EE07D04F9183F80F8323F22A5BEDFA8AEAE2";
                 default: return false;
             }
         }

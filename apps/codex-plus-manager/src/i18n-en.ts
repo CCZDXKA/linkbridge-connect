@@ -5,6 +5,16 @@
 
 // Plain strings: t("中文") -> EN_PLAIN["中文"].
 export const EN_PLAIN: Record<string, string> = {
+  "手动下载安装包": "Download the installer manually",
+  "恢复提醒": "Resume notifications",
+  "启动后和每 4 小时检查一次。确认更新后才下载。": "Checks after launch and every 4 hours. Downloads start only after you confirm.",
+  "自动检查更新": "Check for updates automatically",
+  "稍后再说": "Later",
+  "重试更新": "Retry update",
+  "请先保存工作。安装时会重启 Connect，本地服务将短暂停止。": "Save your work first. Installing the update will restart Connect and briefly pause local services.",
+  "正在校验安装包…": "Verifying the installer…",
+  "当前操作完成后即可更新。": "Wait for the current operation to finish before updating.",
+  "请先保存设置，再更新 Connect。": "Save your settings before updating Connect.",
   "LinkBridge Connect 拓展可以修改界面、添加命令和工具，也能处理钩子、模型请求和回复。请只安装来源可信的拓展。": "LinkBridge Connect extensions can change the interface, add commands and tools, and handle hooks, model requests and replies. Only install extensions from sources you trust.",
   "仅影响通过 LinkBridge Connect 委派工具启动的 Codex CLI 任务。下方可按角色组选择模型。": "Only affects Codex CLI tasks launched by the LinkBridge Connect delegation tool. Choose a model for each role group below.",
   "LinkBridge Connect 托管区块": "Block managed by LinkBridge Connect",
@@ -5306,6 +5316,7 @@ export const EN_PLAIN: Record<string, string> = {
 
 // Interpolated strings: tf("前缀 {0}", [x]) -> EN_TEMPLATE["前缀 {0}"] with {0} filled.
 export const EN_TEMPLATE: Record<string, string> = {
+  "已跳过版本 {0}": "Skipped version {0}",
   "已清除 {0} ({1}) 中的 LinkBridge Connect 托管区块": "Removed the block managed by LinkBridge Connect from {0} ({1})",
   "需要 Codex++ 内核 {0}，当前版本不兼容": "Requires Codex++ engine {0}. The current version is incompatible.",
   "需要拓展 API v{0}，请先更新 LinkBridge Connect": "Needs extension API v{0}; update LinkBridge Connect first",

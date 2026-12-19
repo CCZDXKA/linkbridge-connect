@@ -36,7 +36,8 @@ import { TOUR_STORAGE_KEY, TOUR_VERSION } from "./onboarding-model";
 import "./ToolPages.css";
 import { BACKEND_SETTINGS_CHANGED_EVENT } from "./settings-events";
 import type { ExtensionHost } from "./extension-host-model";
-import { UpdateNotifications, updatePreferencesFrom } from "./update-notification";
+import { CONNECT_VERSION } from "./linkbridge";
+import { scheduleUpdateChecks, UpdateNotifications, updatePreferencesFrom } from "./update-notification";
 import { McpPage } from "./ManagementPages";
 import { ProjectSessionPage } from "./ProjectSessionPage";
 import { sameLocalSessionFilter, type ListSourceGroupSessionsRequest, type LocalSessionFilter, type SessionSourceRule } from "./management-model";
@@ -113,7 +114,6 @@ import type {
   TaskProgress,
   Theme,
   ToolEntry,
-  UpdateDownloadState,
   UpdateResult,
   UserScriptInventory,
   WatcherResult,
@@ -358,14 +358,9 @@ type SessionIndexCleanupApplyPayload = {
   backupDir?: string | null;
 };
 
-type UpdateStage = "downloading" | "writing" | "launching";
-
 type UpdateProgressEvent = {
-  stage: UpdateStage;
-  downloadedBytes: number;
-  totalBytes: number | null;
-  percent: number | null;
-  elapsedMs: number;
+  stage: "downloading" | "verifying" | "writing" | "launching";
+  percent?: number | null;
 };
 
 type InstallResult = CommandResult<{
@@ -581,20 +576,22 @@ export function App() {
   const savedUpdateChannel = useRef<string | null>(null);
   useEffect(() => {
     if (!settings) return;
+    const previouslyEnabled = updateNotifications.current.autoCheckEnabled();
     updateNotifications.current.setPreferences(updatePreferencesFrom(settings.settings));
     const channel = settings.settings.updateChannel || "stable";
-    // 切换通道后，不再展示、复用或自动下载旧通道的检查结果。
-    if (savedUpdateChannel.current !== null && savedUpdateChannel.current !== channel) {
+    // 旧设置迁移或关闭自动检查时，丢弃未完成的后台检查。
+    if (!updateInstallPending.current && !updateCheckPending.current?.manual && (
+      (savedUpdateChannel.current !== null && savedUpdateChannel.current !== channel)
+      || (previouslyEnabled && !updateNotifications.current.autoCheckEnabled())
+    )) {
       updateCheckPending.current = null;
+      setUpdateChecking(false);
       setUpdate(null);
       setUpdatePrompt(null);
     }
     savedUpdateChannel.current = channel;
   }, [settings]);
-  const [updateDownload, setUpdateDownload] = useState<UpdateDownloadState | null>(null);
-  const updateDownloadPending = useRef<string | null>(null);
-  /** 正在进行的后台下载：点「安装」时先等它下完，不再并行下第二份（两份同时写同一个文件会坏）。 */
-  const updateDownloadPromise = useRef<Promise<void> | null>(null);
+  const [updateChecking, setUpdateChecking] = useState(false);
   const [updateInstallProgress, setUpdateInstallProgress] = useState<TaskProgress>({
     active: false,
     percent: 0,
@@ -1950,9 +1947,11 @@ export function App() {
   const ensureUpdatePreferences = async () => {
     try {
       const result = await call<SettingsResult>("load_settings");
-      if (!updateNotifications.current.preferencesLoaded) updateNotifications.current.setPreferences(updatePreferencesFrom(result.settings));
+      if (result.status === "ok" && result.settings && !updateNotifications.current.preferencesLoaded) {
+        updateNotifications.current.setPreferences(updatePreferencesFrom(result.settings));
+      }
     } catch {
-      // 读不到设置时按默认（自动检查、不跳过）继续，不打扰用户。
+      // 无法确认用户允许时，跳过本轮自动检查。
     }
   };
 
@@ -1960,7 +1959,7 @@ export function App() {
     if (silent) {
       if (!updateNotifications.current.preferencesLoaded) await ensureUpdatePreferences();
       // 关闭「启动时自动检查更新」后，启动与定时的后台检查都不再联网；手动检查不受影响。
-      if (!updateNotifications.current.autoCheckEnabled()) return;
+      if (!updateNotifications.current.preferencesLoaded || !updateNotifications.current.autoCheckEnabled()) return;
     }
     if (updateInstallPending.current) return;
     if (updateCheckPending.current) {
@@ -1970,28 +1969,44 @@ export function App() {
     }
     const request = { manual: !silent };
     updateCheckPending.current = request;
+    setUpdateChecking(true);
     try {
+      // 只读取签名清单。旧设置中的自动下载偏好和镜像地址不用于 Connect。
       const result = await call<UpdateResult>("check_update");
       if (updateCheckPending.current !== request) return;
-      // 后台检查失败时保留上次可用的安装包，手动检查仍显示错误。
       if (request.manual || result.status !== "failed") setUpdate(result);
-      if (result.status !== "failed") void downloadUpdateInBackground(result);
-      // 后台检查到新版本不弹窗：安装包在后台下载，侧栏底部卡片提示「已下载 · 点击安装」，点了再弹窗。
-      // 只有用户主动点「检查更新」才直接弹窗。
       if (!request.manual) return;
       if (updateNotifications.current.shouldPrompt(result, true)) {
+        setUpdateInstallProgress({ active: false, percent: 0, message: "" });
         setUpdatePrompt(result);
       } else {
-        showNotice(t("GitHub Release 检查"), result.message, result.status);
+        showNotice(t("检查更新"), result.message, result.status);
       }
     } catch (error) {
-      if (updateCheckPending.current === request && request.manual) showNotice(t("GitHub Release 检查"), stringifyError(error), "failed");
+      if (updateCheckPending.current === request && request.manual) showNotice(t("检查更新"), stringifyError(error), "failed");
     } finally {
-      if (updateCheckPending.current === request) updateCheckPending.current = null;
+      if (updateCheckPending.current === request) {
+        updateCheckPending.current = null;
+        setUpdateChecking(false);
+      }
     }
   };
 
+  useEffect(() => {
+    if (settings?.settings.updateAutoCheck === false) return;
+    return scheduleUpdateChecks(() => void checkUpdate(true));
+    // 后台检查只读已保存偏好的 ref；开关改变时重新安排定时器。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings?.settings.updateAutoCheck]);
+
+  const openUpdatePrompt = () => {
+    if (!update?.latestVersion || !update.updateAvailable || updateInstallPending.current) return;
+    setUpdateInstallProgress({ active: false, percent: 0, message: "" });
+    setUpdatePrompt(update);
+  };
+
   const closeUpdatePrompt = () => {
+    if (updateInstallPending.current) return;
     if (updatePrompt?.latestVersion) updateNotifications.current.dismiss(updatePrompt.latestVersion);
     setUpdatePrompt(null);
   };
@@ -2015,128 +2030,38 @@ export function App() {
     }
   };
 
-  const releaseOf = (selected: UpdateResult | null | undefined) =>
-    selected?.latestVersion && selected.assetName && selected.assetUrl
-      ? {
-          version: selected.latestVersion,
-          url: "",
-          body: selected.releaseSummary ?? "",
-          asset_name: selected.assetName,
-          asset_url: selected.assetUrl,
-          asset_sha256: selected.assetSha256 ?? null,
-          checksums_url: selected.checksumsUrl ?? null,
-          prerelease: selected.prerelease === true,
-        }
-      : null;
-
-  /**
-   * 「有可用更新时自动下载」：检查到新版本就在后台把安装包下好，只下载、不安装；
-   * 用户点「安装」时 perform_update 直接用下好的安装包。失败不打扰用户，点「安装」时会重新下载。
-   */
-  const downloadUpdateInBackground = async (result: UpdateResult) => {
-    const release = releaseOf(result);
-    if (!result.updateAvailable || !release) return;
-    if (result.downloaded) {
-      setUpdateDownload({ version: release.version, state: "ready", percent: 100 });
-      return;
-    }
-    if (!updateNotifications.current.preferencesLoaded) await ensureUpdatePreferences();
-    if (!updateNotifications.current.autoDownloadEnabled()) return;
-    if (updateDownloadPending.current === release.version || updateInstallPending.current) return;
-    updateDownloadPending.current = release.version;
-    setUpdateDownload({ version: release.version, state: "downloading", percent: null });
-    let finish = () => {};
-    updateDownloadPromise.current = new Promise<void>((resolve) => { finish = resolve; });
-    let unlisten: (() => void) | null = null;
-    try {
-      unlisten = await listen<UpdateProgressEvent>("update-download-progress", (event) => {
-        const progress = event.payload;
-        setUpdateDownload({ version: release.version, state: "downloading", percent: progress.stage === "downloading" ? progress.percent ?? null : 100 });
-      });
-      const downloaded = await call<UpdateResult>("download_update", { release });
-      if (isSuccessStatus(downloaded.status)) {
-        setUpdateDownload({ version: release.version, state: "ready", percent: 100 });
-        setUpdate((current) => (current?.latestVersion === release.version ? { ...current, downloaded: true } : current));
-      } else {
-        setUpdateDownload({ version: release.version, state: "failed", percent: null, message: downloaded.message });
-      }
-    } catch (error) {
-      setUpdateDownload({ version: release.version, state: "failed", percent: null, message: stringifyError(error) });
-    } finally {
-      updateDownloadPending.current = null;
-      updateDownloadPromise.current = null;
-      finish();
-      unlisten?.();
-    }
-  };
+  const updateBlocked = settingsDirty ? t("请先保存设置，再更新 Connect。")
+    : (launchPending || multiLaunchPending || multiLaunchActionPending || relaySwitching || claudeLocalRunBusy
+        || providerSyncProgress.active || sessionIndexRepairActive)
+      ? t("当前操作完成后即可更新。") : "";
 
   const performUpdate = async (selectedUpdate = update) => {
-    if (updateInstallPending.current) return;
-    const release = releaseOf(selectedUpdate);
-    if (!release) {
-      showNotice(t("更新安装"), t("请先检查更新并选择可下载的 Release asset。"), "failed");
-      return;
-    }
+    if (updateInstallPending.current || updateBlocked) return;
+    if (selectedUpdate?.status !== "ok" || !selectedUpdate.updateAvailable || !selectedUpdate.latestVersion || !selectedUpdate.assetName) return;
     updateInstallPending.current = true;
-    setUpdateInstallProgress({
-      active: true,
-      percent: 0,
-      indeterminate: true,
-      message: updateDownloadPromise.current ? t("正在等后台下载完成…") : t("正在准备下载安装包…"),
-    });
-    // 后台还在下这个版本：等它下完，perform_update 会直接用下好的安装包。
-    if (updateDownloadPromise.current) await updateDownloadPromise.current;
-    const fallbackTimer = window.setTimeout(() => {
-      setUpdateInstallProgress((current) =>
-        current.active && current.indeterminate
-          ? { ...current, message: t("更新包仍在处理中，请保持窗口打开；完成后会自动更新状态。") }
-          : current,
-      );
-    }, 15_000);
+    setUpdateInstallProgress({ active: true, percent: 0, indeterminate: true, message: t("正在准备下载安装包…") });
     let unlisten: (() => void) | null = null;
+    let launched = false;
     try {
-      unlisten = await listen<UpdateProgressEvent>("update-progress", (event) => {
-        const progress = event.payload;
-        const message =
-          progress.stage === "downloading"
-            ? t("正在下载安装包…")
-            : progress.stage === "writing"
-              ? t("正在写入安装包并准备安装…")
-              : t("正在启动安装器…");
-        setUpdateInstallProgress({
-          active: true,
-          percent: progress.stage === "downloading" ? (progress.percent ?? 0) : 0,
-          indeterminate: progress.stage !== "downloading" || progress.percent == null,
-          message,
-        });
+      unlisten = await listen<UpdateProgressEvent>("update-progress", ({ payload }) => {
+        const percent = payload.stage === "downloading" ? payload.percent : null;
+        const message = payload.stage === "downloading" ? t("正在下载安装包…")
+          : payload.stage === "verifying" ? t("正在校验安装包…")
+          : payload.stage === "writing" ? t("正在写入安装包并准备安装…") : t("正在启动安装器…");
+        setUpdateInstallProgress({ active: true, percent: percent ?? 0, indeterminate: percent == null, message });
       });
-      const result = await run(() => call<UpdateResult>("perform_update", { release }));
-      if (result) {
-        setUpdate({ ...selectedUpdate!, ...result });
-        setUpdateInstallProgress({
-          active: false,
-          percent: result.progress ?? 100,
-          indeterminate: false,
-          message: result.message,
-          failed: result.status === "failed",
-        });
-        showNotice(t("更新安装"), result.message, result.status);
-      } else {
-        setUpdateInstallProgress({
-          active: false,
-          percent: 100,
-          indeterminate: false,
-          message: t("安装包更新失败，请查看错误提示后重试。"),
-          failed: true,
-        });
-      }
+      // 原生层独立验证清单、选择本机安装包。网页不提供下载地址、摘要或安装参数。
+      const result = await call<{ status: string; message: string }>("perform_update", { version: selectedUpdate.latestVersion });
+      launched = result.status === "ok";
+      setUpdateInstallProgress({
+        active: launched, percent: launched ? 100 : 0, indeterminate: launched,
+        message: result.message, failed: !launched,
+      });
     } catch (error) {
-      const message = stringifyError(error);
-      setUpdateInstallProgress({ active: false, percent: 0, indeterminate: false, message, failed: true });
-      showNotice(t("更新安装"), message, "failed");
+      setUpdateInstallProgress({ active: false, percent: 0, message: stringifyError(error), failed: true });
     } finally {
-      updateInstallPending.current = false;
-      window.clearTimeout(fallbackTimer);
+      // 安装器已经接手时由原生端退出并重启；期间不能发起第二次安装。
+      if (!launched) updateInstallPending.current = false;
       unlisten?.();
     }
   };
@@ -3245,7 +3170,6 @@ export function App() {
       stopCodex,
       repairShortcuts,
       checkUpdate,
-      performUpdate,
       saveSettings,
       saveSettingsValue,
       autoSaveSettings,
@@ -3979,7 +3903,7 @@ export function App() {
         activeTool={activeTool}
         route={route}
         theme={theme}
-        version={overview?.current_version ?? "2.1.3"}
+        version={overview?.current_version ?? CONNECT_VERSION}
         onOpenAgent={(toolId, destination) => void switchTool(toolId, destination ?? agentEntryRoute(toolId))}
         onNavigate={(next) => void navigate(next)}
         extensionPages={extensionPages}
@@ -3988,9 +3912,7 @@ export function App() {
         onToggleTheme={actions.toggleTheme}
         onOpenPalette={() => setPaletteOpen(true)}
         pendingUpdateVersion={update?.latestVersion && updateNotifications.current.shouldRemind(update) ? update.latestVersion : null}
-        pendingUpdateReady={Boolean(update?.updateAvailable && update.latestVersion && (update.downloaded || (updateDownload?.version === update.latestVersion && updateDownload.state === "ready")))}
-        pendingUpdateProgress={update?.latestVersion && updateDownload?.version === update.latestVersion && updateDownload.state === "downloading" ? (updateDownload.percent ?? -1) : null}
-        onOpenUpdate={() => { if (update) setUpdatePrompt(update); }}
+        onOpenUpdate={openUpdatePrompt}
         settingsSections={settingsSections}
         onOpenSettings={(next, sections) => {
           if (sections) setSettingsSections(sections);
@@ -4418,6 +4340,11 @@ export function App() {
                   })()}
                 />
                 <AboutScreen
+                  update={update}
+                  checking={updateChecking}
+                  onViewUpdate={openUpdatePrompt}
+                  form={settingsForm}
+                  onFormChange={setSettingsForm}
                   sections={settingsSections}
                   overview={overview}
                   logs={logs}
@@ -4435,7 +4362,7 @@ export function App() {
       {updatePrompt && !wizardOpen && !tourOpen ? (
         <UpdateDialog
           update={updatePrompt}
-          downloaded={Boolean(updatePrompt.downloaded || (updateDownload?.version === updatePrompt.latestVersion && updateDownload?.state === "ready"))}
+          blocked={updateBlocked}
           progress={updateInstallProgress}
           onClose={closeUpdatePrompt}
           onSkipVersion={() => {
@@ -4446,7 +4373,6 @@ export function App() {
             setUpdatePrompt(null);
           }}
           onUpdate={() => void performUpdate(updatePrompt)}
-          onOpenUrl={(url) => void openExternalUrl(url)}
         />
       ) : null}
       {publishExtensionId ? (

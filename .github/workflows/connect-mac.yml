@@ -38,8 +38,10 @@ jobs:
           base=$(cat native/aarch64/commit.txt)
           [[ "$base" =~ ^[a-f0-9]{40}$ ]]
           git merge-base --is-ancestor "$base" HEAD
-          git diff --exit-code "$base" HEAD -- . ':!apps/linkbridge-import/macos' ':!.github' ':!scripts/build-linkbridge-macos.sh' ':!scripts/package-linkbridge-source.py' ':!LINKBRIDGE.md' ':!CHANGELOG.md'
+          git diff --exit-code "$base" HEAD -- . ':!apps/linkbridge-import/macos' ':!apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos' ':!.github' ':!scripts/build-linkbridge-macos.sh' ':!scripts/package-linkbridge-source.py' ':!LINKBRIDGE.md' ':!CHANGELOG.md'
           bash scripts/build-linkbridge-macos.sh "$PWD/native"
+      - name: Exercise native updater on the signed app in this DMG
+        run: bash apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos/test.sh "$PWD"/dist/macos/*.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: mac-universal
@@ -80,3 +82,5 @@ jobs:
           kill -TERM "$pid"
           wait "$pid" || test $? = 143
           echo "Application started on $(uname -m)"
+      - name: Exercise native Intel updater on this DMG
+        run: bash apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos/test.sh "$PWD"/*.dmg

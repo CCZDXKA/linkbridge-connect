@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("LinkBridge Connect")]
 [assembly: AssemblyProduct("LinkBridge Connect")]
 [assembly: AssemblyCompany("LinkBridge Cloud")]
-[assembly: AssemblyVersion("2.1.4.0")]
-[assembly: AssemblyFileVersion("2.1.4.0")]
+[assembly: AssemblyVersion("2.1.5.0")]
+[assembly: AssemblyFileVersion("2.1.5.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace LinkBridgeConnect

@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = 'LinkBridge-Connect-2.1.4'
+NAME = 'LinkBridge-Connect-2.1.5'
 MANIFEST = 'SOURCE-MANIFEST.sha256'
 
 
@@ -28,7 +28,14 @@ def package():
             raise ValueError(f'Invalid manifest entry {name}')
         seen.add(name.lower())
         files[name] = digest
-    required = ['LICENSE', 'LINKBRIDGE.md', 'Cargo.lock', 'DEPENDENCY-NOTICES.txt',
+    required = ['scripts/linkbridge-update-manifest.py',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update.rs',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update/public-key.txt',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update/release.rs',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update/windows.rs',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos.rs',
+                'apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos/Update.swift',
+                'LICENSE', 'LINKBRIDGE.md', 'Cargo.lock', 'DEPENDENCY-NOTICES.txt',
                 'scripts/build-linkbridge.ps1', 'scripts/build-linkbridge-macos.sh',
                 'apps/linkbridge-import/macos/Application.swift', 'apps/linkbridge-import/macos/Import.swift',
                 'scripts/build-linkbridge-setup.ps1', 'scripts/installer/windows/LinkBridgeConnect.nsi',

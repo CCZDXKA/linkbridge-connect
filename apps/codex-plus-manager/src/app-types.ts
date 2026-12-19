@@ -102,9 +102,9 @@ export type BackendSettings = WhaleBalanceSettings & {
   chatgptCompatUsername?: string;
   chatgptCompatEmail?: string;
   nativeAuthSelection?: { mode: "none" } | { mode: "account"; accountRef: string } | null;
-  /** 启动时及运行期间自动检查 Codex++ 更新（#1272），默认开。 */
+  /** 启动时及运行期间自动检查 Connect 更新（#1272），默认开。 */
   updateAutoCheck?: boolean;
-  /** 检查到新版本时在后台下好安装包，但不安装；点「安装」才安装。默认开。 */
+  /** 保留旧设置。本站只在用户确认后下载。 */
   updateAutoDownload?: boolean;
   /** 更新提示里「跳过此版本」记下的版本（#1272）。 */
   updateSkippedVersion?: string;
@@ -912,20 +912,9 @@ export type UpdateResult = CommandResult<{
   latestVersion?: string | null;
   releaseSummary?: string;
   assetName?: string | null;
-  assetUrl?: string | null;
-  assetSha256?: string | null;
-  checksumsUrl?: string | null;
-  prerelease?: boolean;
-  channel?: string;
-  updateAvailable?: boolean;
-  /** 安装包已经在后台下好（「有可用更新时自动下载」），点「安装」直接安装。 */
-  downloaded?: boolean;
-  installedPath?: string;
-  progress?: number;
+  assetSize?: number | null;
+  updateAvailable: boolean;
 }>;
-
-/** 后台下载更新的状态：只下载、不安装。 */
-export type UpdateDownloadState = { version: string; state: "downloading" | "ready" | "failed"; percent: number | null; message?: string };
 
 export type ScriptMarketItem = {
   id: string;
@@ -977,7 +966,6 @@ export type Actions = {
   stopCodex: () => Promise<boolean>;
   repairShortcuts: () => Promise<void>;
   checkUpdate: () => Promise<void>;
-  performUpdate: () => Promise<void>;
   saveSettings: () => Promise<void>;
   saveSettingsValue: (settings: BackendSettings, silent?: boolean) => Promise<BackendSettings | null>;
   autoSaveSettings: (settings: BackendSettings) => Promise<AutoSaveOutcome>;

@@ -31,6 +31,7 @@ app="$stage/LinkBridge Connect.app"
 contents="$app/Contents"
 main="$contents/MacOS/LinkBridgeConnect"
 helper="$contents/Helpers/LinkBridge Import.app"
+updater="$contents/Helpers/LinkBridgeUpdate"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 fat() {
   xcrun lipo -create "$native/aarch64/$1" "$native/x86_64/$1" -output "$2"
@@ -72,11 +73,18 @@ PLIST
 plutil -lint "$contents/Info.plist"
 cp LICENSE LINKBRIDGE.md DEPENDENCY-NOTICES.txt "$contents/Resources/"
 bash apps/linkbridge-import/macos/build.sh "$app" "$work/toml" "$version" universal
-for binary in "$helper/Contents/MacOS/LinkBridgeToml" "$helper/Contents/MacOS/LinkBridgeImport" "$main"; do
+for cpu in arm64 x86_64; do
+  xcrun swiftc -parse-as-library -swift-version 5 -O -target "$cpu-apple-macosx12.0" \
+    -sdk "$(xcrun --sdk macosx --show-sdk-path)" -framework AppKit -framework CryptoKit \
+    apps/codex-plus-manager/src-tauri/src/linkbridge_update/macos/Update.swift -o "$work/update-$cpu"
+done
+xcrun lipo -create "$work/update-arm64" "$work/update-x86_64" -output "$updater"
+chmod 755 "$updater"
+for binary in "$helper/Contents/MacOS/LinkBridgeToml" "$helper/Contents/MacOS/LinkBridgeImport" "$updater" "$main"; do
   xcrun lipo "$binary" -verify_arch arm64 x86_64
   xcrun lipo -info "$binary"
 done
-for binary in "$helper/Contents/MacOS/LinkBridgeToml" "$helper" "$app"; do
+for binary in "$helper/Contents/MacOS/LinkBridgeToml" "$helper" "$updater" "$app"; do
   codesign --force --sign - --timestamp=none "$binary"
   codesign --verify --strict --verbose=2 "$binary"
 done

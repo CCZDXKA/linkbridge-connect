@@ -1,10 +1,18 @@
-# LinkBridge Connect 2.1.4
+# LinkBridge Connect 2.1.5
 
 本文件说明 LinkBridge Cloud 于 2026-12-19 制作的 Windows x64、Windows ARM64 与 macOS 通用桌面发行版。原项目为 [BigPizzaV3/CodexPlusPlus v2.9.13](https://github.com/BigPizzaV3/CodexPlusPlus/tree/b078dbe3610da0a7cfbc6be852356f85a818f537)。本发行版由 LinkBridge Cloud 独立维护。上游 README、原作者说明和各组件版权声明保留在源码中。本站版本的构建和使用以本文件为准。
 
-[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.4-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
+[下载应用](https://linkbridgecloud.com/docs/zh-cn/clients/codex/) · [对应源码](https://linkbridgecloud.com/download/connect/LinkBridge-Connect-2.1.5-source.zip) · [使用教程](https://linkbridgecloud.com/docs/zh-cn/#codex-start)
 
-## 从 2.1.3 或更早版本升级
+## 应用内更新
+
+2.1.5 起，打开 Connect 后会在后台检查本站稳定版。发现更新时侧栏会提示版本号。保存工作，确认没有正在进行的导入或本地任务，点击更新。在完成安装后 Connect 会重新打开。也可以在设置中关闭自动检查，随后手动检查。
+
+- 只在用户确认时下载。Windows 安装版沿用原目录，Mac 需从可写的本地应用目录运行。系统权限提示仍由操作系统决定。
+- 检查更新不使用 API 密钥，不发送会话内容。下载仍遵循本站的流量限制及备用线路。网络或验签失败时，当前程序继续运行。
+- 只识别内置公钥签名的 LinkBridge Connect 发布清单。不会安装 Codex++ 的上游发行版。
+
+## 从 2.1.4 或更早版本升级
 
 先保存工作并退出旧版 LinkBridge Connect。升级保留已保存的连接和现有 Codex 配置。
 
@@ -59,10 +67,21 @@ Claude Desktop 使用第三方网关模式。Windows 使用当前用户的本地
 先按下方步骤构建主程序，再使用 NSIS 3.13 在 PowerShell 中打包。示例使用 x64，可将文件名中的 x64 改为 arm64 处理已经过原生验证的 ARM64 主程序。安装器校验输入版本和架构，向导本身为 x86，安装的应用为对应的原生架构。安装时请使用当前 Windows 用户有权写入的本机文件夹。
 
 ```powershell
-.\scripts\build-linkbridge-setup.ps1 -PortableExe .\dist\windows\LinkBridge-Connect-2.1.4-win-x64.exe -OutputDirectory .\dist\setup -MakeNSIS 'C:\NSIS\makensis.exe'
+.\scripts\build-linkbridge-setup.ps1 -PortableExe .\dist\windows\LinkBridge-Connect-2.1.5-win-x64.exe -OutputDirectory .\dist\setup -MakeNSIS 'C:\NSIS\makensis.exe'
 ```
 
 使用系统的「已安装的应用」卸载。卸载只撤销本版的网页导入关联，保留个人配置、连接和备份。
+
+## 发布更新
+
+发布人先完成三个平台的正式构建与隔离验收。Windows 安装向导和 Mac 通用 DMG 的文件名需包含本版版本号，附带 SHA-256 文件。用 Windows 发布账户和已注册的签名密钥，执行以下命令。Python 需安装 cryptography 41 或以上。
+
+~~~powershell
+python scripts/linkbridge-update-manifest.py sign 发行包目录 connect-stable.json
+python scripts/linkbridge-update-manifest.py verify 发行包目录 connect-stable.json
+~~~
+
+一并发布安装包、对应源码和清单。清单静态路径为 `/docs/downloads/connect-stable.json`。自动检查不读取 GitHub Release。签名私钥通过 Windows DPAPI 绑定到本地发布账户，不进入仓库、服务器、CI 或安装包。独立分支如需更换发行身份，应先修改更新服务、创建独立公钥和签名环境，再重新分发首个信任该公钥的客户端。不要重新生成已发版客户端所信任的密钥。
 
 ## Windows 构建
 

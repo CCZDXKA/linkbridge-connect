@@ -247,21 +247,6 @@ pub async fn linkbridge_open(action: String) -> Result<(), String> {
     { let _=arg; Err("此系统尚不支持内置导入。".into()) }
 }
 
-// 上游更新包的程序标识、授权和协议与本站不同，阻止其覆盖此发行版。
-#[tauri::command]
-pub fn check_update() -> serde_json::Value {
-    serde_json::json!({"status":"not_checked","message":"请在 LinkBridge Cloud 查看版本。",
-        "payload":{"updateAvailable":false,"currentVersion":env!("CARGO_PKG_VERSION")}})
-}
-
-#[tauri::command]
-pub fn perform_update() -> Result<(),String> {
-    Err("请从 LinkBridge Cloud 下载此发行版。".into())
-}
-
-#[tauri::command]
-pub fn download_update() -> Result<(),String> { perform_update() }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -296,8 +281,11 @@ mod tests {
         let mut bad=state;
         bad["key"]=serde_json::json!("fixture");
         assert!(serde_json::from_value::<ImportStatus>(bad).is_err());
-        assert_eq!(check_update()["payload"]["updateAvailable"], false);
-        assert_eq!(check_update()["payload"]["currentVersion"], env!("CARGO_PKG_VERSION"));
-        assert!(perform_update().is_err() && download_update().is_err());
+        let handlers=include_str!("lib.rs");
+        assert!(handlers.contains("linkbridge_update::check_update,"));
+        assert!(handlers.contains("linkbridge_update::perform_update,"));
+        for forbidden in ["commands::check_update,", "commands::perform_update,", "commands::download_update,"] {
+            assert!(!handlers.contains(forbidden));
+        }
     }
 }

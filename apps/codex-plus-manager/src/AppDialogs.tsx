@@ -3,23 +3,21 @@ import { CheckCircle2, Copy, Download, Info, Loader2, Trash2, TriangleAlert, Cir
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { noticeDuration, noticeTone } from "./notice-model";
-import { ReleaseNotes } from "./ReleaseNotes";
 import { t, tf } from "@/i18n";
 import { useModalShell } from "./use-modal-shell";
 import type { LiveConflictResolution, NoticeState, ProviderImportRequest, SessionIndexCleanupCandidate, TaskProgress, UpdateResult } from "./app-types";
 import { Metric, TaskProgressBox, Toolbar } from "./app-shared";
 
-export function UpdateDialog({ update, progress, downloaded = false, onClose, onSkipVersion, onMuteToday, onUpdate, onOpenUrl }: {
+export function UpdateDialog({ update, progress, blocked, onClose, onSkipVersion, onMuteToday, onUpdate }: {
   update: UpdateResult;
   progress: TaskProgress;
-  /** 安装包已在后台下好：主按钮写「立即安装」。 */
-  downloaded?: boolean;
+  blocked: string;
   onClose: () => void;
   onSkipVersion: () => void;
   onMuteToday: () => void;
   onUpdate: () => void;
-  onOpenUrl: (url: string) => void;
 }) {
+  const unavailable = !update.assetName ? t("此版本暂未提供适用于当前系统的安装包。") : blocked;
   const dialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -28,28 +26,30 @@ export function UpdateDialog({ update, progress, downloaded = false, onClose, on
   }, []);
 
   return (
-    <dialog className="modal-card update-dialog" ref={dialogRef} aria-labelledby="update-dialog-title" aria-describedby="update-dialog-description" onCancel={(event) => { event.preventDefault(); onClose(); }}>
+    <dialog className="modal-card update-dialog" ref={dialogRef} aria-labelledby="update-dialog-title" aria-describedby="update-dialog-description" onCancel={(event) => { event.preventDefault(); if (!progress.active) onClose(); }}>
       <div className="modal-head">
         <div>
-          <h2 id="update-dialog-title">{tf("发现新版本 {0}", [update.latestVersion ?? ""])}</h2>
-          <p id="update-dialog-description">{tf("当前版本 {0}", [update.currentVersion])}</p>
+          <h2 id="update-dialog-title">LinkBridge Connect · {tf("发现新版本 {0}", [update.latestVersion ?? ""])}</h2>
+          <p id="update-dialog-description">{tf("当前版本 {0}", [update.currentVersion])}
+            {update.assetSize ? " · " + Math.ceil(update.assetSize / 1048576) + " MiB" : null}
+          </p>
         </div>
-        <button className="toast-close" onClick={onClose} type="button" aria-label={t("关闭更新提示")}>×</button>
+        <button className="toast-close" disabled={progress.active} onClick={onClose} type="button" aria-label={t("关闭更新提示")}>×</button>
       </div>
       <div className="update-dialog-body">
-        <ReleaseNotes markdown={update.releaseSummary || t("发现可用更新。")} onOpenUrl={onOpenUrl} />
+        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{update.releaseSummary || t("发现可用更新。")}</p>
       </div>
       <TaskProgressBox completedTitle={t("上次更新结果")} progress={progress} title={t("安装包更新进度")} />
-      <p className="update-dialog-hint">{t("也可随时在「设置 → 版本与更新」里检查和安装。")}</p>
-      {!update.assetName || !update.assetUrl ? <p className="update-dialog-hint">{t("此版本暂未提供适用于当前系统的安装包。")}</p> : null}
+      <p className="update-dialog-hint">{t("请先保存工作。安装时会重启 Connect，本地服务将短暂停止。")}</p>
+      {unavailable && !progress.active ? <p className="update-dialog-hint" role="status">{unavailable}</p> : null}
       <Toolbar className="update-dialog-actions">
-        <Button autoFocus disabled={progress.active || !update.assetName || !update.assetUrl} onClick={onUpdate}>
+        <Button disabled={progress.active || !!unavailable} onClick={onUpdate}>
           <Download className="h-4 w-4" />
-          {progress.active ? t("正在安装…") : downloaded ? t("立即安装") : t("立即更新")}
+          {progress.active ? t("正在更新…") : progress.failed ? t("重试更新") : t("立即更新")}
         </Button>
-        <Button variant="secondary" onClick={onClose}>{t("关闭提示")}</Button>
-        <Button variant="ghost" onClick={onMuteToday}>{t("今日不再提示")}</Button>
-        <Button variant="ghost" onClick={onSkipVersion}>{t("跳过此版本")}</Button>
+        <Button autoFocus disabled={progress.active} variant="secondary" onClick={onClose}>{t("稍后再说")}</Button>
+        <Button disabled={progress.active} variant="ghost" onClick={onMuteToday}>{t("今日不再提示")}</Button>
+        <Button disabled={progress.active} variant="ghost" onClick={onSkipVersion}>{t("跳过此版本")}</Button>
       </Toolbar>
     </dialog>
   );

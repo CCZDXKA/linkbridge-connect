@@ -11,7 +11,7 @@ namespace LinkBridgeConnect
     {
         private const string Protocol = @"Classes\linkbridgeconnect";
         private const string ShellCommand = Protocol + @"\shell\open\command";
-        private const string Relative = @"LinkBridgeCloud\Connect\2.1.4\LinkBridge.Import.exe";
+        private const string Relative = @"LinkBridgeCloud\Connect\2.1.5\LinkBridge.Import.exe";
         private static int count;
 
         private static void Check(bool condition, string label)
@@ -71,6 +71,9 @@ namespace LinkBridgeConnect
 
         private static void Execute(string folder, Guid id, RegistryKey root)
         {
+            Check(Registration.PublishedLegacy("2.1.4", "D6B21C68DF2052C764A79758D5694CF8A31402F8C6E3250C3C17F3A839A8C05B"), "2.1.4 x64 helper recognized");
+            Check(Registration.PublishedLegacy("2.1.4", "3E4071609C60BB49B4F7846D0EA8EE07D04F9183F80F8323F22A5BEDFA8AEAE2"), "2.1.4 ARM64 helper recognized");
+            Check(!Registration.PublishedLegacy("2.1.4", "3E4071609C60BB49B4F7846D0EA8EE07D04F9183F80F8323F22A5BEDFA8AEAE1"), "reject altered 2.1.4 helper");
             const string x64v212 = "F689BF6B8EBC24D3D95D6809C2899C96C36453F5B673FCAE53EC76853F85B5E7";
             const string arm64v212 = "80A2CE81AE24AB97A78CE1F13AB64FD2B0D7BAB4C7FD06270B8E80B172C62407";
             Check(Registration.PublishedLegacy("2.1.3", "10F0E4AB055C22CDEF0EF0872870EE64C1823C0C754F65640BE3D2B886B7C8C8"), "2.1.3 x64 helper recognized");
@@ -182,7 +185,7 @@ namespace LinkBridgeConnect
             File.Delete(v21 + ".config");
             r.Enable();
             Check(r.IsEnabled() && File.ReadAllBytes(v21).SequenceEqual(File.ReadAllBytes(source)), "2.1.0 migrated preserving previous helper");
-            foreach (var version in new[] { "2.1.1", "2.1.2", "2.1.3" })
+            foreach (var version in new[] { "2.1.1", "2.1.2", "2.1.3", "2.1.4" })
             {
                 r.Disable();
                 string prior = Path.Combine(local, @"LinkBridgeCloud\Connect", version, "LinkBridge.Import.exe");
@@ -213,9 +216,9 @@ namespace LinkBridgeConnect
                     version + " migrated preserving previous helper");
             }
             using (var migrated = root.OpenSubKey(Protocol))
-                Check((string)migrated.GetValue("LinkBridgeCloud.Owner") == "LinkBridgeCloud.Connect/2.1.4", "registration owner upgraded");
+                Check((string)migrated.GetValue("LinkBridgeCloud.Owner") == "LinkBridgeCloud.Connect/2.1.5", "registration owner upgraded");
             using (var command = root.OpenSubKey(ShellCommand))
-                Check((string)command.GetValue("") == "\"" + file + "\" \"%1\"", "2.1.4 handles the protocol");
+                Check((string)command.GetValue("") == "\"" + file + "\" \"%1\"", "2.1.5 handles the protocol");
             var expected = File.ReadAllBytes(Assembly.GetExecutingAssembly().Location);
             Check(expected.SequenceEqual(File.ReadAllBytes(file)), "exact test executable copied");
             Check(Directory.GetFileSystemEntries(Path.GetDirectoryName(file)).Length == 1, "no extra installed files");

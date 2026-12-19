@@ -1,6 +1,21 @@
 export const UPDATE_CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000;
 export const UPDATE_MUTED_DAY_KEY = "codex-plus-update-muted-day";
 
+/** 页面载入后再查版本。WebView 被回收时停止定时器，重新打开时再检查。 */
+export function scheduleUpdateChecks(check: () => void, clock: {
+  setTimeout: (check: () => void, delay: number) => number;
+  clearTimeout: (id: number) => void;
+  setInterval: (check: () => void, delay: number) => number;
+  clearInterval: (id: number) => void;
+} = window): () => void {
+  const initial = clock.setTimeout(check, 8_000);
+  const periodic = clock.setInterval(check, UPDATE_CHECK_INTERVAL_MS);
+  return () => {
+    clock.clearTimeout(initial);
+    clock.clearInterval(periodic);
+  };
+}
+
 type UpdateCandidate = {
   status: string;
   latestVersion?: string | null;
@@ -15,7 +30,7 @@ export type UpdatePreferences = {
   autoCheck: boolean;
   /** 「跳过此版本」记下的版本；该版本及更低版本不再自动提示。空串表示没有跳过。 */
   skippedVersion: string;
-  /** 有可用更新时自动下载安装包。 */
+  /** 兼容旧设置。Connect 只在用户确认安装时下载。 */
   autoDownload: boolean;
 };
 
@@ -91,7 +106,7 @@ export class UpdateNotifications {
     return this.preferences?.autoCheck !== false;
   }
 
-  /** 是否允许后台自动下载安装包；读不到设置时按默认开启。 */
+  /** 保留上游设置，不能据此触发 Connect 下载。 */
   autoDownloadEnabled(): boolean {
     return this.preferences?.autoDownload !== false;
   }

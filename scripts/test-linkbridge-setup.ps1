@@ -75,6 +75,70 @@ Invoke-SetupFixture $first '' -ExpectFailure
 if (-not (Select-String -LiteralPath "$root\registry.ini" -SimpleMatch 'Reason=Newer' -Quiet)) { throw 'Expected downgrade refusal.' }
 Assert-InstalledFixture '1.1.0'
 Write-Output 'PASS file in use, upgrade, installation path reuse and downgrade refusal'
+# The fake parent keeps the installed payload open until the real installer
+# signals preparation. Its path is accepted only by the TEST_ROOT build.
+$helper = @'
+using System;
+using System.IO;
+using System.Threading;
+using System.Diagnostics;
+class FixtureParent {
+    static int Main(string[] args) {
+        string dir = AppDomain.CurrentDomain.BaseDirectory;
+        int pid = Process.GetCurrentProcess().Id;
+        using (var hold = File.OpenRead(args[0]))
+        using (var ready = new EventWaitHandle(false, EventResetMode.ManualReset,
+                   @"Local\LinkBridgeCloud-Connect-Update-" + pid)) {
+            File.WriteAllText(Path.Combine(dir, "parent-" + pid), "ready");
+            if (!ready.WaitOne(30000)) return 1;
+            Thread.Sleep(400);
+        }
+        return 0;
+    }
+}
+'@
+$source = Join-Path $root 'parent.cs'
+[IO.File]::WriteAllText($source, $helper, [Text.Encoding]::UTF8)
+$compilerCS = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+& $compilerCS /nologo /target:winexe "/out:$root\parent.exe" $source
+if ($LASTEXITCODE) { throw 'Cannot build the isolated test parent.' }
+function Invoke-UpdateFixture([string] $exe, [string] $owner, [switch] $FailStart) {
+    $ini = Join-Path $root 'registry.ini'
+    $prefs = ([IO.File]::ReadAllText($ini) -split '\[Update\]')[0]
+    $failure = [int][bool]$FailStart
+    [IO.File]::WriteAllText($ini, $prefs + "[Update]`r`nOwner=$owner`r`nFailStart=$failure`r`n", [Text.Encoding]::Unicode)
+    $info = [Diagnostics.ProcessStartInfo]::new("$root\parent.exe", ('"'+$binary+'"'))
+    $info.UseShellExecute = $false
+    $info.WindowStyle = 'Hidden'
+    $info.WorkingDirectory = $root
+    $p = [Diagnostics.Process]::Start($info)
+    try {
+        for ($n=0; $n -lt 100 -and !(Test-Path -LiteralPath "$root\parent-$($p.Id)"); $n++) { Start-Sleep -Milliseconds 50 }
+        if (!(Test-Path -LiteralPath "$root\parent-$($p.Id)")) { throw 'Test parent failed to start.' }
+        Invoke-SetupFixture $exe "/LBCUPDATE=$($p.Id)" -ExpectFailure:$FailStart
+        if (!$p.WaitForExit(1000) -or $p.ExitCode -ne 0) { throw 'No successful update handoff.' }
+        foreach ($f in @("$binary.old","$remove.old","$binary.new","$remove.new")) {
+            if (Test-Path -LiteralPath $f) { throw "Update left temporary files: $f" }
+        }
+    } finally { $p.Dispose() }
+}
+$update = Build-SetupFixture '1.2.0' $arch
+Invoke-SetupFixture $update '/LBCUPDATE=0' -ExpectFailure
+Assert-InstalledFixture '1.1.0'
+Invoke-UpdateFixture $update 'LinkBridgeCloud.Connect/1.1.0' -FailStart
+Assert-InstalledFixture '1.1.0'
+if (!(Select-String -LiteralPath "$root\registry.ini" -SimpleMatch 'DisplayVersion=1.1.0' -Quiet)) { throw 'Rollback changed the installation record.' }
+Write-Output 'PASS update rejects stale parent and restores both installed files on launch failure'
+Invoke-UpdateFixture $update 'LinkBridgeCloud.Connect/1.1.0'
+Assert-InstalledFixture '1.2.0'
+if (!(Select-String -LiteralPath "$root\registry.ini" -SimpleMatch 'Owner=LinkBridgeCloud.Connect/1.2.0' -Quiet)) { throw 'Owned association not migrated.' }
+Invoke-UpdateFixture (Build-SetupFixture '1.3.0' $arch) 'foreign'
+Assert-InstalledFixture '1.3.0'
+if (!(Select-String -LiteralPath "$root\registry.ini" -SimpleMatch 'Owner=foreign' -Quiet)) { throw 'Foreign association modified.' }
+Invoke-UpdateFixture (Build-SetupFixture '1.4.0' $arch) ''
+Assert-InstalledFixture '1.4.0'
+if (!(Select-String -LiteralPath "$root\registry.ini" -Pattern '^Owner=$' -Quiet)) { throw 'Disabled import was re-enabled.' }
+Write-Output 'PASS update handshake, process exit, same install directory, association preferences'
 # NSIS normally starts a second copy from TEMP. Launch that copy directly to
 # wait for its exit code without locking the original uninstaller.
 Copy-Item -LiteralPath $remove -Destination "$root\uninstall-copy.exe"
@@ -86,6 +150,7 @@ if ([IO.File]::ReadAllText($keep) -ne 'preserve') { throw 'Uninstall touched use
 Write-Output 'PASS uninstall retained unrelated data'
 [IO.File]::WriteAllText($links[1], 'existing desktop file')
 Invoke-SetupFixture $next "/D=$install"
-Invoke-SetupFixture "$root\uninstall-copy.exe" "_?=$install"
+Copy-Item -LiteralPath $remove -Destination "$root\uninstall-next.exe"
+Invoke-SetupFixture "$root\uninstall-next.exe" "_?=$install"
 if ([IO.File]::ReadAllText($links[1]) -ne 'existing desktop file') { throw 'Overwrote a pre-existing shortcut.' }
 Write-Output 'PASS pre-existing desktop shortcut preserved'

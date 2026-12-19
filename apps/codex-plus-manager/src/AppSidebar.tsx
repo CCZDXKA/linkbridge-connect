@@ -140,8 +140,6 @@ export function AppSidebar({
   onToggleTheme,
   onOpenPalette,
   pendingUpdateVersion,
-  pendingUpdateReady = false,
-  pendingUpdateProgress = null,
   onOpenUpdate,
   codexRun,
   claudeRun,
@@ -177,10 +175,6 @@ export function AppSidebar({
   onOpenPalette: () => void;
   /** 后台检查到的新版本号；没有新版本时为 null。 */
   pendingUpdateVersion: string | null;
-  /** 新版本的安装包已经在后台下好：卡片直接写「点击安装」。 */
-  pendingUpdateReady?: boolean;
-  /** 后台正在下载安装包：0–100，进度未知时为 -1；没在下载为 null。 */
-  pendingUpdateProgress?: number | null;
   onOpenUpdate: () => void;
   /** 整体设置页当前显示的卡片。 */
   settingsSections?: string[];
@@ -503,9 +497,9 @@ export function AppSidebar({
       {setupSlotRef ? <div className="cx-side-setup" ref={setupSlotRef} /> : null}
       {pendingUpdateVersion ? (
         <button className="cx-side-card" onClick={onOpenUpdate} type="button">
-          <span className="cx-side-card-title"><ArrowUp aria-hidden="true" />{pendingUpdateReady ? tf("新版本 {0} 已下载", [pendingUpdateVersion]) : pendingUpdateProgress !== null ? tf("正在下载新版本 {0}", [pendingUpdateVersion]) : tf("新版本 {0}", [pendingUpdateVersion])}</span>
+          <span className="cx-side-card-title"><ArrowUp aria-hidden="true" />{tf("新版本 {0}", [pendingUpdateVersion])}</span>
           <span className="cx-side-card-action">
-            {pendingUpdateReady ? t("点击安装") : pendingUpdateProgress !== null ? (pendingUpdateProgress >= 0 ? `${Math.round(pendingUpdateProgress)}%` : t("下载中…")) : t("查看更新")}
+            {t("查看更新")}
           </span>
         </button>
       ) : null}
